@@ -893,3 +893,26 @@ h1 {
   border-radius: 3px;
   padding: 1px 8px;
 }
+
+.debug-panel .dbg-section {
+  margin: 8px 0;
+  padding: 0 0 0 8px;
+  border-left: 3px solid #666;
+}
+.debug-panel .dbg-section.prompt {
+  border-left-color: #4a9eff;
+}
+.debug-panel .dbg-section.response {
+  border-left-color: #3fb950;
+}
+.debug-panel .dbg-section h5 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+.debug-panel .dbg-label {
+  color: #999;
+}
+.debug-panel .dbg-err {
+  color: #ff7b72;
+}

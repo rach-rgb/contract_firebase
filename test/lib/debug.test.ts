@@ -50,12 +50,14 @@ describe("tracedGenerate on localhost", () => {
 
   it("records latency, usage, raw output and model name", async () => {
     const model = okModel({ promptTokenCount: 10, candidatesTokenCount: 5, totalTokenCount: 15 });
-    await d.tracedGenerate("cloud", model, "hello", "gemini-x");
+    await d.tracedGenerate("cloud", model, "hello", { model: "gemini-x", temperature: 0.2 });
     const [t] = d.getDebugSnapshot().traces;
     expect(t).toMatchObject({
       label: "cloud",
       model: "gemini-x",
       promptChars: 5,
+      prompt: "hello",
+      configured: { model: "gemini-x", temperature: 0.2 },
       rawText: '{"ok":true}',
       inferenceSource: "in_cloud",
       usage: { prompt: 10, output: 5, total: 15, estimated: false },
@@ -63,12 +65,32 @@ describe("tracedGenerate on localhost", () => {
     expect(t.latencyMs).toBeGreaterThanOrEqual(0);
   });
 
-  it("estimates tokens when usage metadata is missing, and never stores the prompt", async () => {
+  it("estimates tokens when usage metadata is missing and flags mask traces as sensitive", async () => {
     await d.tracedGenerate("mask", okModel(), "secret contract text");
     const [t] = d.getDebugSnapshot().traces;
     expect(t.usage?.estimated).toBe(true);
     expect(t.sensitive).toBe(true);
-    expect(JSON.stringify(t)).not.toContain("secret contract text");
+    expect(t.prompt).toBe("secret contract text");
+  });
+
+  it("does not flag cloud traces as sensitive (they only carry masked text)", async () => {
+    await d.tracedGenerate("cloud", okModel(), "masked");
+    expect(d.getDebugSnapshot().traces[0].sensitive).toBe(false);
+  });
+
+  it("records browser on-device params for on-device calls only", async () => {
+    vi.stubGlobal("LanguageModel", {
+      params: async () => ({ defaultTopK: 3, maxTopK: 128, defaultTemperature: 1 }),
+    });
+    d = await load("localhost");
+    vi.stubGlobal("LanguageModel", {
+      params: async () => ({ defaultTopK: 3, maxTopK: 128, defaultTemperature: 1 }),
+    });
+    await d.tracedGenerate("fallback", okModel(), "x");
+    await d.tracedGenerate("cloud", okModel(), "x");
+    const [dev, cloud] = d.getDebugSnapshot().traces;
+    expect(dev.deviceParams).toEqual({ defaultTopK: 3, maxTopK: 128, defaultTemperature: 1 });
+    expect(cloud.deviceParams).toBeUndefined();
   });
 
   it("records errors and rethrows", async () => {
