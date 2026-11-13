@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Analysis, MaskResult, Severity } from "@/core/types";
-import { splitPlaceholders } from "@/core/placeholders";
+import { restore, splitPlaceholders } from "@/core/placeholders";
 import { Callout } from "@/components/Callout";
 
 interface Props {
@@ -56,10 +56,6 @@ export function Result({ analysis, masked, onRetry, onReset, onCopy }: Props) {
   const n = { HIGH: 0, MEDIUM: 0, LOW: 0 };
   analysis.risks.forEach((r) => n[r.severity]++);
   const count = analysis.risks.length;
-
-  const restoredSummary = splitPlaceholders(analysis.summary)
-    .map((s) => (typeof s === "string" ? s : (masked.map.get(s.placeholder) ?? s.placeholder)))
-    .join("");
 
   return (
     <div className="result">
@@ -126,7 +122,7 @@ export function Result({ analysis, masked, onRetry, onReset, onCopy }: Props) {
 
       <div className="after">
         <div className="actions">
-          <button className="btn" onClick={() => onCopy(restoredSummary)}>
+          <button className="btn" onClick={() => onCopy(restore(analysis.summary, masked.map))}>
             Copy summary
           </button>
           <button className="btn line" onClick={onReset}>
