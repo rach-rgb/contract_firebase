@@ -1,0 +1,25 @@
+:root { color-scheme: light dark; --fg:#1b1f24; --bg:#f6f7f9; --card:#fff; --line:#d8dce2; --accent:#2457d6; }
+@media (prefers-color-scheme: dark) { :root { --fg:#e8eaed; --bg:#14171c; --card:#1d2128; --line:#333a45; --accent:#7aa2ff; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 system-ui, sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { margin:0; font-size: 1.6rem; } h2 { font-size:1.15rem; margin-top:0; } h3 { margin-bottom:.2rem; }
+.sub { margin-top:.25rem; opacity:.75; }
+section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px; margin-top:20px; }
+button { background:var(--accent); color:#fff; border:0; border-radius:6px; padding:9px 18px; font:inherit; cursor:pointer; }
+button:disabled { opacity:.5; cursor:not-allowed; }
+button.ghost { background:transparent; color:var(--fg); border:1px solid var(--line); }
+.row { display:flex; gap:10px; margin-top:12px; }
+.banner { margin-top:16px; padding:10px 14px; border-radius:8px; }
+.warn { background:#fff3cd; color:#664d03; } .err { background:#f8d7da; color:#58151c; }
+.bar { height:8px; background:var(--line); border-radius:4px; margin-top:12px; overflow:hidden; }
+.bar div { height:100%; background:var(--accent); transition:width .2s; }
+.doc { white-space:pre-wrap; word-break:break-word; max-height:360px; overflow:auto; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:12px; font:13px/1.5 ui-monospace, monospace; }
+.badge { font-size:.7rem; background:#ffe08a; color:#5c4400; padding:2px 8px; border-radius:99px; vertical-align:middle; }
+.note { opacity:.8; }
+.busy::before { content:""; display:inline-block; width:12px; height:12px; margin-right:8px; border:2px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.risks { list-style:none; padding:0; }
+.risks li { border-left:4px solid var(--line); padding:6px 12px; margin:10px 0; background:var(--bg); border-radius:0 6px 6px 0; }
+.risks .high { border-color:#d32f2f; } .risks .medium { border-color:#f2a100; } .risks .low { border-color:#2e9e5b; }
+.sugg { opacity:.8; font-size:.92rem; }

@@ -1,0 +1,11 @@
+{
+  "onDevice": {
+    "commonInputTokens": 3000,
+    "commonOutputTokens": 256,
+    "promptReserveTokens": 500,
+    "charsPerToken": 2,
+    "platformLimits": { "web": 9216, "android": 4000, "ios": 4096 },
+    "languages": ["en"]
+  },
+  "upload": { "maxBytes": 51200 }
+}

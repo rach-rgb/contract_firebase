@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "properties": {
+    "entities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": { "type": "string", "enum": ["PARTY","PERSON","ADDRESS","CONTACT","ID_NUMBER","ACCOUNT","AMOUNT","DATE","PROJECT","OTHER"] },
+          "text": { "type": "string", "description": "Exact string as it appears in the source text (do not translate)" }
+        },
+        "required": ["type", "text"]
+      }
+    }
+  },
+  "required": ["entities"]
+}
