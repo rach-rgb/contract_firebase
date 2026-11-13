@@ -1,5 +1,6 @@
-import { CHUNK_MAX_CHARS, prompts } from "./config";
+import { CHUNK_MAX_CHARS, CLOUD_MODEL, prompts } from "./config";
 import { chunkText } from "./chunk";
+import { tracedGenerate } from "./debug";
 import { cloudModel, fallbackModel } from "./firebase";
 
 export type Severity = "HIGH" | "MEDIUM" | "LOW";
@@ -18,7 +19,7 @@ export interface Analysis {
 }
 
 async function analyzeInCloud(maskedText: string): Promise<Analysis> {
-  const result = await cloudModel.generateContent(maskedText);
+  const result = await tracedGenerate("cloud", cloudModel, maskedText, CLOUD_MODEL);
   const parsed = JSON.parse(result.response.text()) as { summary: string; risks: Risk[] };
   return { source: "cloud", summary: parsed.summary, risks: parsed.risks ?? [] };
 }
@@ -32,7 +33,9 @@ async function analyzeOnDevice(
   const risks: Risk[] = [];
   onProgress?.(0, chunks.length);
   for (let i = 0; i < chunks.length; i++) {
-    const res = await fallbackModel.generateContent(
+    const res = await tracedGenerate(
+      "fallback",
+      fallbackModel,
       `${prompts.fallback}\n\nExcerpt:\n${chunks[i]}`,
     );
     const parsed = JSON.parse(res.response.text()) as { summary: string; risks: Risk[] };
