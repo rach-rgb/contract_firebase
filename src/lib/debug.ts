@@ -32,10 +32,18 @@ export interface CallTrace {
   startedAt: number;
   latencyMs: number;
   promptChars: number;
+  /** User prompt sent to the model. Kept in memory only; see `sensitive`. */
+  prompt: string;
+  /** Params configured in the app (model, generation config / schema, system instruction). */
+  configured?: Record<string, unknown>;
+  /** Runtime params reported by the browser's on-device model (`LanguageModel.params()`). */
+  deviceParams?: Record<string, unknown>;
   usage?: { prompt?: number; output?: number; total?: number; estimated: boolean };
+  /** Model output text. */
   rawText?: string;
+  /** Full response (HTTP body for cloud, serialized SDK response on-device) or error body. */
   rawResponse?: string;
-  /** Raw output may contain original contract text: hide behind a reveal in the UI. */
+  /** Prompt/output may contain original contract text: hide behind a reveal in the UI. */
   sensitive: boolean;
   skipped?: "mock" | "fail";
   error?: string;
@@ -173,6 +181,21 @@ interface Generator<R extends GenerateResult> {
   generateContent(prompt: string): Promise<R>;
 }
 
+let deviceParamsP: Promise<Record<string, unknown> | undefined> | undefined;
+/** Browser-reported on-device model params (topK / temperature limits). Cached. */
+function getDeviceParams() {
+  deviceParamsP ??= (async () => {
+    try {
+      const lm = (globalThis as unknown as { LanguageModel?: { params?: () => Promise<unknown> } })
+        .LanguageModel;
+      return ((await lm?.params?.()) as Record<string, unknown> | null) ?? undefined;
+    } catch {
+      return undefined;
+    }
+  })();
+  return deviceParamsP;
+}
+
 const estimateTokens = (chars: number) => Math.ceil(chars / budgets.onDevice.charsPerToken);
 
 function pushTrace(t: CallTrace) {
@@ -184,7 +207,7 @@ export async function tracedGenerate<R extends GenerateResult>(
   label: CallLabel,
   model: Generator<R>,
   prompt: string,
-  modelName?: string,
+  configured?: Record<string, unknown>,
 ): Promise<R> {
   if (!isLocalDebug) return model.generateContent(prompt);
 
@@ -193,9 +216,12 @@ export async function tracedGenerate<R extends GenerateResult>(
     id: nextId++,
     label,
     where,
-    model: modelName ?? "on-device model",
+    model: typeof configured?.model === "string" ? configured.model : "on-device model",
     startedAt: Date.now(),
     promptChars: prompt.length,
+    prompt,
+    configured,
+    // Only the mask step sends original contract text; fallback/cloud get masked text.
     sensitive: label === "mask",
   } as const;
 
@@ -212,6 +238,7 @@ export async function tracedGenerate<R extends GenerateResult>(
   }
 
   lastCloudTap = null;
+  const deviceParams = where === "on-device" ? await getDeviceParams() : undefined;
   const t0 = performance.now();
   try {
     const result = await model.generateContent(prompt);
@@ -243,6 +270,7 @@ export async function tracedGenerate<R extends GenerateResult>(
     pushTrace({
       ...base,
       latencyMs,
+      deviceParams,
       modelVersion: tap?.modelVersion,
       inferenceSource: r.inferenceSource,
       usage,
@@ -254,6 +282,9 @@ export async function tracedGenerate<R extends GenerateResult>(
     pushTrace({
       ...base,
       latencyMs: Math.round(performance.now() - t0),
+      deviceParams,
+      // Error body (e.g. HTTP 500 JSON) captured by the fetch tap, when there is one.
+      rawResponse: where === "cloud" ? (takeCloudTap()?.raw ?? undefined) : undefined,
       error: e instanceof Error ? e.message : String(e),
     });
     throw e;

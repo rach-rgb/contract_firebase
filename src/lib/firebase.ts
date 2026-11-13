@@ -1,14 +1,7 @@
 import { initializeApp } from "firebase/app";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode } from "firebase/ai";
-import {
-  CLOUD_MODEL,
-  analysisSchema,
-  budgets,
-  fallbackSchema,
-  maskSchema,
-  prompts,
-} from "./config";
+import { cloudParams, fallbackParams, maskParams } from "./modelParams";
 
 export const firebaseConfigured = Boolean(
   import.meta.env.VITE_FIREBASE_API_KEY && import.meta.env.VITE_FIREBASE_PROJECT_ID,
@@ -39,38 +32,20 @@ if (import.meta.env.VITE_APP_CHECK_SITE_KEY) {
 
 const ai = getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true });
 
-const onDeviceCreate = {
-  expectedInputs: [{ type: "text" as const, languages: budgets.onDevice.languages }],
-  expectedOutputs: [{ type: "text" as const, languages: budgets.onDevice.languages }],
-};
-
 // Masking: ON-DEVICE ONLY. Never PREFER_ON_DEVICE - it would leak raw text to the cloud.
 export const maskModel = getGenerativeModel(ai, {
   mode: InferenceMode.ONLY_ON_DEVICE,
-  onDeviceParams: {
-    createOptions: onDeviceCreate,
-    promptOptions: { responseConstraint: maskSchema },
-  },
+  onDeviceParams: maskParams,
 });
 
 // Fallback analysis: on-device, small per-chunk output.
 export const fallbackModel = getGenerativeModel(ai, {
   mode: InferenceMode.ONLY_ON_DEVICE,
-  onDeviceParams: {
-    createOptions: onDeviceCreate,
-    promptOptions: { responseConstraint: fallbackSchema },
-  },
+  onDeviceParams: fallbackParams,
 });
 
 // Primary analysis: cloud only; fallback is handled at the app level.
 export const cloudModel = getGenerativeModel(ai, {
   mode: InferenceMode.ONLY_IN_CLOUD,
-  inCloudParams: {
-    model: CLOUD_MODEL,
-    systemInstruction: prompts.analyze,
-    generationConfig: {
-      responseMimeType: "application/json",
-      responseJsonSchema: analysisSchema,
-    },
-  },
+  inCloudParams: cloudParams,
 });

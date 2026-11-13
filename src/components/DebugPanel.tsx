@@ -12,6 +12,41 @@ import {
 
 const LABELS: CallLabel[] = ["mask", "cloud", "fallback"];
 
+/** Pretty-print JSON (or a JSON string); fall back to the raw text. */
+function pretty(v: unknown): string {
+  try {
+    return JSON.stringify(typeof v === "string" ? JSON.parse(v) : v, null, 2);
+  } catch {
+    return String(v);
+  }
+}
+
+function Section({
+  title,
+  kind,
+  children,
+}: {
+  title: string;
+  kind?: "prompt" | "response";
+  children: React.ReactNode;
+}) {
+  return (
+    <section className={`dbg-section ${kind ?? ""}`}>
+      <h5>{title}</h5>
+      {children}
+    </section>
+  );
+}
+
+function Pre({ label, text }: { label?: string; text: string }) {
+  return (
+    <>
+      {label && <div className="dbg-label">{label}</div>}
+      <pre>{text}</pre>
+    </>
+  );
+}
+
 function TraceRow({ t }: { t: CallTrace }) {
   const [open, setOpen] = useState(false);
   const [reveal, setReveal] = useState(false);
@@ -36,13 +71,32 @@ function TraceRow({ t }: { t: CallTrace }) {
       {open && (
         <tr>
           <td colSpan={6}>
-            <div>prompt: {t.promptChars} chars (not stored)</div>
+            <Section title="Params">
+              {t.configured && <Pre label="configured (app)" text={pretty(t.configured)} />}
+              {t.deviceParams && (
+                <Pre
+                  label="on-device model (LanguageModel.params())"
+                  text={pretty(t.deviceParams)}
+                />
+              )}
+              {!t.configured && !t.deviceParams && <em>(none)</em>}
+            </Section>
             {hidden ? (
               <button className="btn" onClick={() => setReveal(true)}>
-                Reveal raw output (may contain original contract text)
+                Reveal prompt and response (may contain original contract text)
               </button>
             ) : (
-              <pre>{t.rawResponse ?? t.rawText ?? "(none)"}</pre>
+              <>
+                <Section title={`User prompt (sent, ${t.promptChars} chars)`} kind="prompt">
+                  <Pre text={t.prompt} />
+                </Section>
+                <Section title="Response" kind="response">
+                  {t.error && <p className="dbg-err">No response: the call failed. {t.error}</p>}
+                  {t.rawText !== undefined && <Pre label="output text" text={pretty(t.rawText)} />}
+                  {t.rawResponse && <Pre label="full response" text={pretty(t.rawResponse)} />}
+                  {!t.error && t.rawText === undefined && <em>(none)</em>}
+                </Section>
+              </>
             )}
           </td>
         </tr>
