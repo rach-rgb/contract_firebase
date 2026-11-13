@@ -41,7 +41,54 @@ deactivate
 
 > `venv/`는 `.gitignore`에 포함되어 커밋되지 않습니다.
 
-### 2. 앱 실행을 위한 사전 작업
+### 2. CLI 설치
+
+사전 요구사항: Node.js 20 이상(npm 포함)
+
+**Firebase CLI** — 별도 설치 없이 `npx -y firebase-tools@latest <명령>`으로 실행하는 것을 기본으로 합니다. 전역 설치를 원하면:
+
+```bash
+npm install -g firebase-tools
+firebase --version
+firebase login
+```
+
+원격 환경 등 브라우저를 열 수 없으면 `firebase login --no-localhost`를 사용합니다.
+
+**gcloud CLI** — reCAPTCHA Enterprise 키 생성, API 활성화에 사용합니다(Firebase CLI에는 해당 기능이 없음).
+
+| 환경          | 설치 방법                                                                                    |
+| ------------- | -------------------------------------------------------------------------------------------- |
+| Windows       | [설치 프로그램](https://cloud.google.com/sdk/docs/install) 실행 (또는 `winget install Google.CloudSDK`) |
+| macOS         | `brew install --cask google-cloud-sdk`                                                       |
+| Linux         | [공식 안내](https://cloud.google.com/sdk/docs/install)의 패키지/아카이브 설치                |
+
+```bash
+gcloud --version
+gcloud auth login
+gcloud config set project <project-id>
+```
+
+Windows에서 설치 직후 `gcloud`를 찾지 못하면 터미널을 새로 열어 PATH를 갱신합니다.
+
+**CLI로 Firebase 프로젝트/앱/App Check 구성** (콘솔 대신 사용 가능)
+
+```bash
+# 프로젝트와 웹 앱 생성, SDK 설정 확인 (VITE_FIREBASE_* 값)
+npx -y firebase-tools@latest projects:create <project-id> --display-name "<name>"
+npx -y firebase-tools@latest apps:create web <app-name> --project <project-id>
+npx -y firebase-tools@latest apps:sdkconfig WEB <app-id>
+
+# reCAPTCHA Enterprise 키 생성 (VITE_APP_CHECK_SITE_KEY)
+gcloud services enable recaptchaenterprise.googleapis.com firebaseappcheck.googleapis.com --project <project-id>
+gcloud recaptcha keys create --display-name="<name>" --web \
+  --domains="<project-id>.web.app,<project-id>.firebaseapp.com,localhost" \
+  --integration-type=SCORE --project <project-id>
+```
+
+생성한 키를 App Check 앱에 등록하는 CLI 명령은 없으므로, Firebase 콘솔 → App Check에서 등록하거나 App Check REST API(`recaptchaEnterpriseConfig`)를 사용합니다.
+
+### 3. 앱 실행을 위한 사전 작업
 
 1. **환경 변수**: `.env.example`을 `.env`로 복사하고 `VITE_*` 값을 채웁니다. 값 확인 위치는 아래 표를 참고하세요.
 
