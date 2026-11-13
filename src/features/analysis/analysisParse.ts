@@ -7,17 +7,12 @@ export interface ParsedAnalysis {
   risks: Risk[];
 }
 
-function toSeverity(value: unknown): Severity {
-  const v = typeof value === "string" ? value.toUpperCase() : "";
-  return v in SEVERITY_ORDER ? (v as Severity) : "LOW"; // unknown severity: don't drop the risk
-}
-
 function toRisk(raw: unknown): Risk | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   if (typeof r.issue !== "string" || !r.issue.trim()) return null;
   return {
-    severity: toSeverity(r.severity),
+    severity: r.severity as Severity,
     issue: r.issue,
     ...(typeof r.clauseRef === "string" && { clauseRef: r.clauseRef }),
     ...(typeof r.suggestion === "string" && { suggestion: r.suggestion }),

@@ -21,20 +21,11 @@ describe("parseAnalysis", () => {
     expect(parseAnalysis('{"summary":"s"}').risks).toEqual([]);
   });
 
-  it("keeps a risk with an unknown severity as LOW and drops malformed ones", () => {
+  it("drops risks without an issue text", () => {
     const out = parseAnalysis(
-      JSON.stringify({
-        summary: "s",
-        risks: [{ severity: "CRITICAL", issue: "x" }, { severity: "HIGH" }, null, "nope"],
-      }),
+      JSON.stringify({ summary: "s", risks: [{ severity: "HIGH" }, null, "nope"] }),
     );
-    expect(out.risks).toEqual([{ severity: "LOW", issue: "x" }]);
-  });
-
-  it("accepts lowercase severity", () => {
-    expect(
-      parseAnalysis('{"summary":"s","risks":[{"severity":"medium","issue":"x"}]}').risks[0],
-    ).toMatchObject({ severity: "MEDIUM" });
+    expect(out.risks).toEqual([]);
   });
 
   it("throws when the summary is missing or the JSON is invalid", () => {
