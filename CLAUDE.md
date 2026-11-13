@@ -42,6 +42,6 @@ Hard rules from the design:
 
 ## Testing & formatting
 
-- Unit tests: Vitest (`npm test`, watch with `npm run test:watch`); test files are `src/**/*.test.ts`. Mock `./firebase` when testing code that imports it.
+- Unit tests: Vitest (`npm test`, watch with `npm run test:watch`); test files are `test/**/*.test.ts`. Mock `src/lib/firebase` when testing code that imports it.
 - Formatter: Prettier (`npm run format` to fix, `npm run format:check` to verify). Config in `.prettierrc.json`, exclusions in `.prettierignore`.
 - `git push` always runs `npm run verify` (format check + tests) via a Husky `pre-push` hook (`.husky/pre-push`); the push is aborted if either fails. Hooks are installed by `npm install` (`prepare` script). Don't bypass with `--no-verify`.

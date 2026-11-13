@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { generateContent } = vi.hoisted(() => ({ generateContent: vi.fn() }));
-vi.mock("./firebase", () => ({ maskModel: { generateContent } }));
+vi.mock("../../src/lib/firebase", () => ({ maskModel: { generateContent } }));
 
-const { maskText, restore } = await import("./mask");
+const { maskText, restore } = await import("../../src/lib/mask");
 
 function modelReturns(entities: { type: string; text: string }[]) {
   generateContent.mockResolvedValue({ response: { text: () => JSON.stringify({ entities }) } });

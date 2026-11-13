@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chunkText } from "./chunk";
+import { chunkText } from "../../src/lib/chunk";
 
 describe("chunkText", () => {
   it("returns no chunks for empty input", () => {

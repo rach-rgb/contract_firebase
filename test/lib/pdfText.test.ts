@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { itemsToText, joinPages, needsOcr, normalizeText } from "./pdfText";
+import { itemsToText, joinPages, needsOcr, normalizeText } from "../../src/lib/pdfText";
 
 describe("itemsToText", () => {
   it("joins items and honors end-of-line flags", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { splitPlaceholders } from "./segments";
+import { splitPlaceholders } from "../../src/lib/segments";
 
 describe("splitPlaceholders", () => {
   it("separates placeholders from plain text in order", () => {
