@@ -2,7 +2,7 @@ import { budgets } from "@/infra/config";
 import type { CallLabel, GenerateResult, Generator, Initializable } from "@/infra/modelCalls";
 import { isLocalDebug } from "./local";
 import { takeCloudTap, resetCloudTap } from "./cloudTap";
-import { MOCK_TEXT } from "./mock";
+import { mockResponse } from "./mock";
 import {
   commit,
   getDebugSnapshot,
@@ -30,6 +30,32 @@ function getDeviceParams() {
 }
 
 const estimateTokens = (chars: number) => Math.ceil(chars / budgets.onDevice.charsPerToken);
+
+interface UsageMetadata {
+  promptTokenCount?: number;
+  candidatesTokenCount?: number;
+  thoughtsTokenCount?: number;
+  totalTokenCount?: number;
+}
+
+/** Reported token usage, or a character-based estimate when the model reports none (on-device). */
+function usageOf(metadata: unknown, prompt: string, output: string): CallTrace["usage"] {
+  const um = metadata as UsageMetadata | undefined;
+  if (um) {
+    return {
+      prompt: um.promptTokenCount,
+      output: um.candidatesTokenCount,
+      thoughts: um.thoughtsTokenCount,
+      total: um.totalTokenCount,
+      estimated: false,
+    };
+  }
+  return {
+    prompt: estimateTokens(prompt.length),
+    output: estimateTokens(output.length),
+    estimated: true,
+  };
+}
 
 /** Drop-in replacement for `model.generateContent(prompt)` with tracing and mock support. */
 export async function tracedGenerate<R extends GenerateResult>(
@@ -61,9 +87,24 @@ export async function tracedGenerate<R extends GenerateResult>(
       pushTrace({ ...base, latencyMs: 0, skipped: "fail", error });
       throw new Error(error);
     }
-    const text = MOCK_TEXT[label];
-    pushTrace({ ...base, latencyMs: 0, skipped: "mock", rawText: text });
-    return { response: { text: () => text } } as unknown as R;
+    const mock = mockResponse(label);
+    pushTrace({
+      ...base,
+      latencyMs: 0,
+      skipped: "mock",
+      modelVersion: mock.modelVersion,
+      inferenceSource: mock.inferenceSource,
+      usage: usageOf(mock.usageMetadata, prompt, mock.text),
+      rawText: mock.text,
+      rawResponse: mock.rawResponse,
+    });
+    return {
+      response: {
+        text: () => mock.text,
+        usageMetadata: mock.usageMetadata,
+        inferenceSource: mock.inferenceSource,
+      },
+    } as unknown as R;
   }
 
   resetCloudTap();
@@ -80,21 +121,7 @@ export async function tracedGenerate<R extends GenerateResult>(
     } catch {
       /* ignore */
     }
-    const um = r.usageMetadata as
-      | { promptTokenCount?: number; candidatesTokenCount?: number; totalTokenCount?: number }
-      | undefined;
-    const usage: CallTrace["usage"] = um
-      ? {
-          prompt: um.promptTokenCount,
-          output: um.candidatesTokenCount,
-          total: um.totalTokenCount,
-          estimated: false,
-        }
-      : {
-          prompt: estimateTokens(prompt.length),
-          output: estimateTokens(rawText.length),
-          estimated: true,
-        };
+    const usage = usageOf(r.usageMetadata, prompt, rawText);
     const tap = where === "cloud" ? takeCloudTap() : null;
     pushTrace({
       ...base,

@@ -52,7 +52,7 @@ function TraceRow({ t }: { t: CallTrace }) {
   const [reveal, setReveal] = useState(false);
   const u = t.usage;
   const tok = u
-    ? `${u.prompt ?? "?"} in / ${u.output ?? "?"} out${u.estimated ? " (est.)" : ""}`
+    ? `${u.prompt ?? "?"} in / ${u.output ?? "?"} out${u.thoughts ? ` / ${u.thoughts} thoughts` : ""}${u.estimated ? " (est.)" : t.skipped === "mock" ? " (mock)" : ""}`
     : "-";
   const hidden = t.sensitive && !reveal;
   return (

@@ -21,7 +21,14 @@ export interface CallTrace {
   configured?: Record<string, unknown>;
   /** Runtime params reported by the browser's on-device model (`LanguageModel.params()`). */
   deviceParams?: Record<string, unknown>;
-  usage?: { prompt?: number; output?: number; total?: number; estimated: boolean };
+  usage?: {
+    prompt?: number;
+    output?: number;
+    /** Internal "thinking" tokens (billed, but not part of the visible output). */
+    thoughts?: number;
+    total?: number;
+    estimated: boolean;
+  };
   /** Model output text. */
   rawText?: string;
   /** Full response (HTTP body for cloud, serialized SDK response on-device) or error body. */

@@ -1,0 +1,13 @@
+{
+  "inferenceSource": "on_device",
+  "output": {
+    "entities": [
+      { "type": "PARTY", "text": "Hanbit Robotics Co., Ltd." },
+      { "type": "ADDRESS", "text": "17 Teheran-ro, Gangnam-gu, Seoul" },
+      { "type": "PARTY", "text": "Northwind Analytics Inc." },
+      { "type": "PROJECT", "text": "Project Heron" },
+      { "type": "CONTACT", "text": "Jiwoo Han" },
+      { "type": "AMOUNT", "text": "KRW 300,000,000" }
+    ]
+  }
+}

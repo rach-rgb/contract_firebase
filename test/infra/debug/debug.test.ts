@@ -99,13 +99,51 @@ describe("tracedGenerate on localhost", () => {
     expect(d.getDebugSnapshot().traces[0].error).toBe("boom");
   });
 
-  it("skips the model in mock mode and returns the fixture", async () => {
+  it("skips the model in mock mode and returns the captured cloud response", async () => {
     d.setFlags({ mock: { mask: "off", cloud: "mock", fallback: "off" } });
     const model = okModel();
     const res = await d.tracedGenerate("cloud", model, "x");
     expect(model.generateContent).not.toHaveBeenCalled();
-    expect(JSON.parse(res.response.text()).summary).toContain("[MOCK]");
-    expect(d.getDebugSnapshot().traces[0].skipped).toBe("mock");
+    expect(JSON.parse(res.response.text()).risks).toHaveLength(4);
+    expect(res.response.usageMetadata).toMatchObject({ promptTokenCount: 325 });
+    const [t] = d.getDebugSnapshot().traces;
+    expect(t).toMatchObject({
+      skipped: "mock",
+      modelVersion: "gemini-3.8-flash",
+      usage: { prompt: 325, output: 332, thoughts: 543, total: 1200, estimated: false },
+    });
+    expect(JSON.parse(t.rawResponse!).candidates[0].finishReason).toBe("STOP");
+  });
+
+  it("mocks the on-device steps with on-device responses (estimated tokens)", async () => {
+    d.setFlags({ mock: { mask: "mock", cloud: "off", fallback: "mock" } });
+    const res = await d.tracedGenerate("mask", okModel(), "x");
+    expect(JSON.parse(res.response.text()).entities.length).toBeGreaterThan(0);
+    await d.tracedGenerate("fallback", okModel(), "x");
+    for (const t of d.getDebugSnapshot().traces) {
+      expect(t.inferenceSource).toBe("on_device");
+      expect(t.usage?.estimated).toBe(true);
+    }
+  });
+
+  it("records thoughts tokens from real usage metadata", async () => {
+    const model = okModel({
+      promptTokenCount: 1,
+      candidatesTokenCount: 2,
+      thoughtsTokenCount: 3,
+      totalTokenCount: 6,
+    });
+    await d.tracedGenerate("cloud", model, "x");
+    expect(d.getDebugSnapshot().traces[0].usage?.thoughts).toBe(3);
+  });
+
+  it("mask mock entities all occur in the sample NDA (the masker drops unknown ones)", async () => {
+    const { SAMPLE_NDA } = await import("@/features/upload/sample");
+    d.setFlags({ mock: { mask: "mock", cloud: "off", fallback: "off" } });
+    const res = await d.tracedGenerate("mask", okModel(), "x");
+    for (const e of JSON.parse(res.response.text()).entities) {
+      expect(SAMPLE_NDA).toContain(e.text);
+    }
   });
 
   it("simulates failure without calling the model", async () => {

@@ -1,0 +1,41 @@
+{
+  "modelVersion": "gemini-3.8-flash",
+  "finishReason": "STOP",
+  "usageMetadata": {
+    "promptTokenCount": 325,
+    "candidatesTokenCount": 332,
+    "totalTokenCount": 1200,
+    "promptTokensDetails": [{ "modality": "TEXT", "tokenCount": 325 }],
+    "thoughtsTokenCount": 543,
+    "serviceTier": "standard"
+  },
+  "output": {
+    "summary": "Although titled as a Mutual Non-Disclosure Agreement, this agreement between [PARTY_1] (Discloser) and Northwind Analytics Inc. (Recipient) is unilateral in practice. It binds the Recipient to indefinite confidentiality obligations regarding information shared under Project Heron and imposes steep liquidated damages of KRW 300,000,000 per breach, while omitting standard exceptions.",
+    "risks": [
+      {
+        "clauseRef": "Title and Preamble",
+        "severity": "MEDIUM",
+        "issue": "The agreement is titled 'Mutual' but is structured unilaterally, placing confidentiality burdens solely on Northwind Analytics Inc.",
+        "suggestion": "Revise the terms to be truly bilateral if both parties will be sharing proprietary information."
+      },
+      {
+        "clauseRef": "Clause 1",
+        "severity": "MEDIUM",
+        "issue": "The definition of Confidential Information lacks standard exclusions, such as publicly available information, information already known, independently developed data, or disclosures required by law.",
+        "suggestion": "Insert customary carve-outs defining what does not constitute Confidential Information."
+      },
+      {
+        "clauseRef": "Clause 5",
+        "severity": "HIGH",
+        "issue": "Imposes a rigid and potentially punitive liquidated damages penalty of KRW 300,000,000 for each breach on top of all other available remedies.",
+        "suggestion": "Remove the liquidated damages provision or cap liability to actual direct damages proven in court."
+      },
+      {
+        "clauseRef": "Clause 7",
+        "severity": "MEDIUM",
+        "issue": "Confidentiality obligations survive indefinitely, creating an ongoing operational burden and open-ended legal exposure.",
+        "suggestion": "Limit the survival of confidentiality obligations to a defined time frame, such as 2 to 5 years post-termination."
+      }
+    ]
+  }
+}
