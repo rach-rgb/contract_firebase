@@ -2,6 +2,7 @@
 
 모델·모드 결정은 [architecture.md](architecture.md) 참고. 프롬프트 본문은 PoC 후 확정한다.
 
+- **언어**: 스키마의 `description`과 모델 출력은 영어로 한다. 분석·간이 분석 프롬프트에는 계약서 언어와 관계없이 영어로 응답하라고 명시한다. 단, 마스킹 개체의 `text`는 원문 그대로(번역 금지) 반환해야 치환할 수 있다.
 - 프롬프트 본문과 스키마의 원본은 `shared/prompts.json`, `shared/schemas/*.json`에 둔다. 이 문서는 설계 설명용이다.
 - 온디바이스 요청(1, 3번)은 **플랫폼 공통 예산**을 지킨다: 입력 프롬프트 포함 약 3,000 토큰 이하, 출력 256 토큰 이하.
 
@@ -23,7 +24,7 @@
         "type": "object",
         "properties": {
           "type": { "type": "string", "enum": ["PARTY","PERSON","ADDRESS","CONTACT","ID_NUMBER","ACCOUNT","AMOUNT","DATE","PROJECT","OTHER"] },
-          "text": { "type": "string", "description": "원문에 나온 그대로의 문자열" }
+          "text": { "type": "string", "description": "Exact string as it appears in the source text (do not translate)" }
         },
         "required": ["type", "text"]
       }
@@ -53,7 +54,7 @@
       "items": {
         "type": "object",
         "properties": {
-          "topic": { "type": "string", "description": "예: 비밀정보 정의, 유효기간, 반환/파기, 준거법" },
+          "topic": { "type": "string", "description": "e.g. Definition of Confidential Information, Term, Return/Destruction, Governing Law" },
           "clauseRef": { "type": "string" },
           "content": { "type": "string" }
         },
@@ -88,7 +89,7 @@
 {
   "type": "object",
   "properties": {
-    "summary": { "type": "string", "description": "한 문장" },
+    "summary": { "type": "string", "description": "One sentence" },
     "risks": {
       "type": "array",
       "maxItems": 3,
