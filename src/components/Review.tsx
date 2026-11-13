@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import type { MaskResult } from "../lib/mask";
+import type { MaskResult } from "../lib/types";
 import { sourceLabel, typeLabel } from "../lib/labels";
-import { splitPlaceholders } from "../lib/segments";
+import { splitPlaceholders } from "../lib/placeholders";
 import { Callout } from "./Screens";
 
 interface Props {

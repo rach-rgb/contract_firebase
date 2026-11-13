@@ -1,7 +1,6 @@
 import { useState } from "react";
-import type { Analysis, Severity } from "../lib/analyze";
-import type { MaskResult } from "../lib/mask";
-import { splitPlaceholders } from "../lib/segments";
+import type { Analysis, MaskResult, Severity } from "../lib/types";
+import { splitPlaceholders } from "../lib/placeholders";
 import { Callout } from "./Screens";
 
 interface Props {

@@ -3,30 +3,8 @@ import { chunkText } from "./chunk";
 import { tracedGenerate } from "./debug";
 import { maskModel } from "./firebase";
 import { maskParams } from "./modelParams";
-
-export interface Entity {
-  type: string;
-  text: string;
-}
-
-/** How a value was detected: shared regex rules or the on-device model. */
-export type MaskSource = "pattern" | "model";
-
-export interface MaskItem {
-  type: string;
-  source: MaskSource;
-}
-
-export interface MaskResult {
-  maskedText: string;
-  /** placeholder -> original. Browser memory only; never sent anywhere. */
-  map: Map<string, string>;
-  /** placeholder -> type and detection source, for the review screen. */
-  items: Map<string, MaskItem>;
-}
-
-const PLACEHOLDER_RE = /\[[A-Z_]+_\d+\]/g;
-const PLACEHOLDER_ONLY_RE = /^\[?[A-Z_]+_\d+\]?$/;
+import { PLACEHOLDER_ONLY_RE, PLACEHOLDER_RE } from "./placeholders";
+import type { Entity, MaskItem, MaskResult, MaskSource } from "./types";
 
 class Masker {
   map = new Map<string, string>(); // placeholder -> original
@@ -107,9 +85,4 @@ export async function maskText(
   const unique = [...new Map(entities.map((e) => [e.text, e])).values()];
   const maskedText = replaceEntities(regexMasked, unique, masker);
   return { maskedText, map: masker.map, items: masker.items };
-}
-
-/** Restore original values for display, in the browser only. */
-export function restore(text: string, map: Map<string, string>): string {
-  return text.replace(PLACEHOLDER_RE, (ph) => map.get(ph) ?? ph);
 }

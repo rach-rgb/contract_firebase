@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { generateContent } = vi.hoisted(() => ({ generateContent: vi.fn() }));
 vi.mock("../../src/lib/firebase", () => ({ maskModel: { generateContent } }));
 
-const { maskText, restore } = await import("../../src/lib/mask");
+const { maskText } = await import("../../src/lib/mask");
 
 function modelReturns(entities: { type: string; text: string }[]) {
   generateContent.mockResolvedValue({ response: { text: () => JSON.stringify({ entities }) } });
@@ -55,12 +55,5 @@ describe("maskText", () => {
       message = (e as Error).message;
     }
     expect(message).toBe("on-device unavailable");
-  });
-});
-
-describe("restore", () => {
-  it("replaces known placeholders and leaves unknown ones", () => {
-    const map = new Map([["[PARTY_1]", "Acme Corp"]]);
-    expect(restore("[PARTY_1] and [PERSON_9]", map)).toBe("Acme Corp and [PERSON_9]");
   });
 });

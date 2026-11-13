@@ -2,22 +2,8 @@ import { CHUNK_MAX_CHARS, prompts } from "./config";
 import { chunkText } from "./chunk";
 import { tracedGenerate } from "./debug";
 import { cloudModel, fallbackModel } from "./firebase";
+import type { Analysis, Risk } from "./types";
 import { cloudParams, fallbackParams } from "./modelParams";
-
-export type Severity = "HIGH" | "MEDIUM" | "LOW";
-
-export interface Risk {
-  clauseRef?: string;
-  severity: Severity;
-  issue: string;
-  suggestion?: string;
-}
-
-export interface Analysis {
-  source: "cloud" | "on-device";
-  summary: string;
-  risks: Risk[];
-}
 
 async function analyzeInCloud(maskedText: string): Promise<Analysis> {
   const result = await tracedGenerate("cloud", cloudModel, maskedText, cloudParams);
