@@ -1,8 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import App from "./App";
-import { installDebug } from "./lib/debug";
-import "./styles.css";
+import App from "@/app/App";
+import { installDebug } from "@/infra/debug";
+import "./styles/index.css";
 
 installDebug();
 

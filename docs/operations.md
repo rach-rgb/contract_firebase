@@ -13,7 +13,7 @@
 
 | 계층 | 내용 | 상태 |
 |------|------|------|
-| App Check (reCAPTCHA Enterprise) | 등록된 도메인 밖의 호출·봇 차단. AI Logic 요청에 **시행(Enforce)** 적용 | 적용 (코드: `src/lib/firebase.ts`) |
+| App Check (reCAPTCHA Enterprise) | 등록된 도메인 밖의 호출·봇 차단. AI Logic 요청에 **시행(Enforce)** 적용 | 적용 (코드: `src/infra/firebase.ts`) |
 | App Check 키 누락 방지 | `VITE_APP_CHECK_SITE_KEY`가 없으면 프로덕션 빌드를 실패시킴 (`vite.config.ts`). 키 없이 App Check가 조용히 꺼진 채 배포되는 것을 막는다 | 적용 |
 | Limited-use App Check 토큰 | `useLimitedUseAppCheckTokens: true`로 토큰 재생 방지 | 적용 |
 | AI Logic 사용자별 rate limit | 콘솔에서 사용자당 분당 요청 수를 낮게 설정 | 콘솔 설정 필요 |
@@ -55,7 +55,7 @@ npx -y firebase-tools@latest hosting:channel:deploy review --expires 30d
 - **프리뷰 URL의 reCAPTCHA 도메인 허용**: 채널 URL은 `프로젝트--채널-해시.web.app` 형태다. reCAPTCHA Enterprise 키의 허용 도메인에 포함되는지(와일드카드/상위 도메인 매칭)를 배포 전 반드시 시험한다. 허용되지 않으면 심사 경로를 App Check 디버그 토큰으로 제공하는 방안을 쓴다(해커톤 규정상 제출물의 debug token 허용).
 - 공용 계정 로그인 게이트를 도입하는 경우: 비밀번호는 URL과 **다른 채널**로 전달하고, 심사 종료 후 비밀번호를 변경하거나 계정을 비활성화한다.
 - 심사용 입력은 **가상의 NDA 샘플만** 사용한다 (`samples/`). 실제 계약서를 쓰게 하지 않는다.
-- 심사 안내문(README)에 환경 요건을 명시한다: 데스크톱 Chrome 139+, 온디바이스 AI(Gemini Nano) 사용 가능 기기. 미지원 환경은 앱이 안내 화면을 표시한다 (`src/lib/env.ts`).
+- 심사 안내문(README)에 환경 요건을 명시한다: 데스크톱 Chrome 139+, 온디바이스 AI(Gemini Nano) 사용 가능 기기. 미지원 환경은 앱이 안내 화면을 표시한다 (`src/features/setup/env.ts`).
 
 ## 종료 절차 (심사 후)
 

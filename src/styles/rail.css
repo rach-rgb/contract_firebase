@@ -1,0 +1,135 @@
+/* rail */
+.rail {
+  position: sticky;
+  top: 28px;
+  align-self: start;
+}
+.rail-dots {
+  display: none;
+}
+.zone {
+  border-left: 3px solid var(--device);
+  padding: 2px 0 2px 16px;
+  margin-bottom: 14px;
+}
+.zone.cloud {
+  border-left-color: var(--cloud);
+}
+.zone-cap {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--device);
+  margin-bottom: 8px;
+}
+.zone.cloud .zone-cap {
+  color: var(--cloud);
+}
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.step {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 10px;
+  align-items: start;
+  color: var(--muted);
+}
+.node {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--rule);
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--paper);
+}
+.step b {
+  display: block;
+  font-weight: 500;
+  line-height: 1.3;
+  padding-top: 2px;
+}
+.step small {
+  display: block;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+.step.done {
+  color: var(--ink);
+}
+.step.done .node {
+  background: var(--device);
+  border-color: var(--device);
+  color: var(--paper);
+}
+.zone.cloud .step.done .node {
+  background: var(--cloud);
+  border-color: var(--cloud);
+  color: var(--cloud-on);
+}
+.step.active {
+  color: var(--ink);
+}
+.step.active b {
+  font-weight: 700;
+}
+.step.active .node {
+  border-color: var(--device);
+  color: var(--device);
+  box-shadow: 0 0 0 4px var(--device-tint);
+}
+.zone.cloud .step.active .node {
+  border-color: var(--cloud);
+  color: var(--cloud);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--cloud) 18%, transparent);
+}
+
+.ledger {
+  margin-top: 26px;
+  border-top: 1px solid var(--rule);
+  padding-top: 14px;
+}
+.ledger summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+  list-style: none;
+}
+.ledger summary::-webkit-details-marker {
+  display: none;
+}
+.ledger dl {
+  margin: 12px 0 0;
+  display: grid;
+  gap: 10px;
+}
+.ledger dt {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.ledger dd {
+  margin: 0;
+  font-size: 0.92rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--rule);
+  flex: none;
+}
+.dot.local {
+  background: var(--device);
+}
+.dot.sent {
+  background: var(--cloud);
+}

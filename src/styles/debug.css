@@ -1,0 +1,81 @@
+/* Debug panel (localhost only) */
+.debug-panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  background: #111;
+  color: #eee;
+  font:
+    12px/1.4 ui-monospace,
+    monospace;
+  max-height: 50vh;
+  overflow: auto;
+}
+.debug-panel summary {
+  cursor: pointer;
+  padding: 6px 12px;
+}
+.debug-panel .dbg-body {
+  padding: 0 12px 12px;
+}
+.debug-panel table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.debug-panel th,
+.debug-panel td {
+  text-align: left;
+  padding: 2px 6px;
+  border-bottom: 1px solid #333;
+}
+.debug-panel .dbg-row {
+  cursor: pointer;
+}
+.debug-panel pre {
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 200px;
+  overflow: auto;
+}
+.debug-panel .dbg-badge {
+  margin-left: 6px;
+  padding: 0 4px;
+  background: #c60;
+  color: #fff;
+  border-radius: 3px;
+}
+.debug-panel fieldset label {
+  margin-right: 12px;
+}
+.debug-panel button {
+  color: #111;
+  background: #ddd;
+  border: 0;
+  border-radius: 3px;
+  padding: 1px 8px;
+}
+
+.debug-panel .dbg-section {
+  margin: 8px 0;
+  padding: 0 0 0 8px;
+  border-left: 3px solid #666;
+}
+.debug-panel .dbg-section.prompt {
+  border-left-color: #4a9eff;
+}
+.debug-panel .dbg-section.response {
+  border-left-color: #3fb950;
+}
+.debug-panel .dbg-section h5 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+.debug-panel .dbg-label {
+  color: #999;
+}
+.debug-panel .dbg-err {
+  color: #ff7b72;
+}
