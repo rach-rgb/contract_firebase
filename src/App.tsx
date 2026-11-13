@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { budgets } from "./lib/config";
+import { shouldSkipSetup, subscribeDebug, tracedInit } from "./lib/debug";
+import { DebugPanel } from "./components/DebugPanel";
 import { checkEnvironment } from "./lib/env";
 import { firebaseConfigured, fallbackModel, maskModel } from "./lib/firebase";
 import { maskText, type MaskResult } from "./lib/mask";
@@ -20,7 +22,10 @@ interface Progress {
 }
 
 export default function App() {
-  const env = useMemo(checkEnvironment, []);
+  const realEnv = useMemo(checkEnvironment, []);
+  const skipSetup = useSyncExternalStore(subscribeDebug, () => shouldSkipSetup());
+  // Debug (localhost only): allow UI work in browsers without on-device AI.
+  const env = skipSetup ? { ok: true } : realEnv;
   const [stage, setStage] = useState<Stage>("setup");
   const [downloading, setDownloading] = useState<number | null>(null);
   const [maskProgress, setMaskProgress] = useState<Progress>({ done: 0, total: 0 });
@@ -49,10 +54,15 @@ export default function App() {
 
   async function startModel() {
     setError(null);
+    if (shouldSkipSetup()) {
+      // Debug (localhost only): skip the on-device model download.
+      setStage("upload");
+      return;
+    }
     setDownloading(0);
     try {
-      await maskModel.initializeDeviceModel((p) => setDownloading(p));
-      await fallbackModel.initializeDeviceModel();
+      await tracedInit("mask model", maskModel, (p) => setDownloading(p));
+      await tracedInit("fallback model", fallbackModel);
       setDownloading(1);
       setToast("Model ready");
       setTimeout(() => setStage("upload"), 600);
@@ -248,6 +258,7 @@ export default function App() {
       <div className={`toast ${toast ? "on" : ""}`} role="status">
         {toast}
       </div>
+      <DebugPanel />
     </div>
   );
 }
