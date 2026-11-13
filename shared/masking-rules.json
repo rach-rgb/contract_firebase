@@ -1,11 +1,47 @@
 {
-  "entityTypes": ["PARTY", "PERSON", "ADDRESS", "CONTACT", "ID_NUMBER", "ACCOUNT", "AMOUNT", "DATE", "PROJECT", "OTHER"],
+  "entityTypes": [
+    "PARTY",
+    "PERSON",
+    "ADDRESS",
+    "CONTACT",
+    "ID_NUMBER",
+    "ACCOUNT",
+    "AMOUNT",
+    "DATE",
+    "PROJECT",
+    "OTHER"
+  ],
   "placeholderFormat": "[{TYPE}_{N}]",
   "regexRules": [
-    { "type": "ID_NUMBER", "name": "kr-rrn", "pattern": "(?<![\\d-])\\d{6}-[1-4]\\d{6}(?![\\d-])", "flags": "g" },
-    { "type": "ID_NUMBER", "name": "kr-business-no", "pattern": "(?<![\\d-])\\d{3}-\\d{2}-\\d{5}(?![\\d-])", "flags": "g" },
-    { "type": "CONTACT", "name": "phone", "pattern": "(?<![\\d-])(?:\\+\\d{1,3}[-.\\s]?\\d{1,2}|0\\d{1,2})[-.\\s]\\d{3,4}[-.\\s]\\d{4}(?![\\d-])", "flags": "g" },
-    { "type": "CONTACT", "name": "email", "pattern": "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", "flags": "g" },
-    { "type": "ACCOUNT", "name": "bank-account", "pattern": "(?<![\\d-])\\d{2,6}-\\d{2,6}-\\d{6,8}(?:-\\d{1,4})?(?![\\d-])", "flags": "g" }
+    {
+      "type": "ID_NUMBER",
+      "name": "kr-rrn",
+      "pattern": "(?<![\\d-])\\d{6}-[1-4]\\d{6}(?![\\d-])",
+      "flags": "g"
+    },
+    {
+      "type": "ID_NUMBER",
+      "name": "kr-business-no",
+      "pattern": "(?<![\\d-])\\d{3}-\\d{2}-\\d{5}(?![\\d-])",
+      "flags": "g"
+    },
+    {
+      "type": "CONTACT",
+      "name": "phone",
+      "pattern": "(?<![\\d-])(?:\\+\\d{1,3}[-.\\s]?\\d{1,2}|0\\d{1,2})[-.\\s]\\d{3,4}[-.\\s]\\d{4}(?![\\d-])",
+      "flags": "g"
+    },
+    {
+      "type": "CONTACT",
+      "name": "email",
+      "pattern": "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}",
+      "flags": "g"
+    },
+    {
+      "type": "ACCOUNT",
+      "name": "bank-account",
+      "pattern": "(?<![\\d-])\\d{2,6}-\\d{2,6}-\\d{6,8}(?:-\\d{1,4})?(?![\\d-])",
+      "flags": "g"
+    }
   ]
 }

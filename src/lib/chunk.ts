@@ -1,6 +1,9 @@
 /** Split text on blank lines and pack paragraphs into chunks of at most maxChars. */
 export function chunkText(text: string, maxChars: number): string[] {
-  const paragraphs = text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  const paragraphs = text
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
   const chunks: string[] = [];
   let current = "";
 

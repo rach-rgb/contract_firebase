@@ -12,7 +12,9 @@ import {
 
 const env = import.meta.env;
 
-export const firebaseConfigured = Boolean(env.VITE_FIREBASE_API_KEY && env.VITE_FIREBASE_PROJECT_ID);
+export const firebaseConfigured = Boolean(
+  env.VITE_FIREBASE_API_KEY && env.VITE_FIREBASE_PROJECT_ID,
+);
 
 const app = initializeApp({
   apiKey: env.VITE_FIREBASE_API_KEY,
@@ -25,8 +27,9 @@ const app = initializeApp({
 
 // App Check is required even for the MVP (public URL).
 if (env.DEV) {
-  (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: string | boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN =
-    env.VITE_APP_CHECK_DEBUG_TOKEN || true;
+  (
+    self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: string | boolean }
+  ).FIREBASE_APPCHECK_DEBUG_TOKEN = env.VITE_APP_CHECK_DEBUG_TOKEN || true;
 }
 if (env.VITE_APP_CHECK_SITE_KEY) {
   initializeAppCheck(app, {

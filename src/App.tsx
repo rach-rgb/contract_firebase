@@ -21,7 +21,9 @@ export default function App() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const blocked = !env.ok || !firebaseConfigured;
-  const blockReason = !env.ok ? env.reason : "Firebase is not configured. Copy .env.example to .env and fill in the VITE_* values.";
+  const blockReason = !env.ok
+    ? env.reason
+    : "Firebase is not configured. Copy .env.example to .env and fill in the VITE_* values.";
 
   async function startModel() {
     setError("");
@@ -51,8 +53,10 @@ export default function App() {
   function onFile(file: File | undefined) {
     if (!file) return;
     setError("");
-    if (!file.name.toLowerCase().endsWith(".txt")) return setError("Only .txt files are supported.");
-    if (file.size > budgets.upload.maxBytes) return setError(`File is too large (max ${budgets.upload.maxBytes / 1024} KB).`);
+    if (!file.name.toLowerCase().endsWith(".txt"))
+      return setError("Only .txt files are supported.");
+    if (file.size > budgets.upload.maxBytes)
+      return setError(`File is too large (max ${budgets.upload.maxBytes / 1024} KB).`);
     const reader = new FileReader();
     reader.onerror = () => setError("Could not read the file.");
     reader.onload = async () => {
@@ -60,7 +64,9 @@ export default function App() {
       if (!raw.trim()) return setError("The file is empty.");
       setStage("masking");
       try {
-        const result = await maskText(raw, (d, t) => setProgress(`Masking on this device… ${d}/${t}`));
+        const result = await maskText(raw, (d, t) =>
+          setProgress(`Masking on this device… ${d}/${t}`),
+        );
         setMasked(result);
         setStage("review");
       } catch (e) {
@@ -96,7 +102,9 @@ export default function App() {
     <main>
       <header>
         <h1>NDA Analyzer</h1>
-        <p className="sub">Sensitive details are masked on your device. Only the masked text is sent for analysis.</p>
+        <p className="sub">
+          Sensitive details are masked on your device. Only the masked text is sent for analysis.
+        </p>
       </header>
 
       {blocked && <div className="banner warn">{blockReason}</div>}
@@ -105,12 +113,16 @@ export default function App() {
       {stage === "setup" && (
         <section>
           <h2>1. Prepare the on-device model</h2>
-          <p>The first run downloads Chrome's built-in Gemini Nano model (may take a few minutes).</p>
+          <p>
+            The first run downloads Chrome's built-in Gemini Nano model (may take a few minutes).
+          </p>
           <button disabled={blocked || downloading !== null} onClick={startModel}>
             {downloading !== null ? `Downloading… ${Math.round(downloading * 100)}%` : "Start"}
           </button>
           {downloading !== null && (
-            <div className="bar"><div style={{ width: `${downloading * 100}%` }} /></div>
+            <div className="bar">
+              <div style={{ width: `${downloading * 100}%` }} />
+            </div>
           )}
         </section>
       )}
@@ -118,13 +130,24 @@ export default function App() {
       {stage === "upload" && (
         <section>
           <h2>2. Upload an NDA</h2>
-          <p>A UTF-8 .txt file, up to {budgets.upload.maxBytes / 1024} KB. It is read in your browser only.</p>
-          <input ref={fileRef} type="file" accept=".txt,text/plain" disabled={blocked} onChange={(e) => onFile(e.target.files?.[0])} />
+          <p>
+            A UTF-8 .txt file, up to {budgets.upload.maxBytes / 1024} KB. It is read in your browser
+            only.
+          </p>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".txt,text/plain"
+            disabled={blocked}
+            onChange={(e) => onFile(e.target.files?.[0])}
+          />
         </section>
       )}
 
       {(stage === "masking" || stage === "analyzing") && (
-        <section><p className="busy">{progress || "Working…"}</p></section>
+        <section>
+          <p className="busy">{progress || "Working…"}</p>
+        </section>
       )}
 
       {stage === "review" && masked && (
@@ -134,16 +157,25 @@ export default function App() {
           <pre className="doc">{masked.maskedText}</pre>
           <div className="row">
             <button onClick={runAnalysis}>Request analysis</button>
-            <button className="ghost" onClick={reset}>Cancel</button>
+            <button className="ghost" onClick={reset}>
+              Cancel
+            </button>
           </div>
         </section>
       )}
 
       {stage === "result" && analysis && (
         <section>
-          <h2>Analysis {analysis.source === "on-device" && <span className="badge">Quick analysis (on-device)</span>}</h2>
+          <h2>
+            Analysis{" "}
+            {analysis.source === "on-device" && (
+              <span className="badge">Quick analysis (on-device)</span>
+            )}
+          </h2>
           {cloudFailed && analysis.source === "on-device" && (
-            <p className="note">Cloud analysis was unavailable, so a simplified on-device analysis is shown.</p>
+            <p className="note">
+              Cloud analysis was unavailable, so a simplified on-device analysis is shown.
+            </p>
           )}
           <h3>Summary</h3>
           <p>{show(analysis.summary)}</p>
@@ -152,7 +184,8 @@ export default function App() {
           <ul className="risks">
             {analysis.risks.map((r, i) => (
               <li key={i} className={r.severity.toLowerCase()}>
-                <strong>{r.severity}</strong>{r.clauseRef && <em> · {show(r.clauseRef)}</em>}
+                <strong>{r.severity}</strong>
+                {r.clauseRef && <em> · {show(r.clauseRef)}</em>}
                 <div>{show(r.issue)}</div>
                 {r.suggestion && <div className="sugg">Suggestion: {show(r.suggestion)}</div>}
               </li>

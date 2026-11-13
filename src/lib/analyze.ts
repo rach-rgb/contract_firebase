@@ -32,7 +32,9 @@ async function analyzeOnDevice(
   const risks: Risk[] = [];
   onProgress?.(0, chunks.length);
   for (let i = 0; i < chunks.length; i++) {
-    const res = await fallbackModel.generateContent(`${prompts.fallback}\n\nExcerpt:\n${chunks[i]}`);
+    const res = await fallbackModel.generateContent(
+      `${prompts.fallback}\n\nExcerpt:\n${chunks[i]}`,
+    );
     const parsed = JSON.parse(res.response.text()) as { summary: string; risks: Risk[] };
     summaries.push(parsed.summary);
     for (const r of parsed.risks ?? []) risks.push({ ...r, clauseRef: `Part ${i + 1}` });

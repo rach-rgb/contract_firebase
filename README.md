@@ -18,12 +18,12 @@ macOS / Linux에서는 `python3 -m venv venv`를 사용합니다.
 
 **활성화**
 
-| 환경 | 명령 |
-|------|------|
-| Windows PowerShell | `.\venv\Scripts\Activate.ps1` |
-| Windows CMD | `venv\Scripts\activate.bat` |
-| Git Bash | `source venv/Scripts/activate` |
-| macOS / Linux | `source venv/bin/activate` |
+| 환경               | 명령                           |
+| ------------------ | ------------------------------ |
+| Windows PowerShell | `.\venv\Scripts\Activate.ps1`  |
+| Windows CMD        | `venv\Scripts\activate.bat`    |
+| Git Bash           | `source venv/Scripts/activate` |
+| macOS / Linux      | `source venv/bin/activate`     |
 
 활성화되면 프롬프트 앞에 `(venv)`가 표시됩니다.
 
