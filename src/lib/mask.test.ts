@@ -23,6 +23,13 @@ describe("maskText", () => {
     expect([...map.values()]).toEqual(expect.arrayContaining(["kim@example.com", "010-1234-5678"]));
   });
 
+  it("records type and detection source for each placeholder", async () => {
+    modelReturns([{ type: "PARTY", text: "Acme Corp" }]);
+    const { items } = await maskText("Acme Corp, kim@example.com");
+    expect(items.get("[PARTY_1]")).toEqual({ type: "PARTY", source: "model" });
+    expect(items.get("[CONTACT_1]")).toEqual({ type: "CONTACT", source: "pattern" });
+  });
+
   it("masks entities returned by the on-device model", async () => {
     modelReturns([{ type: "PARTY", text: "Acme Corp" }]);
     const { maskedText, map } = await maskText("Acme Corp signs with Acme Corp.");

@@ -1,199 +1,202 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { budgets } from "./lib/config";
 import { checkEnvironment } from "./lib/env";
 import { firebaseConfigured, fallbackModel, maskModel } from "./lib/firebase";
-import { maskText, restore, type MaskResult } from "./lib/mask";
+import { maskText, type MaskResult } from "./lib/mask";
 import { analyze, type Analysis } from "./lib/analyze";
-
-type Stage = "setup" | "upload" | "masking" | "review" | "analyzing" | "result";
+import { SAMPLE_NDA } from "./lib/sample";
+import { Rail, type Stage } from "./components/Rail";
+import { Analyzing, Callout, Masking, Setup, Unsupported, Upload } from "./components/Screens";
+import { Review } from "./components/Review";
+import { Result } from "./components/Result";
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const kbOf = (text: string) => (new Blob([text]).size / 1024).toFixed(1);
+
+interface Progress {
+  done: number;
+  total: number;
+}
 
 export default function App() {
   const env = useMemo(checkEnvironment, []);
   const [stage, setStage] = useState<Stage>("setup");
   const [downloading, setDownloading] = useState<number | null>(null);
-  const [progress, setProgress] = useState("");
-  const [error, setError] = useState("");
+  const [maskProgress, setMaskProgress] = useState<Progress>({ done: 0, total: 0 });
+  const [fallbackProgress, setFallbackProgress] = useState<Progress>({ done: 0, total: 0 });
+  const [error, setError] = useState<{ title: string; hint?: string } | null>(null);
   const [masked, setMasked] = useState<MaskResult | null>(null);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
-  const [cloudFailed, setCloudFailed] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [fallingBack, setFallingBack] = useState(false);
+  const [toast, setToast] = useState("");
+  // Bumped on cancel/reset so late results from an abandoned run are ignored.
+  const run = useRef(0);
 
-  const blocked = !env.ok || !firebaseConfigured;
-  const blockReason = !env.ok
-    ? env.reason
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(""), 1800);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const blockedNote = firebaseConfigured
+    ? null
     : "Firebase is not configured. Copy .env.example to .env and fill in the VITE_* values.";
+  const maxKb = budgets.upload.maxBytes / 1024;
+  const maskedKb = masked ? kbOf(masked.maskedText) : null;
 
   async function startModel() {
-    setError("");
+    setError(null);
     setDownloading(0);
     try {
       await maskModel.initializeDeviceModel((p) => setDownloading(p));
       await fallbackModel.initializeDeviceModel();
-      setStage("upload");
+      setDownloading(1);
+      setToast("Model ready");
+      setTimeout(() => setStage("upload"), 600);
     } catch (e) {
-      setError(`Could not prepare the on-device model: ${errMsg(e)}`);
-    } finally {
       setDownloading(null);
+      setError({ title: "Could not prepare the on-device model.", hint: errMsg(e) });
     }
   }
 
   function reset() {
     // Drop raw text, mapping and results from memory.
+    run.current++;
     setMasked(null);
     setAnalysis(null);
-    setCloudFailed(false);
-    setError("");
-    setProgress("");
-    if (fileRef.current) fileRef.current.value = "";
+    setFallingBack(false);
+    setError(null);
     setStage("upload");
+  }
+
+  async function processText(raw: string) {
+    if (!raw.trim())
+      return setError({ title: "The file is empty.", hint: "Choose a file with text in it." });
+    const id = ++run.current;
+    setError(null);
+    setMaskProgress({ done: 0, total: 0 });
+    setStage("masking");
+    try {
+      const result = await maskText(raw, (done, total) => {
+        if (id === run.current) setMaskProgress({ done, total });
+      });
+      if (id !== run.current) return;
+      setMasked(result);
+      setStage("review");
+    } catch (e) {
+      if (id !== run.current) return;
+      setError({ title: "Masking failed. Nothing was sent anywhere.", hint: errMsg(e) });
+      setStage("upload");
+    }
   }
 
   function onFile(file: File | undefined) {
     if (!file) return;
-    setError("");
+    setError(null);
     if (!file.name.toLowerCase().endsWith(".txt"))
-      return setError("Only .txt files are supported.");
+      return setError({
+        title: `“${file.name}” isn’t a .txt file.`,
+        hint: `Choose a UTF-8 .txt file up to ${maxKb} KB.`,
+      });
     if (file.size > budgets.upload.maxBytes)
-      return setError(`File is too large (max ${budgets.upload.maxBytes / 1024} KB).`);
+      return setError({
+        title: `“${file.name}” is ${Math.round(file.size / 1024)} KB, over the ${maxKb} KB limit.`,
+        hint: "Choose a smaller UTF-8 .txt file.",
+      });
     const reader = new FileReader();
-    reader.onerror = () => setError("Could not read the file.");
-    reader.onload = async () => {
-      const raw = String(reader.result ?? "");
-      if (!raw.trim()) return setError("The file is empty.");
-      setStage("masking");
-      try {
-        const result = await maskText(raw, (d, t) =>
-          setProgress(`Masking on this device… ${d}/${t}`),
-        );
-        setMasked(result);
-        setStage("review");
-      } catch (e) {
-        setError(`Masking failed, nothing was sent anywhere: ${errMsg(e)}`);
-        setStage("upload");
-      }
-    };
+    reader.onerror = () => setError({ title: "Could not read the file." });
+    reader.onload = () => void processText(String(reader.result ?? ""));
     reader.readAsText(file, "UTF-8");
   }
 
   async function runAnalysis() {
     if (!masked) return;
+    const id = ++run.current;
     setStage("analyzing");
-    setError("");
-    setProgress("Analyzing masked text with cloud Gemini…");
+    setError(null);
+    setFallingBack(false);
+    setFallbackProgress({ done: 0, total: 0 });
     try {
       const res = await analyze(
         masked.maskedText,
-        () => setCloudFailed(true),
-        (d, t) => setProgress(`Cloud analysis failed. Running quick on-device analysis… ${d}/${t}`),
+        () => setFallingBack(true),
+        (done, total) => setFallbackProgress({ done, total }),
       );
+      if (id !== run.current) return;
       setAnalysis(res);
       setStage("result");
     } catch (e) {
-      setError(`Analysis failed: ${errMsg(e)}`);
+      if (id !== run.current) return;
+      setError({ title: "Analysis failed.", hint: errMsg(e) });
       setStage("review");
     }
   }
 
-  const show = (t?: string) => (t && masked ? restore(t, masked.map) : t);
+  async function copySummary(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setToast("Summary copied");
+    } catch {
+      setToast("Could not copy");
+    }
+  }
+
+  const rail = (
+    <Rail
+      stage={stage}
+      fallingBack={fallingBack}
+      source={analysis?.source ?? null}
+      maskedKb={maskedKb}
+    />
+  );
 
   return (
-    <main>
-      <header>
-        <h1>NDA Analyzer</h1>
-        <p className="sub">
-          Sensitive details are masked on your device. Only the masked text is sent for analysis.
-        </p>
-      </header>
-
-      {blocked && <div className="banner warn">{blockReason}</div>}
-      {error && <div className="banner err">{error}</div>}
-
-      {stage === "setup" && (
-        <section>
-          <h2>1. Prepare the on-device model</h2>
-          <p>
-            The first run downloads Chrome's built-in Gemini Nano model (may take a few minutes).
-          </p>
-          <button disabled={blocked || downloading !== null} onClick={startModel}>
-            {downloading !== null ? `Downloading… ${Math.round(downloading * 100)}%` : "Start"}
-          </button>
-          {downloading !== null && (
-            <div className="bar">
-              <div style={{ width: `${downloading * 100}%` }} />
-            </div>
-          )}
-        </section>
-      )}
-
-      {stage === "upload" && (
-        <section>
-          <h2>2. Upload an NDA</h2>
-          <p>
-            A UTF-8 .txt file, up to {budgets.upload.maxBytes / 1024} KB. It is read in your browser
-            only.
-          </p>
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".txt,text/plain"
-            disabled={blocked}
-            onChange={(e) => onFile(e.target.files?.[0])}
-          />
-        </section>
-      )}
-
-      {(stage === "masking" || stage === "analyzing") && (
-        <section>
-          <p className="busy">{progress || "Working…"}</p>
-        </section>
-      )}
-
-      {stage === "review" && masked && (
-        <section>
-          <h2>3. Review the masked text</h2>
-          <p>{masked.map.size} item(s) masked. Only this text will be sent to the cloud.</p>
-          <pre className="doc">{masked.maskedText}</pre>
-          <div className="row">
-            <button onClick={runAnalysis}>Request analysis</button>
-            <button className="ghost" onClick={reset}>
-              Cancel
-            </button>
-          </div>
-        </section>
-      )}
-
-      {stage === "result" && analysis && (
-        <section>
-          <h2>
-            Analysis{" "}
-            {analysis.source === "on-device" && (
-              <span className="badge">Quick analysis (on-device)</span>
+    <div className="app">
+      {rail}
+      <main tabIndex={-1}>
+        {!env.ok ? (
+          <Unsupported reason={env.reason ?? "On-device AI is not available."} />
+        ) : (
+          <>
+            {error && (
+              <Callout kind="err" title={error.title}>
+                {error.hint}
+              </Callout>
             )}
-          </h2>
-          {cloudFailed && analysis.source === "on-device" && (
-            <p className="note">
-              Cloud analysis was unavailable, so a simplified on-device analysis is shown.
-            </p>
-          )}
-          <h3>Summary</h3>
-          <p>{show(analysis.summary)}</p>
-          <h3>Risks</h3>
-          {analysis.risks.length === 0 && <p>No risks identified.</p>}
-          <ul className="risks">
-            {analysis.risks.map((r, i) => (
-              <li key={i} className={r.severity.toLowerCase()}>
-                <strong>{r.severity}</strong>
-                {r.clauseRef && <em> · {show(r.clauseRef)}</em>}
-                <div>{show(r.issue)}</div>
-                {r.suggestion && <div className="sugg">Suggestion: {show(r.suggestion)}</div>}
-              </li>
-            ))}
-          </ul>
-          <button onClick={reset}>Analyze another</button>
-        </section>
-      )}
-    </main>
+            {stage === "setup" && (
+              <Setup blockedNote={blockedNote} downloading={downloading} onStart={startModel} />
+            )}
+            {stage === "upload" && (
+              <Upload maxKb={maxKb} onFile={onFile} onSample={() => void processText(SAMPLE_NDA)} />
+            )}
+            {stage === "masking" && (
+              <Masking done={maskProgress.done} total={maskProgress.total} onCancel={reset} />
+            )}
+            {stage === "review" && masked && (
+              <Review masked={masked} kb={maskedKb ?? "0"} onSend={runAnalysis} onCancel={reset} />
+            )}
+            {stage === "analyzing" && (
+              <Analyzing
+                fallback={fallingBack}
+                done={fallbackProgress.done}
+                total={fallbackProgress.total}
+              />
+            )}
+            {stage === "result" && analysis && masked && (
+              <Result
+                analysis={analysis}
+                masked={masked}
+                onRetry={runAnalysis}
+                onReset={reset}
+                onCopy={copySummary}
+              />
+            )}
+          </>
+        )}
+      </main>
+      <div className={`toast ${toast ? "on" : ""}`} role="status">
+        {toast}
+      </div>
+    </div>
   );
 }

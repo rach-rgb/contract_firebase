@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NDA Analyzer UI prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Schibsted+Grotesk:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #eef2f1;
+  --sheet: #fbfcfb;
+  --ink: #16222a;
+  --muted: #55656e;
+  --rule: #c9d4d5;
+  --device: #0b6b66;
+  --device-tint: #d6ece9;
+  --cloud: #2b3478;
+  --cloud-on: #ffffff;
+  --warn-bg: #f3e2b0;
+  --warn-ink: #4f3a00;
+  --err-bg: #f6d9d6;
+  --err-ink: #6b1a14;
+  --high: #b3261e;
+  --med: #96590a;
+  --low: #3d6b54;
+  --btn: #16222a;
+  --btn-on: #fbfcfb;
+  --shadow: 0 1px 0 rgba(22, 34, 42, .06), 0 12px 32px -18px rgba(22, 34, 42, .35);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #11191d; --sheet: #182126; --ink: #e6ecee; --muted: #9aaab2; --rule: #2c3a41;
+    --device: #5fc4bb; --device-tint: #17403d; --cloud: #8f9bf0; --cloud-on: #11191d;
+    --warn-bg: #4a3b10; --warn-ink: #f3e2b0; --err-bg: #4a1f1b; --err-ink: #f6c9c4;
+    --high: #ff8a80; --med: #f2b35c; --low: #86c9a5; --btn: #e6ecee; --btn-on: #11191d;
+    --shadow: 0 12px 32px -18px rgba(0, 0, 0, .8);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 400 16px/1.55 "Schibsted Grotesk", "Noto Sans KR", system-ui, sans-serif;
+}
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--device); outline-offset: 2px; border-radius: 3px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ── shell ── */
+.app { max-width: 1120px; margin: 0 auto; padding: 28px 24px 120px; display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: 56px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; letter-spacing: -.01em; margin-bottom: 28px; }
+.brand svg { flex: none; }
+
+/* ── rail ── */
+.rail { position: sticky; top: 28px; align-self: start; }
+.zone { border-left: 3px solid var(--device); padding: 2px 0 2px 16px; margin-bottom: 14px; transition: border-color .3s; }
+.zone.cloud { border-left-color: var(--cloud); }
+.zone-cap { font-size: .8rem; font-weight: 600; color: var(--device); margin-bottom: 8px; }
+.zone.cloud .zone-cap { color: var(--cloud); }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.step { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: start; color: var(--muted); }
+.node { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--rule); display: grid; place-items: center; font-size: .75rem; font-weight: 700; background: var(--paper); }
+.step b { display: block; font-weight: 500; line-height: 1.3; padding-top: 2px; }
+.step small { display: block; font-size: .8rem; line-height: 1.35; }
+.step.done { color: var(--ink); }
+.step.done .node { background: var(--device); border-color: var(--device); color: var(--paper); }
+.zone.cloud .step.done .node { background: var(--cloud); border-color: var(--cloud); color: var(--cloud-on); }
+.step.active { color: var(--ink); }
+.step.active b { font-weight: 700; }
+.step.active .node { border-color: var(--device); color: var(--device); box-shadow: 0 0 0 4px var(--device-tint); }
+.zone.cloud .step.active .node { border-color: var(--cloud); color: var(--cloud); box-shadow: 0 0 0 4px color-mix(in srgb, var(--cloud) 18%, transparent); }
+
+.ledger { margin-top: 26px; border-top: 1px solid var(--rule); padding-top: 14px; }
+.ledger summary { cursor: pointer; font-weight: 600; font-size: .9rem; list-style: none; }
+.ledger summary::-webkit-details-marker { display: none; }
+.ledger dl { margin: 12px 0 0; display: grid; gap: 10px; }
+.ledger dt { font-size: .8rem; color: var(--muted); }
+.ledger dd { margin: 0; font-size: .92rem; display: flex; align-items: center; gap: 8px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--rule); flex: none; }
+.dot.local { background: var(--device); }
+.dot.sent { background: var(--cloud); }
+
+/* ── main ── */
+main { min-width: 0; }
+h1 { font-size: clamp(1.7rem, 2.6vw, 2.25rem); line-height: 1.12; letter-spacing: -.025em; font-weight: 700; margin: 0 0 12px; max-width: 22ch; text-wrap: balance; }
+.lead { font-size: 1.05rem; color: var(--muted); max-width: 58ch; margin: 0 0 28px; }
+.lead strong { color: var(--ink); font-weight: 600; }
+.btn { background: var(--btn); color: var(--btn-on); border: 0; border-radius: 6px; padding: 11px 20px; font-weight: 600; cursor: pointer; min-height: 44px; }
+.btn:hover { filter: brightness(1.12); }
+.btn:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+.btn.line { background: transparent; color: var(--ink); border: 1.5px solid var(--rule); }
+.btn.line:hover { border-color: var(--ink); filter: none; }
+.btn.text { background: none; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; padding-inline: 4px; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.callout { border-radius: 6px; padding: 12px 16px; margin: 0 0 20px; max-width: 68ch; }
+.callout strong { display: block; }
+.callout.warn { background: var(--warn-bg); color: var(--warn-ink); }
+.callout.err { background: var(--err-bg); color: var(--err-ink); }
+.callout.info { background: var(--device-tint); color: var(--ink); }
+
+/* setup */
+.dl { max-width: 460px; margin-top: 22px; }
+.dl-top { display: flex; justify-content: space-between; font-size: .9rem; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+.track { height: 6px; background: var(--rule); border-radius: 3px; overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--device); width: 0; transition: width .25s linear; }
+.track.cloud i { background: var(--cloud); }
+.track.ind i { width: 35%; animation: slide 1.4s ease-in-out infinite; }
+@keyframes slide { 0% { margin-left: -35%; } 100% { margin-left: 100%; } }
+.reqs { margin: 0 0 26px; padding: 0; list-style: none; display: grid; gap: 8px; max-width: 56ch; }
+.reqs li { display: grid; grid-template-columns: 20px 1fr; gap: 8px; }
+
+/* upload */
+.drop { display: block; border: 2px dashed var(--rule); border-radius: 8px; padding: 44px 24px; text-align: center; cursor: pointer; background: var(--sheet); max-width: 640px; transition: border-color .15s, background .15s; }
+.drop:hover, .drop.over, .drop:focus-within { border-color: var(--device); background: var(--device-tint); }
+.drop strong { display: block; font-size: 1.1rem; }
+.drop span { color: var(--muted); font-size: .92rem; }
+.drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.upload-foot { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; color: var(--muted); font-size: .92rem; }
+
+/* masking sweep */
+.sweep { background: var(--sheet); border-radius: 3px; box-shadow: var(--shadow); padding: 30px 34px; max-width: 680px; display: grid; gap: 13px; }
+.ln { display: flex; gap: 8px; }
+.ln i { height: 11px; border-radius: 2px; background: var(--rule); transition: background .4s, transform .4s; transform-origin: left; }
+.ln.done i.r { background: var(--cloud); }
+.ln.cur i { background: color-mix(in srgb, var(--device) 45%, var(--rule)); }
+.sweep-meta { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; }
+.sweep-meta p { margin: 0; font-variant-numeric: tabular-nums; }
+
+/* review */
+.bar { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; max-width: 720px; margin-bottom: 14px; }
+.seg { display: inline-flex; border: 1.5px solid var(--rule); border-radius: 8px; padding: 3px; background: var(--sheet); }
+.seg button { border: 0; background: none; padding: 7px 14px; border-radius: 5px; cursor: pointer; font-weight: 500; min-height: 36px; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.seg button.is-cloud[aria-pressed="true"] { background: var(--cloud); color: var(--cloud-on); }
+.seg button.is-dev[aria-pressed="true"] { background: var(--device); color: var(--paper); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; max-width: 720px; }
+.chip { border: 1.5px solid var(--rule); background: var(--sheet); border-radius: 99px; padding: 3px 12px; font-size: .88rem; cursor: pointer; min-height: 30px; font-variant-numeric: tabular-nums; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.sheet { background: var(--sheet); border-radius: 3px; box-shadow: var(--shadow); padding: 40px 48px 44px; max-width: 720px; font-family: "Source Serif 4", "Noto Serif KR", Georgia, serif; font-size: 1.06rem; line-height: 1.78; }
+.sheet h2 { font: 600 1.02rem/1.4 "Source Serif 4", Georgia, serif; margin: 1.6em 0 .2em; }
+.sheet h2:first-child { margin-top: 0; font-size: 1.3rem; text-align: center; margin-bottom: 1em; }
+.sheet p { margin: 0 0 .5em; }
+.tok { font: 500 .74em/1 "JetBrains Mono", ui-monospace, monospace; background: var(--cloud); color: var(--cloud-on); padding: .28em .5em; border-radius: 3px; border: 0; margin: 0 1px; cursor: pointer; white-space: nowrap; vertical-align: .08em; transition: opacity .15s; }
+.tok.peek { background: var(--device-tint); color: var(--ink); font-family: inherit; font-size: 1em; padding: .05em .3em; box-shadow: inset 0 -2px 0 var(--device); white-space: normal; vertical-align: baseline; }
+.tok.dim { opacity: .25; }
+.orig { background: var(--device-tint); box-shadow: inset 0 -2px 0 var(--device); border-radius: 2px; padding: 0 .15em; }
+.orig.dim { background: none; box-shadow: none; }
+.sheet-note { font: 400 .88rem/1.45 "Schibsted Grotesk", system-ui, sans-serif; color: var(--muted); margin-top: 10px; max-width: 720px; }
+.dock { position: sticky; bottom: 0; margin: 28px -24px -120px; padding: 14px 24px; background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(6px); border-top: 1px solid var(--rule); }
+.dock-in { max-width: 720px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.dock p { margin: 0; font-size: .92rem; color: var(--muted); max-width: 40ch; }
+
+/* result */
+.result { max-width: 720px; }
+.summary { font: 400 1.2rem/1.65 "Source Serif 4", Georgia, serif; margin: 0 0 30px; max-width: 62ch; }
+.rest { border-bottom: 2px dotted var(--device); cursor: help; }
+.sevbar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px; max-width: 360px; margin: 8px 0 6px; }
+.sevbar i { display: block; }
+.sevtxt { margin: 0 0 6px; font-weight: 600; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between; margin: 26px 0 4px; border-top: 1px solid var(--rule); padding-top: 22px; }
+.toolbar h2 { margin: 0; font-size: 1.25rem; letter-spacing: -.01em; }
+.risks { list-style: none; margin: 0; padding: 0; }
+.risk { display: grid; grid-template-columns: 92px 1fr; gap: 18px; padding: 20px 0; border-bottom: 1px solid var(--rule); }
+.sev { display: flex; align-items: center; gap: 8px; font-weight: 700; padding-top: 1px; }
+.sev.high { color: var(--high); } .sev.medium { color: var(--med); } .sev.low { color: var(--low); }
+.risk h3 { margin: 0 0 4px; font-size: 1rem; font-weight: 600; }
+.risk p { margin: 0 0 8px; max-width: 60ch; }
+.risk .sugg { color: var(--muted); }
+.risk .sugg b { color: var(--ink); font-weight: 600; }
+.after { margin-top: 28px; display: grid; gap: 12px; }
+.after p { margin: 0; color: var(--muted); font-size: .92rem; }
+.badge { display: inline-flex; align-items: center; gap: 6px; background: var(--warn-bg); color: var(--warn-ink); border-radius: 99px; padding: 2px 12px; font-size: .85rem; font-weight: 600; vertical-align: middle; margin-left: 8px; }
+
+/* prototype panel + toast */
+.proto { position: fixed; right: 16px; top: 12px; z-index: 20; background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; box-shadow: var(--shadow); font-size: .88rem; max-width: 260px; }
+.proto summary { cursor: pointer; padding: 9px 14px; font-weight: 600; }
+.proto div { padding: 0 14px 14px; display: grid; gap: 10px; }
+.proto select { width: 100%; padding: 6px; border: 1px solid var(--rule); border-radius: 5px; background: var(--paper); }
+.proto label { display: flex; gap: 8px; align-items: center; }
+.toast { position: fixed; left: 50%; bottom: 84px; transform: translate(-50%, 12px); background: var(--ink); color: var(--paper); padding: 9px 18px; border-radius: 6px; opacity: 0; pointer-events: none; transition: .25s; z-index: 30; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* motion: one orchestrated moment only (the sweep); the rest answers actions */
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; gap: 20px; padding: 18px 16px 120px; }
+  .brand { margin-bottom: 4px; }
+  .rail { position: static; }
+  .zone { border-left: 0; padding: 0; margin: 0; display: contents; }
+  .zone-cap { display: none; }
+  .steps { display: contents; }
+  .rail-steps { display: flex; gap: 6px; align-items: center; }
+  .step { display: none; }
+  .step.active { display: grid; }
+  .rail-dots { display: flex; gap: 6px; margin-bottom: 6px; }
+  .rail-dots i { width: 22px; height: 4px; border-radius: 2px; background: var(--rule); }
+  .rail-dots i.on { background: var(--device); }
+  .rail-dots i.on.cloud { background: var(--cloud); }
+  .ledger { margin-top: 10px; padding-top: 10px; }
+  .sheet { padding: 26px 20px; }
+  .dock { margin-inline: -16px; padding-inline: 16px; }
+  .risk { grid-template-columns: 1fr; gap: 6px; }
+  .proto { right: 8px; top: 8px; }
+}
+@media (min-width: 901px) { .rail-dots { display: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail" aria-label="Progress">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="3" y="2" width="20" height="22" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="7" y="8" width="12" height="3.5" fill="var(--cloud)"/><rect x="7" y="14" width="8" height="2" fill="currentColor" opacity=".5"/><rect x="7" y="18" width="10" height="2" fill="currentColor" opacity=".5"/></svg>
+      NDA Analyzer
+    </div>
+    <div id="rail"></div>
+    <details class="ledger" id="ledger" open>
+      <summary>Where your data is</summary>
+      <dl id="ledger-body"></dl>
+    </details>
+  </aside>
+  <main id="main" tabindex="-1" aria-live="polite"></main>
+</div>
+
+<details class="proto">
+  <summary>Prototype controls</summary>
+  <div>
+    <label for="jump" class="sr">Jump to state</label>
+    <select id="jump">
+      <option value="setup">Prepare model</option>
+      <option value="upload">Upload</option>
+      <option value="masking">Masking</option>
+      <option value="review">Review</option>
+      <option value="review0">Review, nothing masked</option>
+      <option value="analyzing">Analyzing</option>
+      <option value="result">Result, cloud</option>
+      <option value="resultfb">Result, quick analysis</option>
+      <option value="unsupported">Unsupported browser</option>
+    </select>
+    <label><input type="checkbox" id="failcloud"> Simulate cloud failure</label>
+  </div>
+</details>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ───────── sample data (fictional NDA) ───────── */
+const TYPE = { PARTY:'Party', PERSON:'Person', ADDRESS:'Address', CONTACT:'Contact', ID_NUMBER:'ID number', ACCOUNT:'Account', AMOUNT:'Amount', DATE:'Date', PROJECT:'Project', OTHER:'Other' };
+const MAP = {
+  DATE_1:{type:'DATE', o:'March 4, 2026', by:'on-device model'},
+  PARTY_1:{type:'PARTY', o:'Hanbit Robotics Co., Ltd.', by:'on-device model'},
+  PARTY_2:{type:'PARTY', o:'Northwind Analytics Inc.', by:'on-device model'},
+  ID_NUMBER_1:{type:'ID_NUMBER', o:'214-81-52907', by:'pattern rule (business number)'},
+  ADDRESS_1:{type:'ADDRESS', o:'17 Teheran-ro, Gangnam-gu, Seoul', by:'on-device model'},
+  PROJECT_1:{type:'PROJECT', o:'Project Heron', by:'on-device model'},
+  PERSON_1:{type:'PERSON', o:'Jiwoo Han', by:'on-device model'},
+  CONTACT_1:{type:'CONTACT', o:'jiwoo.han@hanbit-robotics.example', by:'pattern rule (email)'},
+  CONTACT_2:{type:'CONTACT', o:'02-555-0142', by:'pattern rule (phone)'},
+  AMOUNT_1:{type:'AMOUNT', o:'KRW 300,000,000', by:'on-device model'},
+  ACCOUNT_1:{type:'ACCOUNT', o:'110-482-559013', by:'pattern rule (bank account)'},
+};
+const DOC = [
+  ['h','Mutual Non-Disclosure Agreement'],
+  ['p','This Agreement is made on {DATE_1} between {PARTY_1} (Business Reg. No. {ID_NUMBER_1}), located at {ADDRESS_1} (the “Discloser”), and {PARTY_2} (the “Recipient”).'],
+  ['h','1. Confidential Information'],
+  ['p','Confidential Information means any information disclosed by the Discloser in connection with {PROJECT_1}, whether or not marked as confidential, and in any form.'],
+  ['h','2. Obligations'],
+  ['p','The Recipient shall keep Confidential Information in strict confidence and use it only to evaluate the proposed collaboration. Notices go to {PERSON_1} at {CONTACT_1} or {CONTACT_2}.'],
+  ['h','5. Remedies'],
+  ['p','For each breach, the Recipient shall pay liquidated damages of {AMOUNT_1}, remitted to account {ACCOUNT_1}, in addition to any other remedy.'],
+  ['h','7. Term'],
+  ['p','The obligations of confidentiality survive termination of this Agreement and continue indefinitely. Either party may terminate on three (3) days’ written notice.'],
+];
+const SUMMARY = 'A mutual NDA between {PARTY_1} and {PARTY_2} covering {PROJECT_1}. It protects all shared information, marked or not, and sets liquidated damages of {AMOUNT_1} for each breach. Confidentiality never expires, while either side can end the agreement on three days’ notice.';
+const RISKS = [
+  {s:'high', ref:'Section 5, Remedies', issue:'Liquidated damages of {AMOUNT_1} apply to each breach, with no cap on the number of breaches or link to actual loss.', fix:'Cap total liability, or tie damages to proven loss.'},
+  {s:'high', ref:'Section 7, Term', issue:'Confidentiality obligations continue indefinitely, so the Recipient can never be released.', fix:'Limit the term to 3 to 5 years, and keep longer protection for trade secrets only.'},
+  {s:'medium', ref:'Section 1, Confidential Information', issue:'The definition covers information “whether or not marked”, which makes it hard to know what is actually protected.', fix:'Require marking, or confirmation in writing within 30 days of disclosure.'},
+  {s:'medium', ref:'Section 7, Term', issue:'Either party can terminate on three days’ notice, which leaves little time to return or destroy materials.', fix:'Extend notice to 30 days and add a return-or-destroy clause.'},
+  {s:'low', ref:'Section 2, Obligations', issue:'Notices go to a single named contact, {PERSON_1}. If that person leaves, notices may be missed.', fix:'Name a role or shared mailbox instead.'},
+];
+const FB_RISKS = [
+  {s:'high', ref:'Part 2 of 4', issue:'Damages of {AMOUNT_1} are fixed per breach.'},
+  {s:'high', ref:'Part 4 of 4', issue:'Confidentiality continues indefinitely.'},
+  {s:'medium', ref:'Part 1 of 4', issue:'Broad definition of confidential information.'},
+];
+const FB_SUMMARY = 'Mutual NDA between {PARTY_1} and {PARTY_2}, with fixed damages of {AMOUNT_1} per breach and no end date on confidentiality.';
+const MASKED_KB = (() => { let n=0; DOC.forEach(([,t])=>{ n+=t.replace(/\{[A-Z_]+_\d+\}/g, m=>m.length).length; }); return (n/1024).toFixed(1); })();
+const ICON = {
+  high:'<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l7 12H1z" fill="currentColor"/></svg>',
+  medium:'<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l6.5 6.5L8 14.5 1.5 8z" fill="currentColor"/></svg>',
+  low:'<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor"/></svg>',
+  check:'<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  ok:'<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--device)"/><path d="M5 9.3l3 3 5-6" fill="none" stroke="var(--paper)" stroke-width="1.8"/></svg>',
+  no:'<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--high)"/><path d="M6 6l6 6M12 6l-6 6" stroke="var(--paper)" stroke-width="1.8"/></svg>',
+};
+
+/* ───────── state ───────── */
+const S = { view:'setup', dl:null, mode:'masked', focus:null, peek:new Set(), raw:false, fb:false, resultSrc:'cloud', err:'', zero:false, line:0, part:0, loaded:false };
+let timers = [];
+const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
+const every = (fn, ms) => { const t = setInterval(fn, ms); timers.push(t); return t; };
+const clear = () => { timers.forEach(t => { clearTimeout(t); clearInterval(t); }); timers = []; };
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const toast = msg => { const t=$('toast'); t.textContent=msg; t.classList.add('on'); later(()=>t.classList.remove('on'), 1800); };
+
+/* ───────── rendering helpers ───────── */
+function seg(text, mode) {
+  return text.split(/\{([A-Z_]+_\d+)\}/).map((part, i) => {
+    if (i % 2 === 0) return esc(part);
+    const m = MAP[part];
+    const dim = S.focus && S.focus !== m.type ? ' dim' : '';
+    if (mode === 'original') return `<span class="orig${dim}">${esc(m.o)}</span>`;
+    if (mode === 'restored') return `<span class="rest" title="Restored on this device from [${part}]">${esc(m.o)}</span>`;
+    const peek = S.peek.has(part);
+    return `<button type="button" class="tok${peek ? ' peek' : ''}${dim}" data-tok="${part}" aria-pressed="${peek}" title="${esc(peek ? 'Found by ' + m.by + '. Only you can see this.' : 'Select to peek at the original. Found by ' + m.by + '.')}">${peek ? esc(m.o) : '[' + part + ']'}</button>`;
+  }).join('');
+}
+function counts() {
+  const c = {}; Object.values(MAP).forEach(m => c[m.type] = (c[m.type] || 0) + 1); return c;
+}
+
+/* ───────── rail + ledger ───────── */
+const ORDER = { setup:0, upload:1, masking:2, review:2, analyzing:3, result:4 };
+function renderRail() {
+  const cur = ORDER[S.view] ?? 0;
+  const fbNow = S.view === 'analyzing' && S.fb || (S.view === 'result' && S.resultSrc === 'device');
+  const steps = [
+    ['Prepare the model', i => cur > i ? 'Ready' : ''],
+    ['Upload a .txt file', i => cur > i ? 'Read in this tab' : ''],
+    ['Mask and review', i => S.view === 'masking' ? 'Masking…' : S.view === 'review' ? 'Waiting for you' : cur > i ? 'Approved' : ''],
+    [fbNow ? 'Analyze on this device' : 'Analyze with Gemini', i => S.view === 'analyzing' ? (S.fb ? 'Cloud didn’t reply' : 'Masked text only') : cur > i ? (S.resultSrc === 'device' ? 'Quick analysis' : 'Done') : ''],
+    ['Results', i => cur === i ? 'Originals restored here' : ''],
+  ];
+  const li = (i) => {
+    const [label, sub] = steps[i]; const st = cur > i ? 'done' : cur === i ? 'active' : '';
+    return `<li class="step ${st}" ${st==='active'?'aria-current="step"':''}><span class="node">${st==='done' ? ICON.check : i+1}</span><span><b>${label}</b><small>${sub(i)}</small></span></li>`;
+  };
+  const dots = [0,1,2,3,4].map(i => `<i class="${i<=cur?'on':''} ${i===3&&!fbNow?'cloud':''}"></i>`).join('');
+  $('rail').innerHTML = `
+    <div class="rail-dots" aria-hidden="true">${dots}</div>
+    <div class="zone"><div class="zone-cap">On this device</div><ol class="steps">${li(0)}${li(1)}${li(2)}</ol></div>
+    <div class="zone ${fbNow ? '' : 'cloud'}"><div class="zone-cap">${fbNow ? 'On this device, as a fallback' : 'In the cloud'}</div><ol class="steps" start="4">${li(3)}</ol></div>
+    <div class="zone"><div class="zone-cap">On this device</div><ol class="steps" start="5">${li(4)}</ol></div>`;
+  const loaded = cur >= 2 || S.loaded;
+  const sent = S.view === 'analyzing' || S.view === 'result';
+  $('ledger-body').innerHTML = `
+    <div><dt>Original text</dt><dd><span class="dot ${loaded?'local':''}"></span>${loaded ? 'This tab’s memory only' : 'Not loaded yet'}</dd></div>
+    <div><dt>Placeholder map</dt><dd><span class="dot ${cur>=3||S.view==='review'?'local':''}"></span>${cur>=3||S.view==='review' ? 'This tab’s memory only' : 'Not created yet'}</dd></div>
+    <div><dt>Sent to the cloud</dt><dd><span class="dot ${sent?'sent':''}"></span>${sent ? `Masked text, ${MASKED_KB} KB` : 'Nothing'}</dd></div>`;
+}
+
+/* ───────── views ───────── */
+const V = {};
+V.unsupported = () => `
+  <h1>This browser can’t mask on your device</h1>
+  <p class="lead">Masking runs on your computer so the original contract never leaves it. We don’t offer a cloud fallback for masking, so without on-device AI there is no safe way to continue.</p>
+  <ul class="reqs">
+    <li>${ICON.no}<span><strong>Detected:</strong> Safari 18 on macOS. On-device AI is not available.</span></li>
+    <li>${ICON.ok}<span>Use Chrome 139 or later on Windows, macOS, Linux or ChromeOS.</span></li>
+    <li>${ICON.ok}<span>Phones and tablets aren’t supported yet.</span></li>
+  </ul>
+  <div class="actions"><button class="btn" data-act="copylink">Copy page link</button><span class="sr">Opens nothing</span></div>`;
+
+V.setup = () => `
+  <h1>Get the on-device model ready</h1>
+  <p class="lead">Chrome downloads Gemini Nano once, then keeps it. <strong>Your contract is never uploaded for this step.</strong> It can take a few minutes on a slow connection.</p>
+  ${S.dl === null ? `<div class="actions"><button class="btn" data-act="start">Download model</button></div>` : `
+  <div class="dl" role="group" aria-label="Download progress">
+    <div class="dl-top"><span>${S.dl >= 1 ? 'Model ready' : 'Downloading model'}</span><span>${Math.round(S.dl*100)}%</span></div>
+    <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(S.dl*100)}"><i style="width:${S.dl*100}%"></i></div>
+  </div>`}`;
+
+V.upload = () => `
+  <h1>Upload the NDA you want checked</h1>
+  <p class="lead">The file is read inside this tab. Before anything is sent, you’ll see exactly what the cloud will receive.</p>
+  ${S.err ? `<div class="callout err" role="alert"><strong>${esc(S.err)}</strong>Choose a UTF-8 .txt file up to 50 KB.</div>` : ''}
+  <label class="drop" id="drop"><input type="file" accept=".txt,text/plain" id="file"><strong>Drop a .txt file here, or choose one</strong><span>UTF-8 text, up to 50 KB. PDF support comes later.</span></label>
+  <div class="upload-foot"><span>No file handy?</span><button class="btn line" data-act="sample">Try a sample NDA</button></div>`;
+
+const LINES = (() => { let s = 7; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280; return Array.from({length: 15}, () => Array.from({length: 3 + Math.floor(r()*3)}, () => ({w: 36 + Math.floor(r()*120), r: r() > .62}))); })();
+V.masking = () => `
+  <h1>Masking on this device</h1>
+  <p class="lead">Names, numbers and amounts are being swapped for placeholders. <strong>Nothing leaves this computer during this step.</strong></p>
+  <div class="sweep" aria-hidden="true">${LINES.map((l, i) => `<div class="ln ${i < S.line ? 'done' : i === S.line ? 'cur' : ''}">${l.map(w => `<i class="${w.r ? 'r' : ''}" style="width:${w.w}px"></i>`).join('')}</div>`).join('')}</div>
+  <div class="sweep-meta"><p>Part ${Math.min(S.part+1,4)} of 4</p><button class="btn line" data-act="cancel">Cancel</button></div>`;
+
+V.review = () => {
+  const c = counts(); const total = S.zero ? 0 : Object.keys(MAP).length;
+  return `
+  <h1>Check what the cloud will receive</h1>
+  <p class="lead">${S.zero
+    ? 'We found nothing to mask in this file.'
+    : `<strong>${total} items</strong> across ${Object.keys(c).length} types were replaced. Only the masked version, about ${MASKED_KB} KB, is sent.`}</p>
+  ${S.zero ? `<div class="callout warn" role="alert"><strong>Nothing was masked</strong>If this contract names people, companies, amounts or accounts, masking may have missed them. Cancel and check the file before you send.</div>` : ''}
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Which version to show">
+      <button class="is-cloud" data-mode="masked" aria-pressed="${S.mode==='masked'}">What the cloud sees</button>
+      <button class="is-dev" data-mode="original" aria-pressed="${S.mode==='original'}">Your original</button>
+    </div>
+  </div>
+  ${S.zero ? '' : `<div class="legend" role="group" aria-label="Filter by type">${Object.entries(c).map(([t,n]) => `<button class="chip" data-focus="${t}" aria-pressed="${S.focus===t}">${TYPE[t]} ×${n}</button>`).join('')}</div>`}
+  <article class="sheet" aria-label="Contract text">${DOC.map(([k,t]) => k==='h' ? `<h2>${esc(t)}</h2>` : `<p>${S.zero ? esc(t.replace(/\{([A-Z_]+_\d+)\}/g,(_,id)=>MAP[id].o)) : seg(t, S.mode)}</p>`).join('')}</article>
+  <p class="sheet-note">${S.mode==='original' ? 'Highlighted text is what was masked. This view is only on your screen.' : 'Select a placeholder to peek at the original. Masking can’t be edited yet.'}</p>
+  <div class="dock"><div class="dock-in">
+    <p>${S.zero ? 'You can still send, but the full text goes as written.' : 'Originals stay in this tab. Closing it erases them.'}</p>
+    <div class="actions"><button class="btn line" data-act="cancel">Discard and start over</button><button class="btn" data-act="send">${S.zero ? 'Send anyway' : 'Send masked text for analysis'}</button></div>
+  </div></div>`;
+};
+
+V.analyzing = () => S.fb ? `
+  <h1>The cloud didn’t reply, so we’re analyzing on your device</h1>
+  <p class="lead">This quick analysis is shorter and less thorough. It runs in parts, and <strong>nothing more is sent.</strong></p>
+  <div class="dl"><div class="dl-top"><span>Reading part ${Math.min(S.part+1,4)} of 4</span><span>${Math.round(S.part/4*100)}%</span></div><div class="track"><i style="width:${S.part/4*100}%"></i></div></div>` : `
+  <h1>Analyzing the masked text</h1>
+  <p class="lead">Gemini is reading the version you approved. It sees placeholders, never the real names or numbers.</p>
+  <div class="dl"><div class="dl-top"><span>Waiting for Gemini</span><span class="sr">In progress</span></div><div class="track cloud ind"><i></i></div></div>`;
+
+function sevCounts(list) { const c={high:0,medium:0,low:0}; list.forEach(r=>c[r.s]++); return c; }
+V.result = () => {
+  const fb = S.resultSrc === 'device'; const list = fb ? FB_RISKS : RISKS; const c = sevCounts(list);
+  const mode = S.raw ? 'masked' : 'restored';
+  const view = t => seg(t, mode);
+  return `
+  <div class="result">
+  <h1>${fb ? 'Quick analysis' : 'Analysis'}${fb ? '<span class="badge">Made on this device</span>' : ''}</h1>
+  ${fb ? `<div class="callout warn"><strong>Cloud analysis wasn’t available.</strong>This shorter review was made on your device, one part at a time. It has no suggested changes and may miss issues. <button class="btn text" data-act="retry">Try the cloud again</button></div>` : ''}
+  <p class="summary">${view(fb ? FB_SUMMARY : SUMMARY)}</p>
+  <p class="sevtxt">${list.length} risks: ${c.high} high, ${c.medium} medium, ${c.low} low</p>
+  <div class="sevbar" aria-hidden="true"><i style="flex:${c.high};background:var(--high)"></i><i style="flex:${c.medium};background:var(--med)"></i><i style="flex:${c.low||0.0001};background:var(--low)"></i></div>
+  <div class="toolbar"><h2>Risks to review</h2>
+    <div class="seg" role="group" aria-label="Name display">
+      <button class="is-dev" data-raw="0" aria-pressed="${!S.raw}">Real names</button>
+      <button class="is-cloud" data-raw="1" aria-pressed="${S.raw}">As Gemini wrote it</button>
+    </div></div>
+  <ul class="risks">${list.map(r => `<li class="risk"><div class="sev ${r.s}">${ICON[r.s]}${r.s[0].toUpperCase()+r.s.slice(1)}</div><div><h3>${esc(r.ref)}</h3><p>${view(r.issue)}</p>${r.fix ? `<p class="sugg"><b>Suggested change</b> ${view(r.fix)}</p>` : ''}</div></li>`).join('')}</ul>
+  <div class="after"><div class="actions"><button class="btn" data-act="copy">Copy summary</button><button class="btn line" data-act="reset">Analyze another file</button></div>
+  <p>${S.raw ? 'Placeholders are shown as the cloud returned them.' : 'Real names are restored in this tab only.'} Results disappear when you close or refresh the page.</p></div>
+  </div>`;
+};
+
+/* ───────── controller ───────── */
+function render() {
+  $('main').innerHTML = V[S.view]();
+  renderRail();
+}
+$('ledger').open = innerWidth > 900; // collapsed on phones, open beside the rail on desktop
+function go(view, patch = {}) {
+  clear(); Object.assign(S, {err:'', fb:false}, patch); S.view = view;
+  if (view === 'upload') S.loaded = false;
+  render(); document.title = 'NDA Analyzer UI prototype';
+  if (view === 'masking') runMasking();
+  if (view === 'analyzing') runAnalysis();
+  $('main').focus({preventScroll:true});
+}
+function runMasking() {
+  S.line = 0; S.part = 0;
+  every(() => {
+    S.line++; S.part = Math.min(3, Math.floor(S.line / 4));
+    if (S.line >= LINES.length) { clear(); go('review', {mode:'masked', focus:null, peek:new Set(), zero:S.zero}); return; }
+    const main = $('main');
+    main.querySelectorAll('.ln').forEach((el, i) => el.className = 'ln ' + (i < S.line ? 'done' : i === S.line ? 'cur' : ''));
+    const p = main.querySelector('.sweep-meta p'); if (p) p.textContent = `Part ${S.part+1} of 4`;
+  }, 380);
+}
+function runAnalysis() {
+  S.part = 0;
+  if ($('failcloud').checked) {
+    later(() => { S.fb = true; render(); every(() => { S.part++; if (S.part >= 4) { go('result', {resultSrc:'device', raw:false}); return; } render(); }, 800); }, 1800);
+  } else later(() => go('result', {resultSrc:'cloud', raw:false}), 2400);
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button, [data-tok]'); if (!t) return;
+  if (t.dataset.tok) { const id = t.dataset.tok; S.peek.has(id) ? S.peek.delete(id) : S.peek.add(id); return keepScroll(); }
+  if (t.dataset.mode) { S.mode = t.dataset.mode; return keepScroll(); }
+  if (t.dataset.focus) { S.focus = S.focus === t.dataset.focus ? null : t.dataset.focus; return keepScroll(); }
+  if (t.dataset.raw) { S.raw = t.dataset.raw === '1'; return keepScroll(); }
+  switch (t.dataset.act) {
+    case 'start': S.dl = 0; render(); every(() => { S.dl = Math.min(1, S.dl + .07); render(); if (S.dl >= 1) { clear(); toast('Model ready'); later(() => go('upload'), 700); } }, 260); break;
+    case 'sample': go('masking', {zero:false}); break;
+    case 'cancel': go('upload'); break;
+    case 'send': go('analyzing'); break;
+    case 'retry': go('analyzing'); break;
+    case 'reset': S.dl = null; go('upload'); toast('Cleared from memory'); break;
+    case 'copy': navigator.clipboard?.writeText(SUMMARY.replace(/\{([A-Z_]+_\d+)\}/g,(_,id)=>MAP[id].o)).then(()=>toast('Summary copied'),()=>toast('Could not copy')); break;
+    case 'copylink': navigator.clipboard?.writeText(location.href).then(()=>toast('Link copied'),()=>toast('Could not copy')); break;
+  }
+});
+function keepScroll() { const y = scrollY; render(); scrollTo(0, y); }
+
+document.addEventListener('change', e => {
+  if (e.target.id === 'file') acceptFile(e.target.files[0]);
+  if (e.target.id === 'jump') jump(e.target.value);
+});
+document.addEventListener('dragover', e => { const d = e.target.closest('#drop'); if (d) { e.preventDefault(); d.classList.add('over'); } });
+document.addEventListener('dragleave', e => { const d = e.target.closest('#drop'); if (d) d.classList.remove('over'); });
+document.addEventListener('drop', e => { const d = e.target.closest('#drop'); if (d) { e.preventDefault(); acceptFile(e.dataTransfer.files[0]); } });
+function acceptFile(f) {
+  if (!f) return;
+  if (!f.name.toLowerCase().endsWith('.txt')) return go('upload', {err:`“${f.name}” isn’t a .txt file.`});
+  if (f.size > 50 * 1024) return go('upload', {err:`“${f.name}” is ${Math.round(f.size/1024)} KB, over the 50 KB limit.`});
+  S.loaded = true; go('masking', {zero:false});
+}
+function jump(v) {
+  S.dl = null; S.mode = 'masked'; S.focus = null; S.peek = new Set(); S.raw = false;
+  const m = { setup:['setup'], upload:['upload'], masking:['masking'], review:['review',{zero:false}], review0:['review',{zero:true}], analyzing:['analyzing'], result:['result',{resultSrc:'cloud'}], resultfb:['result',{resultSrc:'device'}], unsupported:['unsupported'] }[v];
+  go(m[0], m[1] || {});
+}
+go('setup');
+</script>
+</body>
+</html>

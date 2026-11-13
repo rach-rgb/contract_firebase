@@ -9,4 +9,5 @@ NDA 계약서 분석 Web App (Firebase AI Logic) 설계 문서 모음.
 | [architecture.md](architecture.md) | 기술 스택, Inference Mode 결정, 온디바이스 제약, 데이터 흐름 |
 | [data-model.md](data-model.md) | 데이터 보관 원칙, Firestore 모델, Security Rules |
 | [prompts.md](prompts.md) | 마스킹·분석 프롬프트 및 구조화 출력(JSON schema) |
+| [ui-ux.md](ui-ux.md) | UI/UX 개선안, 시각 언어, 단계별 개선 (프로토타입: [design/prototype.html](design/prototype.html)) |
 | [hackathon.md](hackathon.md) | #BuildHybridAI 2026 해커톤 요구사항 / 심사 기준 / 제출 체크리스트 |

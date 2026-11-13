@@ -7,10 +7,20 @@ export interface Entity {
   text: string;
 }
 
+/** How a value was detected: shared regex rules or the on-device model. */
+export type MaskSource = "pattern" | "model";
+
+export interface MaskItem {
+  type: string;
+  source: MaskSource;
+}
+
 export interface MaskResult {
   maskedText: string;
   /** placeholder -> original. Browser memory only; never sent anywhere. */
   map: Map<string, string>;
+  /** placeholder -> type and detection source, for the review screen. */
+  items: Map<string, MaskItem>;
 }
 
 const PLACEHOLDER_RE = /\[[A-Z_]+_\d+\]/g;
@@ -18,16 +28,18 @@ const PLACEHOLDER_ONLY_RE = /^\[?[A-Z_]+_\d+\]?$/;
 
 class Masker {
   map = new Map<string, string>(); // placeholder -> original
+  items = new Map<string, MaskItem>(); // placeholder -> type + source
   private reverse = new Map<string, string>(); // original -> placeholder
   private counters = new Map<string, number>();
 
-  placeholderFor(type: string, original: string): string {
+  placeholderFor(type: string, original: string, source: MaskSource = "model"): string {
     const existing = this.reverse.get(original);
     if (existing) return existing;
     const n = (this.counters.get(type) ?? 0) + 1;
     this.counters.set(type, n);
     const ph = rules.placeholderFormat.replace("{TYPE}", type).replace("{N}", String(n));
     this.map.set(ph, original);
+    this.items.set(ph, { type, source });
     this.reverse.set(original, ph);
     return ph;
   }
@@ -51,7 +63,7 @@ function regexMask(text: string, masker: Masker): string {
   let out = text;
   for (const rule of rules.regexRules) {
     const re = new RegExp(rule.pattern, rule.flags);
-    out = out.replace(re, (m) => masker.placeholderFor(rule.type, m));
+    out = out.replace(re, (m) => masker.placeholderFor(rule.type, m, "pattern"));
   }
   return out;
 }
@@ -87,7 +99,7 @@ export async function maskText(
 
   const unique = [...new Map(entities.map((e) => [e.text, e])).values()];
   const maskedText = replaceEntities(regexMasked, unique, masker);
-  return { maskedText, map: masker.map };
+  return { maskedText, map: masker.map, items: masker.items };
 }
 
 /** Restore original values for display, in the browser only. */
