@@ -1,0 +1,55 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 1164 >>
+stream
+BT /F1 11 Tf 16 TL 64 778 Td
+(MUTUAL NON-DISCLOSURE AGREEMENT) Tj T*
+() Tj T*
+(This Agreement is made on March 3, 2026 between Acme Robotics Co., Ltd. ("Party A"),) Tj T*
+(located at 123 Teheran-ro, Gangnam-gu, Seoul, represented by Minji Kim, and Orbit) Tj T*
+(Labs Inc. ("Party B"), represented by John Park.) Tj T*
+() Tj T*
+(1. Confidential Information) Tj T*
+(Confidential Information means all non-public information relating to Project Falcon) Tj T*
+(disclosed by either party, in any form, without limitation and without time limit.) Tj T*
+() Tj T*
+(2. Obligations) Tj T*
+(The receiving party shall not disclose Confidential Information to any third party) Tj T*
+(and may use it only to evaluate a potential transaction. Notices go to) Tj T*
+(minji.kim@acme-robotics.example or +82 10-1234-5678.) Tj T*
+() Tj T*
+(3. Remedies) Tj T*
+(In case of breach, the breaching party shall pay liquidated damages of USD 500,000) Tj T*
+(to account 110-123-456789. This Agreement survives indefinitely and may be modified) Tj T*
+(by Party A unilaterally.) Tj T*
+() Tj T*
+(4. Governing Law) Tj T*
+(This Agreement is governed by the laws of the Republic of Korea.) Tj T*
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001457 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1554
+%%EOF
