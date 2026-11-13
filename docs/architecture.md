@@ -9,8 +9,8 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
 
 ## 기술 스택 (결정)
 
-> MVP(1차 배포)에서는 `.txt` 업로드, 모델명 상수, Hosting + AI Logic + App Check만 사용한다.
-> PDF 처리, Auth, Firestore, Remote Config는 MVP 이후 — 범위는 [requirements.md](requirements.md#mvp-범위-1차-배포) 참고.
+> MVP(1차 배포)에서는 `.txt`/PDF(스캔본 OCR 포함) 업로드, 모델명 상수, Hosting + AI Logic + App Check만 사용한다.
+> Auth, Firestore, Remote Config는 MVP 이후 — 범위는 [requirements.md](requirements.md#mvp-범위-1차-배포) 참고.
 
 | 영역 | 선택 | 비고 |
 |------|------|------|
@@ -19,7 +19,7 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
 | Gemini 백엔드 | Gemini Developer API (`GoogleAIBackend`) | 데이터 정책 때문에 유료 티어/Agent Platform 검토 필요 |
 | 클라우드 모델 | `gemini-3.8-flash` (Stable) | Remote Config로 관리 |
 | 온디바이스 모델 | Gemini Nano (Chrome 내장 Prompt API) | |
-| 문서 처리 | `pdfjs-dist` (텍스트 추출), 필요 시 Tesseract.js | 온디바이스는 PDF 입력 미지원 |
+| 문서 처리 | `pdfjs-dist` (텍스트 추출), `tesseract.js` (스캔 쪽 OCR, `public/ocr` 자체 호스팅·`npm run ocr:assets`로 복사) | 온디바이스는 PDF 입력 미지원 |
 | 보안 | App Check (reCAPTCHA Enterprise), Firebase Auth | |
 | 저장 (선택) | Firestore — 마스킹된 분석 결과만 | [data-model.md](data-model.md) |
 | 설정 | Remote Config — 모델명 | |

@@ -4,6 +4,7 @@ import { checkEnvironment } from "./lib/env";
 import { firebaseConfigured, fallbackModel, maskModel } from "./lib/firebase";
 import { maskText, restore, type MaskResult } from "./lib/mask";
 import { analyze, type Analysis } from "./lib/analyze";
+import { extractPdfText } from "./lib/pdf";
 
 type Stage = "setup" | "upload" | "masking" | "review" | "analyzing" | "result";
 
@@ -50,31 +51,58 @@ export default function App() {
     setStage("upload");
   }
 
-  function onFile(file: File | undefined) {
+  const readTextFile = (file: File) =>
+    new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Could not read the file."));
+      reader.onload = () => resolve(String(reader.result ?? ""));
+      reader.readAsText(file, "UTF-8");
+    });
+
+  async function onFile(file: File | undefined) {
     if (!file) return;
     setError("");
-    if (!file.name.toLowerCase().endsWith(".txt"))
-      return setError("Only .txt files are supported.");
-    if (file.size > budgets.upload.maxBytes)
-      return setError(`File is too large (max ${budgets.upload.maxBytes / 1024} KB).`);
-    const reader = new FileReader();
-    reader.onerror = () => setError("Could not read the file.");
-    reader.onload = async () => {
-      const raw = String(reader.result ?? "");
-      if (!raw.trim()) return setError("The file is empty.");
-      setStage("masking");
-      try {
-        const result = await maskText(raw, (d, t) =>
-          setProgress(`Masking on this device… ${d}/${t}`),
-        );
-        setMasked(result);
-        setStage("review");
-      } catch (e) {
-        setError(`Masking failed, nothing was sent anywhere: ${errMsg(e)}`);
-        setStage("upload");
+    const name = file.name.toLowerCase();
+    const isPdf = name.endsWith(".pdf");
+    if (!isPdf && !name.endsWith(".txt"))
+      return setError("Only .txt and .pdf files are supported.");
+    const maxBytes = isPdf ? budgets.upload.pdf.maxBytes : budgets.upload.maxBytes;
+    if (file.size > maxBytes)
+      return setError(`File is too large (max ${Math.round(maxBytes / 1024)} KB).`);
+
+    setStage("masking");
+    setProgress("Reading the file…");
+    let raw: string;
+    try {
+      if (isPdf) {
+        raw = (await extractPdfText(file, setProgress)).text;
+        if (raw.length > budgets.upload.pdf.maxChars)
+          throw new Error(
+            `The document has too much text (max ${budgets.upload.pdf.maxChars} characters).`,
+          );
+      } else {
+        raw = await readTextFile(file);
       }
-    };
-    reader.readAsText(file, "UTF-8");
+    } catch (e) {
+      setError(`Could not read the file: ${errMsg(e)}`);
+      setStage("upload");
+      return;
+    }
+    if (!raw.trim()) {
+      setError("No text could be found in the file.");
+      setStage("upload");
+      return;
+    }
+    try {
+      const result = await maskText(raw, (d, t) =>
+        setProgress(`Masking on this device… ${d}/${t}`),
+      );
+      setMasked(result);
+      setStage("review");
+    } catch (e) {
+      setError(`Masking failed, nothing was sent anywhere: ${errMsg(e)}`);
+      setStage("upload");
+    }
   }
 
   async function runAnalysis() {
@@ -131,13 +159,15 @@ export default function App() {
         <section>
           <h2>2. Upload an NDA</h2>
           <p>
-            A UTF-8 .txt file, up to {budgets.upload.maxBytes / 1024} KB. It is read in your browser
-            only.
+            A UTF-8 .txt file (up to {budgets.upload.maxBytes / 1024} KB) or a PDF (up to{" "}
+            {budgets.upload.pdf.maxBytes / 1024 / 1024} MB, {budgets.upload.pdf.maxPages} pages).
+            Scanned pages are read with on-device OCR (English). Everything is processed in your
+            browser only.
           </p>
           <input
             ref={fileRef}
             type="file"
-            accept=".txt,text/plain"
+            accept=".txt,text/plain,.pdf,application/pdf"
             disabled={blocked}
             onChange={(e) => onFile(e.target.files?.[0])}
           />
