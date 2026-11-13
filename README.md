@@ -57,11 +57,11 @@ firebase login
 
 **gcloud CLI** — reCAPTCHA Enterprise 키 생성, API 활성화에 사용합니다(Firebase CLI에는 해당 기능이 없음).
 
-| 환경          | 설치 방법                                                                                    |
-| ------------- | -------------------------------------------------------------------------------------------- |
-| Windows       | [설치 프로그램](https://cloud.google.com/sdk/docs/install) 실행 (또는 `winget install Google.CloudSDK`) |
-| macOS         | `brew install --cask google-cloud-sdk`                                                       |
-| Linux         | [공식 안내](https://cloud.google.com/sdk/docs/install)의 패키지/아카이브 설치                |
+| 환경    | 설치 방법                                                                                               |
+| ------- | ------------------------------------------------------------------------------------------------------- |
+| Windows | [설치 프로그램](https://cloud.google.com/sdk/docs/install) 실행 (또는 `winget install Google.CloudSDK`) |
+| macOS   | `brew install --cask google-cloud-sdk`                                                                  |
+| Linux   | [공식 안내](https://cloud.google.com/sdk/docs/install)의 패키지/아카이브 설치                           |
 
 ```bash
 gcloud --version
