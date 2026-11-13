@@ -1,10 +1,11 @@
 # 설계 문서 (docs/)
 
-계약서 분석 Web App (Firebase AI Logic) 설계 문서 모음.
+NDA 계약서 분석 Web App (Firebase AI Logic) 설계 문서 모음.
+온디바이스(Gemini Nano)로 마스킹 → 클라우드 Gemini로 분석 → 실패 시 온디바이스 fallback.
 
 | 문서 | 내용 |
 |------|------|
-| [requirements.md](requirements.md) | 요구사항 / 사용자 시나리오 |
-| [architecture.md](architecture.md) | 시스템 아키텍처, 데이터 흐름 |
-| [data-model.md](data-model.md) | Firestore / Storage 데이터 모델, Security Rules |
-| [prompts.md](prompts.md) | Gemini 프롬프트 및 구조화 출력(JSON schema) 설계 |
+| [requirements.md](requirements.md) | 요구사항 / 사용자 시나리오 / 미결 사항 |
+| [architecture.md](architecture.md) | 기술 스택, Inference Mode 결정, 온디바이스 제약, 데이터 흐름 |
+| [data-model.md](data-model.md) | 데이터 보관 원칙, Firestore 모델, Security Rules |
+| [prompts.md](prompts.md) | 마스킹·분석 프롬프트 및 구조화 출력(JSON schema) |
