@@ -1,6 +1,6 @@
 import { CHUNK_MAX_CHARS, prompts, rules } from "./config";
 import { chunkText } from "./chunk";
-import { tracedGenerate } from "./debug";
+import { generate } from "./modelCalls";
 import { maskModel } from "./firebase";
 import { maskParams } from "./modelParams";
 import { PLACEHOLDER_ONLY_RE, PLACEHOLDER_RE } from "./placeholders";
@@ -49,7 +49,7 @@ function regexMask(text: string, masker: Masker): string {
 }
 
 async function extractEntities(chunk: string): Promise<Entity[]> {
-  const result = await tracedGenerate(
+  const result = await generate(
     "mask",
     maskModel,
     `${prompts.mask}\n\nExcerpt:\n${chunk}`,

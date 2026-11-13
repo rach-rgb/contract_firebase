@@ -1,6 +1,6 @@
 import { CHUNK_MAX_CHARS, prompts } from "./config";
 import { chunkText } from "./chunk";
-import { tracedGenerate } from "./debug";
+import { generate } from "./modelCalls";
 import { fallbackModel } from "./firebase";
 import { fallbackParams } from "./modelParams";
 import { parseAnalysis, sortRisks } from "./analysisParse";
@@ -16,7 +16,7 @@ export async function analyzeOnDevice(
   const risks: Risk[] = [];
   onProgress?.(0, chunks.length);
   for (let i = 0; i < chunks.length; i++) {
-    const res = await tracedGenerate(
+    const res = await generate(
       "fallback",
       fallbackModel,
       `${prompts.fallback}\n\nExcerpt:\n${chunks[i]}`,

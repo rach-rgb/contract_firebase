@@ -130,3 +130,27 @@ describe("tracedGenerate on localhost", () => {
     expect(dl.endedAt).toBeDefined();
   });
 });
+
+describe("installDebug", () => {
+  it("routes modelCalls.generate through tracing on localhost", async () => {
+    vi.resetModules();
+    vi.stubGlobal("location", { hostname: "localhost" });
+    const d = await import("../../src/lib/debug");
+    const { generate } = await import("../../src/lib/modelCalls");
+    d.installDebug();
+    await generate("cloud", okModel(), "hi");
+    expect(d.getDebugSnapshot().traces).toHaveLength(1);
+  });
+
+  it("leaves modelCalls as a pass-through off localhost", async () => {
+    vi.resetModules();
+    vi.stubGlobal("location", { hostname: "example.com" });
+    const d = await import("../../src/lib/debug");
+    const { generate } = await import("../../src/lib/modelCalls");
+    d.installDebug();
+    const model = okModel();
+    await generate("cloud", model, "hi");
+    expect(model.generateContent).toHaveBeenCalledOnce();
+    expect(d.getDebugSnapshot().traces).toEqual([]);
+  });
+});

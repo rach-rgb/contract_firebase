@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { shouldSkipSetup, tracedInit } from "../lib/debug";
+import { shouldSkipSetup } from "../lib/debug";
+import { initModel } from "../lib/modelCalls";
 import { fallbackModel, maskModel } from "../lib/firebase";
 import { maskText } from "../lib/mask";
 import { analyze } from "../lib/analyze";
@@ -47,8 +48,8 @@ export function useWorkflow(notify: (message: string) => void) {
     }
     setDownloading(0);
     try {
-      await tracedInit("mask model", maskModel, (p) => setDownloading(p));
-      await tracedInit("fallback model", fallbackModel);
+      await initModel("mask model", maskModel, (p) => setDownloading(p));
+      await initModel("fallback model", fallbackModel);
       setDownloading(1);
       notify("Model ready");
       setTimeout(() => setStage("upload"), 600);
