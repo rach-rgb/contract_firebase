@@ -14,6 +14,7 @@
 | 계층 | 내용 | 상태 |
 |------|------|------|
 | App Check (reCAPTCHA Enterprise) | 등록된 도메인 밖의 호출·봇 차단. AI Logic 요청에 **시행(Enforce)** 적용 | 적용 (코드: `src/lib/firebase.ts`) |
+| App Check 키 누락 방지 | `VITE_APP_CHECK_SITE_KEY`가 없으면 프로덕션 빌드를 실패시킴 (`vite.config.ts`). 키 없이 App Check가 조용히 꺼진 채 배포되는 것을 막는다 | 적용 |
 | Limited-use App Check 토큰 | `useLimitedUseAppCheckTokens: true`로 토큰 재생 방지 | 적용 |
 | AI Logic 사용자별 rate limit | 콘솔에서 사용자당 분당 요청 수를 낮게 설정 | 콘솔 설정 필요 |
 | Gemini API 쿼터 상한 | Google Cloud 콘솔에서 일일 쿼터 확인·제한 | 콘솔 설정 필요 |
