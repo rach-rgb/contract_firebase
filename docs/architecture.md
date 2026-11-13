@@ -46,6 +46,7 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
 - 입력: 텍스트, JPEG/PNG 이미지만. **PDF/오디오/비디오, 파일 URL은 미지원.**
 - 이미지 입력은 Chrome flag `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` 필요.
 - 최대 **9,216 토큰**, 단발(single-turn) 요청만. 채팅·도구(function calling, grounding 등) 미지원.
+  단, 청크는 Web 한도가 아닌 **플랫폼 공통 예산**(아래 "플랫폼 확장" 참고)으로 자른다.
 - Structured output(JSON, enum) 지원. 설정 파라미터 이름은 구현 시 SDK 문서로 확인.
 - Firebase 콘솔 AI 모니터링에 온디바이스 요청은 기록되지 않음.
 
@@ -53,7 +54,7 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
 
 ```
 [브라우저]
- 업로드(PDF) ─▶ pdfjs 텍스트 추출 ─▶ 조항/페이지 단위 청크 분할 (≤ 9,216 토큰, 프롬프트 포함)
+ 업로드(PDF) ─▶ pdfjs 텍스트 추출 ─▶ 조항/페이지 단위 청크 분할 (공통 예산 ≈ 3,000 토큰, 프롬프트 포함)
      │
      ▼
  1차 정규식 마스킹 (이메일, 전화, 사업자/주민번호, 금액, 날짜, 계좌)
@@ -96,6 +97,55 @@ const cloudModel = getGenerativeModel(ai, {
   },
 });
 ```
+
+## 플랫폼 확장 (Android / iOS)
+
+1차는 Web. 이후 **Android → iOS** 순으로 확장한다. 서버가 없으므로 Firebase 프로젝트·AI Logic·클라우드 모델은 그대로
+공유하고, 각 플랫폼 앱(Kotlin / Swift 네이티브)을 새로 만든다. Flutter는 하이브리드 문서에 없고 React Native는
+AI Logic 공식 지원 대상이 아니므로, 온디바이스 마스킹을 위해 네이티브로 구현한다.
+
+> 근거: [Hybrid – Android](https://firebase.google.com/docs/ai-logic/hybrid/android/get-started),
+> [Hybrid – iOS](https://firebase.google.com/docs/ai-logic/hybrid/ios/get-started) (2026-11-13 확인)
+
+### 플랫폼별 온디바이스 비교
+
+| 항목 | Web | Android | iOS |
+|------|-----|---------|-----|
+| 온디바이스 모델 | Gemini Nano (Chrome) | Gemini Nano (ML Kit Prompt API + AICore) | **Apple Foundation Models** |
+| 상태 | 표기 없음 | Experimental (Prompt API beta) | Experimental |
+| SDK | `firebase` ≥ 12.5.0 | `firebase-ai` + `firebase-ai-ondevice` (BoM 미포함), minSdk 26 | `FirebaseAILogic` ≥ 12.13.0 (SPM만) |
+| 입력 한도 | 9,216 토큰 | **4,000 토큰**, 출력 256 토큰 이하 권장 | **4,096 토큰** |
+| Structured output | 지원 | 지원 | 지원(문서 "coming soon") |
+| 모델 다운로드 | `initializeDeviceModel()` (사용자 동작 안에서) | `FirebaseAIOnDevice.download()` — 앱이 직접 | OS가 관리. 앱은 Apple Intelligence 활성화를 안내만 가능 |
+| 지원 기기 | 데스크톱 Chrome 139+ | 특정 기기만 | Apple Intelligence 지원·활성 기기 |
+| 한국어 | 확인 필요 | 영어·한국어 검증됨 | 문서에 없음 |
+| 모드 지정 | `InferenceMode` | `InferenceMode` (Web과 동일) | `HybridModel` primary/secondary |
+| 기타 | — | 포그라운드에서만 실행, 앱별 할당량 초과 시 `BUSY`(backoff 재시도) | 포그라운드에서만 실행 |
+| App Check | reCAPTCHA Enterprise | Play Integrity | App Attest |
+
+### 플랫폼 공통 설계 규칙
+1. **요구사항은 "온디바이스 모델" 기준**으로 쓴다. Gemini Nano는 Web·Android 구현 세부사항이다.
+2. **온디바이스 토큰 예산**: 입력은 프롬프트 포함 약 **3,000 토큰 이하**, 출력은 **256 토큰 이하**를 목표로 한다
+   (가장 작은 한도인 Android 4,000 / 출력 256 권장 기준). 플랫폼별 실제 한도는 설정값으로 둔다.
+3. **온디바이스 준비 상태를 공통 단계로 추상화**: `UNAVAILABLE` → `DOWNLOADABLE` → `DOWNLOADING` → `AVAILABLE`.
+   - Web: `initializeDeviceModel()` / Android: `checkStatus()` + `download()` / iOS: 가용성 확인 후 Apple Intelligence 활성화 안내
+4. **마스킹 출력은 개체 목록만** 받고 치환은 코드가 한다. 개체가 많아 출력 예산을 넘으면 청크를 더 잘게 나눈다.
+5. **공통 파일(`shared/`)** — 플랫폼 코드가 읽는 단일 원본:
+
+   | 파일 | 내용 |
+   |------|------|
+   | `shared/masking-rules.json` | 1차 정규식, 개체 유형 enum, placeholder 규칙 |
+   | `shared/prompts.json` | 마스킹·분석·간이 분석 프롬프트 본문 |
+   | `shared/schemas/*.json` | 구조화 출력 JSON schema ([prompts.md](prompts.md)) |
+   | `shared/budgets.json` | 플랫폼별 온디바이스 입력/출력 토큰 한도와 공통 예산 |
+   | `shared/golden/` | 가상 NDA + 기대 개체 목록 (플랫폼별 마스킹 정확도 측정용) |
+
+   모델명은 공통 파일이 아니라 **Remote Config**로 관리한다(배포 없이 교체). MVP(Web)에서는 상수로 시작한다.
+6. 클라우드 실패 시 fallback은 플랫폼 공통으로 **앱 레벨**에서 처리한다(SDK 자동 fallback 미사용).
+
+### 재사용 범위
+- 재사용: Firebase 프로젝트, AI Logic 프로비저닝, 클라우드 모델과 분석 스키마, `shared/` 파일, 데이터 보관 원칙.
+- 재작성: UI, 파일 입력, 온디바이스 준비 UX, App Check 공급자 설정, 청크 분할·치환 로직(공통 규칙을 각 언어로 구현).
 
 ## 사전 작업
 - `firebase.json`이 있는 디렉터리에서 `npx -y firebase-tools@latest init ailogic` (프로비저닝 필수)

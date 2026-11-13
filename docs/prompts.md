@@ -2,10 +2,14 @@
 
 모델·모드 결정은 [architecture.md](architecture.md) 참고. 프롬프트 본문은 PoC 후 확정한다.
 
-## 1. 마스킹 개체 추출 (Gemini Nano, `ONLY_ON_DEVICE`)
+- 프롬프트 본문과 스키마의 원본은 `shared/prompts.json`, `shared/schemas/*.json`에 둔다. 이 문서는 설계 설명용이다.
+- 온디바이스 요청(1, 3번)은 **플랫폼 공통 예산**을 지킨다: 입력 프롬프트 포함 약 3,000 토큰 이하, 출력 256 토큰 이하.
 
-- 입력: 정규식 1차 마스킹을 거친 **청크 1개** (프롬프트 포함 9,216 토큰 이하).
+## 1. 마스킹 개체 추출 (온디바이스 모델, `ONLY_ON_DEVICE`)
+
+- 입력: 정규식 1차 마스킹을 거친 **청크 1개** (공통 예산 이내).
 - 출력: 문서를 다시 쓰지 않고, **마스킹할 개체 목록만** 반환한다. 치환은 코드가 한다.
+  개체가 많아 출력 256 토큰을 넘을 것 같으면 청크를 더 작게 나눈다.
 - 개체 유형(enum): `PARTY`(당사자/회사명), `PERSON`(개인 이름), `ADDRESS`, `CONTACT`, `ID_NUMBER`,
   `ACCOUNT`, `AMOUNT`, `DATE`, `PROJECT`(비밀정보 대상 프로젝트/제품명), `OTHER`
 
@@ -74,13 +78,38 @@
 }
 ```
 
-## 3. 간이 분석 fallback (Gemini Nano, `ONLY_ON_DEVICE`)
+## 3. 간이 분석 fallback (온디바이스 모델, `ONLY_ON_DEVICE`)
 
 - 클라우드 분석 실패 시에만 사용. 청크(조항) 단위로 호출하고 결과를 코드에서 합친다.
-- 출력: 위 스키마의 축소판 — 청크별 `risks[]`와 한 줄 요약. 전체 `summary`는 청크 요약을 이어 붙여 만든다.
+- 출력(출력 256 토큰 이하): 청크별 **한 줄 요약** + **위험 최대 3개**(`severity`, `issue`만, `suggestion` 제외).
+  전체 요약은 청크 요약을 이어 붙여 만든다.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "summary": { "type": "string", "description": "한 문장" },
+    "risks": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "properties": {
+          "severity": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+          "issue": { "type": "string" }
+        },
+        "required": ["severity", "issue"]
+      }
+    }
+  },
+  "required": ["summary", "risks"]
+}
+```
+
 - UI에 "간이 분석(온디바이스)"임을 표시한다.
 
 ## TODO
 - [ ] 각 프롬프트 본문(시스템 지시문) 작성
-- [ ] 한국어 NDA 샘플(가상)로 Nano 개체 추출 정확도 측정
+- [ ] 한국어 NDA 골든 세트(`shared/golden/`)로 플랫폼별 개체 추출 정확도 측정
+- [ ] 각 온디바이스 런타임이 `maxItems` 등 스키마 제약을 지원하는지 확인
 - [ ] 온디바이스 structured output 설정 파라미터 확인

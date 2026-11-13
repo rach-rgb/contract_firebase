@@ -9,7 +9,9 @@ NDA contract-analysis web app that calls Gemini directly from the client through
 Hard rules from the design:
 - Masking must use `InferenceMode.ONLY_ON_DEVICE` — never `PREFER_ON_DEVICE`, which sends the raw contract to the cloud when Nano is unavailable.
 - Raw text and the placeholder↔original mapping stay in browser memory only; never send them to Gemini Cloud, Firestore, or Storage.
-- On-device limits: desktop Chrome 139+, SDK ≥ 12.5.0, text/JPEG/PNG input only (no PDF — extract text with pdfjs), 9,216 tokens, single-turn.
+- On-device limits (Web): desktop Chrome 139+, SDK ≥ 12.5.0, text/JPEG/PNG input only (no PDF — extract text with pdfjs), 9,216 tokens, single-turn.
+- Design for Android → iOS later (see "플랫폼 확장" in `docs/architecture.md`): size on-device requests to the cross-platform budget (≈3,000 input tokens incl. prompt, ≤256 output tokens), not the Web limit. iOS on-device is Apple Foundation Models, not Gemini Nano — say "on-device model" in requirements.
+- Masking regexes, entity types, prompts, schemas, and token budgets live in `shared/` as the single source for all platforms; don't hardcode them in platform code. Model names go in Remote Config (constant in the Web MVP).
 
 ## Repository layout
 
@@ -34,3 +36,5 @@ Hard rules from the design:
 ## Conventions
 
 - Contracts are sensitive data: never commit real contract documents or `.env`; restrict access via Auth + Security Rules + App Check.
+- Language: UI text and LLM responses are **English-first** — all user-facing strings (labels, buttons, messages, errors) and Gemini output (analysis results, summaries) default to English. System prompts must explicitly instruct the model to respond in English regardless of the contract's language, unless a requirement says otherwise.
+- Design documents in `docs/` are written in **Korean**.
