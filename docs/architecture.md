@@ -78,28 +78,6 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
                  placeholder 복원 후 표시 (선택: 마스킹 결과만 Firestore 저장)
 ```
 
-## 소스 구조
-
-기능(feature) 단위로 나누고, 교차 import는 `@/`(= `src/`) 별칭을 쓴다. 테스트는 `test/`에 같은 경로로 둔다.
-
-```
-src/
-  app/        App.tsx(레이아웃·화면 선택), useWorkflow.ts(stage 상태 머신, 실행 취소)
-  features/
-    setup/    환경 검사, 모델 준비 화면
-    upload/   업로드 화면, validateFile, readFile, PDF/OCR 추출, 샘플
-    masking/  마스킹(mask.ts), 마스킹 진행·검토 화면
-    analysis/ 분석(클라우드 → 온디바이스 폴백), 응답 파싱·검증, 진행·결과 화면
-  core/       공용 타입, 플레이스홀더, 청크 분할, 라벨
-  components/ 공용 UI (Callout, Rail)
-  infra/      Firebase 초기화·모델, shared/ 설정 로더, 모델 파라미터,
-              modelCalls(모델 호출 포트), debug/(localhost 전용 트레이스·mock)
-  styles/
-```
-
-- 도메인 코드는 모델을 `infra/modelCalls`의 `generate` / `initModel`로만 호출한다. `infra/debug`가 localhost에서만 훅을 설치해 트레이스·mock을 끼우므로, 도메인은 디버그 코드를 알지 못한다.
-- `features/*`는 `core`, `components`, `infra`에 의존하고 서로 직접 의존하지 않는다. 단계 간 연결은 `app/useWorkflow`가 맡는다.
-
 ## 코드 골격 (참고)
 
 ```ts
