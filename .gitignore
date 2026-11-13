@@ -40,3 +40,6 @@ CLAUDE.local.md
 
 # TypeScript
 *.tsbuildinfo
+
+# Generated OCR assets (npm run ocr:assets)
+public/ocr/

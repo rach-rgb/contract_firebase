@@ -45,7 +45,7 @@ NDA 계약서를 업로드하면 다음을 수행한다.
 | 4 | App Check | reCAPTCHA Enterprise. 공개 URL이므로 MVP에서도 **필수** |
 | 5 | 환경 확인 | 온디바이스 모델 사용 가능 여부 확인 → 불가하면 안내 문구와 함께 업로드 비활성화 |
 | 6 | 모델 준비 | "시작" 버튼 → `initializeDeviceModel()` + 다운로드 진행률 표시 |
-| 7 | 업로드 | `.txt`만(UTF-8), 최대 50KB. `FileReader`로 브라우저에서만 읽음 |
+| 7 | 업로드 | `.txt`(UTF-8, 최대 50KB) 또는 `.pdf`(최대 10MB·30쪽·추출 텍스트 10만 자). 브라우저에서만 읽음. PDF는 `pdfjs-dist`로 텍스트 층을 추출하고, 텍스트가 거의 없는 쪽(스캔본)은 캔버스로 렌더링해 Tesseract.js로 OCR(영어). OCR 엔진·언어 데이터는 `public/ocr`에서 자체 호스팅(CDN 미사용). 한도는 `shared/budgets.json` |
 | 8 | 청크 분할 | 빈 줄(문단) 기준으로 나누고, 플랫폼 공통 예산(프롬프트 포함 약 3,000 토큰 이하)을 지킴 |
 | 9 | 마스킹 | 정규식 1차(이메일, 전화번호, 숫자형 ID) + Nano `ONLY_ON_DEVICE` 개체 추출 → 코드로 placeholder 치환. 정규식·개체 유형·프롬프트는 `shared/` 공통 파일에서 읽음 |
 | 10 | 확인 | 마스킹 결과 미리보기 + "분석 요청"/"취소" 버튼 (수동 편집은 제외) |
@@ -54,7 +54,7 @@ NDA 계약서를 업로드하면 다음을 수행한다.
 | 13 | 결과 표시 | placeholder를 메모리 매핑으로 원래 값으로 복원해 표시 |
 
 ### 제외 (Out) — MVP 이후
-- PDF/이미지/스캔본 업로드, OCR
+- 이미지 파일 업로드, 영어 외 OCR 언어
 - Firebase Auth, Firestore 저장(새로고침하면 결과 사라짐), Security Rules
 - Remote Config (MVP는 모델명을 상수로 둠)
 - 마스킹 결과 수동 편집, `keyTerms`/`contractType` 등 상세 분석 항목
@@ -64,11 +64,12 @@ NDA 계약서를 업로드하면 다음을 수행한다.
 ### MVP 위험 / 전제
 - **접속 가능 ≠ 사용 가능**: URL은 누구나 열 수 있지만, 마스킹·분석은 온디바이스 AI를 지원하는 데스크톱 Chrome 139 이상에서만 동작한다. 데모 대상자에게 미리 안내한다.
 - Auth가 없으므로 할당량 보호는 App Check에만 의존한다. Gemini Developer API 사용량 한도를 콘솔에서 확인한다.
+- Spark 플랜 고정이라 서버 측 접근 검증이 불가능하다. 협업자/심사위원 공유 방식과 토큰 소모 방어는 [operations.md](operations.md)를 따른다.
 - 한국어 마스킹 정확도는 MVP에서 실측한다(아래 미결 항목).
 
 ## 미결 / 검증 필요
 - [ ] 한국어 NDA에 대한 Gemini Nano 개체 인식 정확도 (Chrome Prompt API의 공식 지원 언어 확인)
-- [ ] 스캔본 PDF 지원 여부 및 방식 (Tesseract.js vs Nano 이미지 입력)
+- [x] 스캔본 PDF: Tesseract.js(영어)로 결정, Nano 이미지 입력은 쓰지 않음. 한국어 OCR과 정확도는 실제 스캔 NDA로 실측 필요
 - [ ] Gemini Developer API 유료 티어 / Agent Platform 백엔드 선택 (입력 데이터 사용 정책)
 - [ ] 분석 결과를 Firestore에 저장할지 여부
 - [ ] 공통 골든 테스트 세트(가상 NDA + 기대 개체 목록) 작성 → 플랫폼별 마스킹 정확도 비교

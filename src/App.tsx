@@ -4,6 +4,7 @@ import { checkEnvironment } from "./lib/env";
 import { firebaseConfigured, fallbackModel, maskModel } from "./lib/firebase";
 import { maskText, type MaskResult } from "./lib/mask";
 import { analyze, type Analysis } from "./lib/analyze";
+import { extractPdfText } from "./lib/pdf";
 import { SAMPLE_NDA } from "./lib/sample";
 import { Rail, type Stage } from "./components/Rail";
 import { Analyzing, Callout, Masking, Setup, Unsupported, Upload } from "./components/Screens";
@@ -29,6 +30,7 @@ export default function App() {
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [fallingBack, setFallingBack] = useState(false);
   const [toast, setToast] = useState("");
+  const [note, setNote] = useState(""); // status line while reading a file (PDF pages, OCR)
   // Bumped on cancel/reset so late results from an abandoned run are ignored.
   const run = useRef(0);
 
@@ -42,6 +44,7 @@ export default function App() {
     ? null
     : "Firebase is not configured. Copy .env.example to .env and fill in the VITE_* values.";
   const maxKb = budgets.upload.maxBytes / 1024;
+  const pdfMb = budgets.upload.pdf.maxBytes / 1024 / 1024;
   const maskedKb = masked ? kbOf(masked.maskedText) : null;
 
   async function startModel() {
@@ -69,11 +72,17 @@ export default function App() {
     setStage("upload");
   }
 
-  async function processText(raw: string) {
-    if (!raw.trim())
-      return setError({ title: "The file is empty.", hint: "Choose a file with text in it." });
-    const id = ++run.current;
+  async function processText(raw: string, id = ++run.current) {
+    if (!raw.trim()) {
+      setError({
+        title: "No text could be found in the file.",
+        hint: "Choose a file with text in it.",
+      });
+      setStage("upload");
+      return;
+    }
     setError(null);
+    setNote("");
     setMaskProgress({ done: 0, total: 0 });
     setStage("masking");
     try {
@@ -90,23 +99,54 @@ export default function App() {
     }
   }
 
-  function onFile(file: File | undefined) {
+  const readTextFile = (file: File) =>
+    new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Could not read the file."));
+      reader.onload = () => resolve(String(reader.result ?? ""));
+      reader.readAsText(file, "UTF-8");
+    });
+
+  async function onFile(file: File | undefined) {
     if (!file) return;
     setError(null);
-    if (!file.name.toLowerCase().endsWith(".txt"))
+    const name = file.name.toLowerCase();
+    const isPdf = name.endsWith(".pdf");
+    if (!isPdf && !name.endsWith(".txt"))
       return setError({
-        title: `“${file.name}” isn’t a .txt file.`,
-        hint: `Choose a UTF-8 .txt file up to ${maxKb} KB.`,
+        title: `“${file.name}” isn’t a .txt or .pdf file.`,
+        hint: `Choose a UTF-8 .txt file up to ${maxKb} KB, or a PDF up to ${pdfMb} MB.`,
       });
-    if (file.size > budgets.upload.maxBytes)
+    const maxBytes = isPdf ? budgets.upload.pdf.maxBytes : budgets.upload.maxBytes;
+    if (file.size > maxBytes)
       return setError({
-        title: `“${file.name}” is ${Math.round(file.size / 1024)} KB, over the ${maxKb} KB limit.`,
-        hint: "Choose a smaller UTF-8 .txt file.",
+        title: `“${file.name}” is ${Math.round(file.size / 1024)} KB, over the ${Math.round(maxBytes / 1024)} KB limit.`,
+        hint: "Choose a smaller file.",
       });
-    const reader = new FileReader();
-    reader.onerror = () => setError({ title: "Could not read the file." });
-    reader.onload = () => void processText(String(reader.result ?? ""));
-    reader.readAsText(file, "UTF-8");
+
+    const id = ++run.current;
+    setMaskProgress({ done: 0, total: 0 });
+    setNote("Reading the file…");
+    setStage("masking");
+    let raw: string;
+    try {
+      if (isPdf) {
+        raw = (await extractPdfText(file, (msg) => id === run.current && setNote(msg))).text;
+        if (raw.length > budgets.upload.pdf.maxChars)
+          throw new Error(
+            `The document has too much text (max ${budgets.upload.pdf.maxChars} characters).`,
+          );
+      } else {
+        raw = await readTextFile(file);
+      }
+    } catch (e) {
+      if (id !== run.current) return;
+      setError({ title: "Could not read the file.", hint: errMsg(e) });
+      setStage("upload");
+      return;
+    }
+    if (id !== run.current) return;
+    await processText(raw, id);
   }
 
   async function runAnalysis() {
@@ -167,10 +207,21 @@ export default function App() {
               <Setup blockedNote={blockedNote} downloading={downloading} onStart={startModel} />
             )}
             {stage === "upload" && (
-              <Upload maxKb={maxKb} onFile={onFile} onSample={() => void processText(SAMPLE_NDA)} />
+              <Upload
+                maxKb={maxKb}
+                pdfMb={pdfMb}
+                pdfPages={budgets.upload.pdf.maxPages}
+                onFile={onFile}
+                onSample={() => void processText(SAMPLE_NDA)}
+              />
             )}
             {stage === "masking" && (
-              <Masking done={maskProgress.done} total={maskProgress.total} onCancel={reset} />
+              <Masking
+                done={maskProgress.done}
+                total={maskProgress.total}
+                note={note}
+                onCancel={reset}
+              />
             )}
             {stage === "review" && masked && (
               <Review masked={masked} kb={maskedKb ?? "0"} onSend={runAnalysis} onCancel={reset} />

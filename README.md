@@ -116,6 +116,8 @@ gcloud recaptcha keys create --display-name="<name>" --web \
    npm run dev
    ```
 
+> 협업자는 각자 `npm run dev`로 로컬 실행하고 개별 App Check 디버그 토큰을 사용합니다. 심사위원 공유(프리뷰 채널)와 토큰 소모 방어는 [docs/operations.md](docs/operations.md)를 참고하세요.
+
 > `VITE_*` 값은 브라우저 번들에 포함되므로 비밀이 아닙니다. 접근 제어는 App Check로 합니다. `.env`는 커밋하지 않습니다.
 
 ## 배포 프로세스

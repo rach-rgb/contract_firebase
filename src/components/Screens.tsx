@@ -108,10 +108,14 @@ export function Setup({
 
 export function Upload({
   maxKb,
+  pdfMb,
+  pdfPages,
   onFile,
   onSample,
 }: {
   maxKb: number;
+  pdfMb: number;
+  pdfPages: number;
   onFile: (file: File | undefined) => void;
   onSample: () => void;
 }) {
@@ -138,14 +142,17 @@ export function Upload({
       >
         <input
           type="file"
-          accept=".txt,text/plain"
+          accept=".txt,text/plain,.pdf,application/pdf"
           onChange={(e) => {
             onFile(e.target.files?.[0]);
             e.target.value = "";
           }}
         />
-        <strong>Drop a .txt file here, or choose one</strong>
-        <span>UTF-8 text, up to {maxKb} KB. PDF support comes later.</span>
+        <strong>Drop a .txt or PDF file here, or choose one</strong>
+        <span>
+          Text up to {maxKb} KB, or a PDF up to {pdfMb} MB and {pdfPages} pages. Scanned pages are
+          read with on-device OCR (English).
+        </span>
       </label>
       <div className="upload-foot">
         <span>No file handy?</span>
@@ -173,10 +180,13 @@ const LINES = (() => {
 export function Masking({
   done,
   total,
+  note,
   onCancel,
 }: {
   done: number;
   total: number;
+  /** Shown while reading the file, before masking has progress (PDF pages, OCR). */
+  note: string;
   onCancel: () => void;
 }) {
   const doneLines = total ? Math.round((done / total) * LINE_COUNT) : 0;
@@ -197,7 +207,9 @@ export function Masking({
         ))}
       </div>
       <div className="sweep-meta">
-        <p role="status">{total ? `Part ${Math.min(done + 1, total)} of ${total}` : "Starting…"}</p>
+        <p role="status">
+          {total ? `Part ${Math.min(done + 1, total)} of ${total}` : note || "Starting…"}
+        </p>
         <button className="btn line" onClick={onCancel}>
           Cancel
         </button>
