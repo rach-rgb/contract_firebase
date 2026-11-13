@@ -1,0 +1,2 @@
+# Keep binary files byte-exact (PDF xref offsets break on line-ending conversion)
+*.pdf binary
