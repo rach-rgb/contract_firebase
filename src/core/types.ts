@@ -37,10 +37,13 @@ export interface Risk {
   evidence?: RiskEvidence;
 }
 
+export type CloudFallbackReason = "quota" | "timeout" | "error";
+
 export interface Analysis {
   source: "cloud" | "on-device";
   summary: string;
   risks: Risk[];
+  fallbackReason?: CloudFallbackReason;
 }
 
 // ---- contract types ----

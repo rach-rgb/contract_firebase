@@ -9,11 +9,14 @@ import {
 } from "@/features/analysis/agent";
 import type { ScrClause } from "@/core/clauses";
 import type { GenerateResult, Generator } from "@/infra/modelCalls";
+import { tools } from "@/infra/config";
+import { buildStrictAgentModelParams } from "@/infra/modelParams";
 
 vi.mock("@/infra/firebase", () => ({
   askDeviceModel: { generateContent: vi.fn() },
   classifyModel: { generateContent: vi.fn() },
   createAgentModel: vi.fn(),
+  createCloudModel: vi.fn(),
 }));
 
 function makeScr(): ScrClause[] {
@@ -294,5 +297,204 @@ describe("verifyEvidenceAgainstReceipt", () => {
     expect(verifyEvidenceAgainstReceipt("ask_device", "C1", entries)).toBe("ask_device");
     expect(verifyEvidenceAgainstReceipt("ask_device", "C2", entries)).toBe("SCR");
     expect(verifyEvidenceAgainstReceipt("get_clause", "C1", entries)).toBe("SCR");
+  });
+});
+
+describe("Strict mode schema, prompt, and MAX_TOKENS handling", () => {
+  it("uses Strict-only schema with maxItems: 10 and maxOutputTokens: 4096 without polluting tools.json", () => {
+    const params = buildStrictAgentModelParams("MUTUAL");
+    expect(params.generationConfig.maxOutputTokens).toBe(4096);
+    expect(params.generationConfig.responseJsonSchema.properties.risks.maxItems).toBe(10);
+    expect(params.systemInstruction).not.toContain("ask_device");
+    expect(params.systemInstruction).not.toContain("get_clause");
+    expect(params.systemInstruction).not.toContain("submit_review");
+    expect(
+      (tools.submit_review.parameters.properties.risks as Record<string, unknown>).maxItems,
+    ).toBeUndefined();
+  });
+
+  it("records MAX_TOKENS reason in cloud_fallback receipt when Strict JSON output is truncated", async () => {
+    const generateContent = vi.fn().mockResolvedValue({
+      response: {
+        text: () => '{"risks":[{"clauseId":"C1"',
+        candidates: [{ content: { role: "model", parts: [] }, finishReason: "MAX_TOKENS" }],
+      },
+    });
+    const { analysis, receipt } = await runHybridAgent({
+      scrClauses: makeScr(),
+      maskedClauses: new Map(),
+      rawClauses: new Map(),
+      knownSecrets: [],
+      mode: "strict",
+      perspective: "MUTUAL",
+      deviceReady: false,
+      createModel: () => ({ generateContent }),
+    });
+
+    expect(analysis.source).toBe("on-device");
+    const fallbackEntry = receipt.entries.find((e) => e.step === "cloud_fallback");
+    expect(fallbackEntry?.note).toMatch(/^MAX_TOKENS:/);
+  });
+
+  it("never retries client timeout errors", () => {
+    expect(isRetryableAgentError(new Error("Timeout has expired"))).toBe(false);
+    expect(isRetryableAgentError(new Error("Request timed out"))).toBe(false);
+    expect(isRetryableAgentError(new Error("503 Service Unavailable"))).toBe(true);
+  });
+});
+
+describe("429 / timeout fallback model switching and fallbackReason", () => {
+  it("switches to fallback model on 1st call 429 (customErrorData.status) and gives fallback full remaining timeout", async () => {
+    const modelsUsed: Array<string | undefined> = [];
+    const timeouts: Array<number | undefined> = [];
+    const { analysis, receipt } = await runHybridAgent({
+      scrClauses: makeScr(),
+      maskedClauses: new Map(),
+      rawClauses: new Map(),
+      knownSecrets: [],
+      mode: "strict",
+      perspective: "MUTUAL",
+      deviceReady: false,
+      fallbackModel: "gemini-4-hydrogen",
+      createModel: (opts) => {
+        modelsUsed.push(opts.model);
+        if (modelsUsed.length === 1) {
+          return {
+            generateContent: vi.fn().mockImplementation(async (_req, reqOpts) => {
+              timeouts.push(reqOpts?.timeout);
+              throw Object.assign(new Error("Quota exceeded"), {
+                customErrorData: { status: 429 },
+              });
+            }),
+          };
+        }
+        return {
+          generateContent: vi.fn().mockImplementation(async (_req, reqOpts) => {
+            timeouts.push(reqOpts?.timeout);
+            return {
+              response: {
+                text: () =>
+                  JSON.stringify({
+                    risks: [
+                      {
+                        clauseId: "C2",
+                        clauseRef: "2. Amendment",
+                        issueCode: "UNILATERAL_AMENDMENT",
+                        severity: "HIGH",
+                        evidence: "SCR",
+                        issue: "Unilateral amendment allowed.",
+                      },
+                    ],
+                  }),
+              },
+            };
+          }),
+        };
+      },
+    });
+
+    expect(modelsUsed).toEqual(["gemini-3.5-flash-lite", "gemini-4-hydrogen"]);
+    expect(timeouts[0]).toBeLessThanOrEqual(15_000);
+    expect(timeouts[1]).toBeGreaterThan(40_000);
+    expect(analysis.source).toBe("cloud");
+    expect(analysis.risks).toHaveLength(1);
+    expect(receipt.entries.some((e) => e.step === "cloud_model_switch")).toBe(true);
+    expect(receipt.fallbackReason).toBeUndefined();
+  });
+
+  it("does NOT switch model on 2nd turn 429 and sets fallbackReason to quota", async () => {
+    const modelsUsed: Array<string | undefined> = [];
+    let callCount = 0;
+    const { analysis, receipt } = await runHybridAgent({
+      scrClauses: makeScr(),
+      maskedClauses: new Map([["C2", "Masked clause text"]]),
+      rawClauses: new Map([["C2", "Raw clause text"]]),
+      knownSecrets: [],
+      mode: "standard",
+      perspective: "MUTUAL",
+      deviceReady: false,
+      fallbackModel: "gemini-4-hydrogen",
+      createModel: (opts) => {
+        modelsUsed.push(opts.model);
+        return {
+          generateContent: vi.fn().mockImplementation(async () => {
+            callCount++;
+            if (callCount === 1) {
+              return {
+                response: {
+                  text: () => "",
+                  functionCalls: (): FunctionCall[] => [
+                    { name: "get_clause", args: { clauseId: "C2" } },
+                  ],
+                  candidates: [{ content: { role: "model", parts: [] } }],
+                },
+              };
+            }
+            throw Object.assign(new Error("Rate limit"), { customErrorData: { status: 429 } });
+          }),
+        };
+      },
+    });
+
+    expect(modelsUsed).toEqual(["gemini-3.5-flash-lite"]);
+    expect(analysis.source).toBe("on-device");
+    expect(analysis.fallbackReason).toBe("quota");
+    expect(receipt.fallbackReason).toBe("quota");
+    expect(receipt.entries.some((e) => e.step === "cloud_model_switch")).toBe(false);
+  });
+
+  it("falls back with quota reason when both primary and fallback models return 429", async () => {
+    const modelsUsed: Array<string | undefined> = [];
+    const err429 = Object.assign(new Error("Too many requests"), {
+      customErrorData: { status: 429 },
+    });
+    const { analysis, receipt } = await runHybridAgent({
+      scrClauses: makeScr(),
+      maskedClauses: new Map(),
+      rawClauses: new Map(),
+      knownSecrets: [],
+      mode: "strict",
+      perspective: "MUTUAL",
+      deviceReady: false,
+      fallbackModel: "gemini-4-hydrogen",
+      createModel: (opts) => {
+        modelsUsed.push(opts.model);
+        return { generateContent: vi.fn().mockRejectedValue(err429) };
+      },
+    });
+
+    expect(modelsUsed).toEqual(["gemini-3.5-flash-lite", "gemini-4-hydrogen"]);
+    expect(analysis.source).toBe("on-device");
+    expect(analysis.fallbackReason).toBe("quota");
+    expect(receipt.fallbackReason).toBe("quota");
+  });
+
+  it("switches to fallback model on 1st call timeout when remaining deadline allows", async () => {
+    const modelsUsed: Array<string | undefined> = [];
+    const { analysis } = await runHybridAgent({
+      scrClauses: makeScr(),
+      maskedClauses: new Map(),
+      rawClauses: new Map(),
+      knownSecrets: [],
+      mode: "strict",
+      perspective: "MUTUAL",
+      deviceReady: false,
+      deadlineMs: 30_000,
+      fallbackModel: "gemini-4-hydrogen",
+      createModel: (opts) => {
+        modelsUsed.push(opts.model);
+        if (modelsUsed.length === 1) {
+          return { generateContent: vi.fn().mockRejectedValue(new Error("Timeout has expired")) };
+        }
+        return {
+          generateContent: vi.fn().mockResolvedValue({
+            response: { text: () => JSON.stringify({ risks: [] }) },
+          }),
+        };
+      },
+    });
+
+    expect(modelsUsed).toEqual(["gemini-3.5-flash-lite", "gemini-4-hydrogen"]);
+    expect(analysis.source).toBe("cloud");
   });
 });

@@ -59,4 +59,13 @@ describe("formatMarkdownReport", () => {
     expect(md).toContain("No significant risks identified.");
     expect(md).not.toContain("## Privacy Receipt");
   });
+
+  it("includes cloud fallback reason in privacy receipt when present", () => {
+    const md = formatMarkdownReport(
+      { source: "on-device", summary: "Fallback.", risks: [], fallbackReason: "quota" },
+      { ...receipt, fallbackReason: "quota" },
+      "MUTUAL",
+    );
+    expect(md).toContain("**Cloud fallback reason**: Daily cloud quota reached");
+  });
 });

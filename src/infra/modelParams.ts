@@ -9,6 +9,7 @@ import {
   maskSchema,
   playbook,
   prompts,
+  reviewSchema,
   tools,
 } from "./config";
 
@@ -64,21 +65,29 @@ export function buildAgentDeclarations(opts: {
 }
 
 /** Build static playbook context for the chosen perspective so get_playbook round-trips are unneeded. */
-export function buildAgentSystemInstruction(perspective: Perspective = "MUTUAL"): string {
+export function buildAgentSystemInstruction(
+  perspective: Perspective = "MUTUAL",
+  strict = false,
+): string {
   const col = perspective === "MUTUAL" ? "standard" : perspective;
   const lines = Object.entries(playbook as Record<string, Record<string, string>>).map(
     ([issue, entry]) => `- ${issue}: ${entry[col] ?? entry.standard}`,
   );
-  return `${prompts.agent}\n\nPlaybook (${perspective}):\n${lines.join("\n")}`;
+  const basePrompt = strict ? prompts.agentStrict : prompts.agent;
+  return `${basePrompt}\n\nPlaybook (${perspective}):\n${lines.join("\n")}`;
 }
 
-export function buildStrictAgentModelParams(perspective: Perspective = "MUTUAL") {
+export function buildStrictAgentModelParams(
+  perspective: Perspective = "MUTUAL",
+  model = CLOUD_MODEL,
+) {
   return {
-    model: CLOUD_MODEL,
-    systemInstruction: buildAgentSystemInstruction(perspective),
+    model,
+    systemInstruction: buildAgentSystemInstruction(perspective, true),
     generationConfig: {
       responseMimeType: "application/json",
-      responseJsonSchema: tools.submit_review.parameters,
+      responseJsonSchema: reviewSchema,
+      maxOutputTokens: 4096,
       thinkingConfig: {
         thinkingLevel: ThinkingLevel.LOW,
         includeThoughts: false,
@@ -92,10 +101,11 @@ export function buildAgentModelParams(opts: {
   allowAskDevice: boolean;
   perspective?: Perspective;
   allowedFunctionNames?: string[];
+  model?: string;
 }) {
   const functionDeclarations = buildAgentDeclarations(opts);
   return {
-    model: CLOUD_MODEL,
+    model: opts.model ?? CLOUD_MODEL,
     systemInstruction: buildAgentSystemInstruction(opts.perspective ?? "MUTUAL"),
     generationConfig: {
       thinkingConfig: {

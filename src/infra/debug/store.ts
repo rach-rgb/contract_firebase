@@ -12,8 +12,11 @@ export interface CallTrace {
   /** Actual model version reported by the cloud response, when available. */
   modelVersion?: string;
   inferenceSource?: string;
+  finishReason?: string;
   startedAt: number;
   latencyMs: number;
+  /** Time to first streamed chunk in ms (only set for streaming calls / probes). */
+  firstChunkMs?: number;
   promptChars: number;
   /** User prompt sent to the model. Kept in memory only; see `sensitive`. */
   prompt: string;

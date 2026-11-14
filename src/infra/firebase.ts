@@ -1,6 +1,12 @@
 import { initializeApp } from "firebase/app";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
-import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode } from "firebase/ai";
+import {
+  getAI,
+  getGenerativeModel,
+  GoogleAIBackend,
+  InferenceMode,
+  type ModelParams,
+} from "firebase/ai";
 import {
   askDeviceParams,
   buildAgentModelParams,
@@ -57,19 +63,25 @@ export const askDeviceModel = getGenerativeModel(ai, {
   onDeviceParams: askDeviceParams,
 });
 
+// Generic cloud model builder (used by hybrid agent and dev latency probe).
+export function createCloudModel(inCloudParams: ModelParams) {
+  return getGenerativeModel(ai, {
+    mode: InferenceMode.ONLY_IN_CLOUD,
+    inCloudParams,
+  });
+}
+
 // Hybrid agent: cloud only, configured dynamically with allowed tools (or JSON schema when no tools).
 export function createAgentModel(opts: {
   allowGetClause: boolean;
   allowAskDevice: boolean;
   perspective?: Perspective;
   allowedFunctionNames?: string[];
+  model?: string;
 }) {
   const inCloudParams =
     !opts.allowGetClause && !opts.allowAskDevice
-      ? buildStrictAgentModelParams(opts.perspective ?? "MUTUAL")
+      ? buildStrictAgentModelParams(opts.perspective ?? "MUTUAL", opts.model)
       : buildAgentModelParams(opts);
-  return getGenerativeModel(ai, {
-    mode: InferenceMode.ONLY_IN_CLOUD,
-    inCloudParams,
-  });
+  return createCloudModel(inCloudParams);
 }

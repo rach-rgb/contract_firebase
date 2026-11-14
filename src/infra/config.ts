@@ -10,9 +10,12 @@ import analysisSchema from "../../shared/schemas/analysis.json";
 import askDeviceSchema from "../../shared/schemas/askDevice.json";
 import classifySchema from "../../shared/schemas/classify.json";
 import fallbackSchema from "../../shared/schemas/fallback.json";
+import reviewSchema from "../../shared/schemas/review.json";
 
-// Cloud model name: a constant in the Web MVP (Remote Config later).
-export const CLOUD_MODEL = "gemini-3.8-flash";
+// Cloud model names: configurable via Vite env vars (Remote Config later).
+export const CLOUD_MODEL = import.meta.env.VITE_CLOUD_MODEL || "gemini-3.5-flash-lite";
+export const CLOUD_FALLBACK_MODEL =
+  import.meta.env.VITE_CLOUD_FALLBACK_MODEL || "gemini-4-hydrogen";
 
 export {
   budgets,
@@ -27,6 +30,7 @@ export {
   askDeviceSchema,
   classifySchema,
   fallbackSchema,
+  reviewSchema,
 };
 
 /** Max characters of source text per on-device request (prompt reserve excluded). */

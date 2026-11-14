@@ -76,15 +76,26 @@ export function Result({
           Showing immediate on-device SCR findings below while Gemini reviews the metadata.
         </Callout>
       )}
-      {onDevice && !cloudPending && (
-        <Callout kind="warn" title="Cloud analysis wasn’t available.">
-          This shorter review was made on your device, one part at a time. It may miss issues and
-          has fewer suggested changes.{" "}
-          <button className="btn text" onClick={onRetry}>
-            Try the cloud again
-          </button>
-        </Callout>
-      )}
+      {onDevice &&
+        !cloudPending &&
+        (() => {
+          const reason = analysis.fallbackReason ?? receipt?.fallbackReason;
+          const title =
+            reason === "quota"
+              ? "Daily cloud quota reached."
+              : reason === "timeout"
+                ? "Cloud review timed out."
+                : "Cloud analysis wasn’t available.";
+          return (
+            <Callout kind="warn" title={title}>
+              Showing the on-device review instead. This shorter review was made on your device, one
+              part at a time, so it may miss issues or have fewer suggested changes.{" "}
+              <button className="btn text" onClick={onRetry}>
+                Try the cloud again
+              </button>
+            </Callout>
+          );
+        })()}
 
       <p className="summary">{view(analysis.summary)}</p>
 

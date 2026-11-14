@@ -54,6 +54,15 @@ export function formatMarkdownReport(
     lines.push(`- **Total bytes sent to cloud**: ${receipt.totalBytesSent}`);
     lines.push(`- **Clauses sent**: ${receipt.clausesSent} / ${receipt.totalClauses}`);
     lines.push(`- **Canary hits**: ${receipt.totalCanaryHits}`);
+    if (receipt.fallbackReason) {
+      const label =
+        receipt.fallbackReason === "quota"
+          ? "Daily cloud quota reached"
+          : receipt.fallbackReason === "timeout"
+            ? "Cloud review timed out"
+            : "Cloud error";
+      lines.push(`- **Cloud fallback reason**: ${label}`);
+    }
     lines.push("");
   }
 

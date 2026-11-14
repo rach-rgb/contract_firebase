@@ -1,3 +1,4 @@
+import type { CloudFallbackReason } from "./types";
 import { PLACEHOLDER_RE } from "./placeholders";
 
 export type PrivacyMode = "strict" | "standard";
@@ -17,6 +18,7 @@ export interface PrivacyReceipt {
   totalCanaryHits: number;
   clausesSent: number;
   totalClauses: number;
+  fallbackReason?: CloudFallbackReason;
   entries: PrivacyReceiptEntry[];
 }
 

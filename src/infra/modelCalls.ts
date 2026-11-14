@@ -18,7 +18,7 @@ export interface GenerateResult {
   response: {
     text(): string;
     functionCalls?: () => FunctionCall[] | undefined;
-    candidates?: Array<{ content: Content }>;
+    candidates?: Array<{ content: Content; finishReason?: string }>;
     usageMetadata?: unknown;
     inferenceSource?: string;
   };

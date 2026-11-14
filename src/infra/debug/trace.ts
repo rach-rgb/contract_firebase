@@ -91,12 +91,21 @@ export async function tracedGenerate<R extends GenerateResult>(
       throw new Error(error);
     }
     const mock = mockResponse(label);
+    let mockFinishReason: string | undefined;
+    try {
+      mockFinishReason = (
+        JSON.parse(mock.rawResponse) as { candidates?: Array<{ finishReason?: string }> }
+      ).candidates?.[0]?.finishReason;
+    } catch {
+      /* ignore */
+    }
     pushTrace({
       ...base,
       latencyMs: 0,
       skipped: "mock",
       modelVersion: mock.modelVersion,
       inferenceSource: mock.inferenceSource,
+      finishReason: mockFinishReason,
       usage: usageOf(mock.usageMetadata, prompt, mock.text),
       rawText: mock.text,
       rawResponse: mock.rawResponse,
@@ -125,6 +134,7 @@ export async function tracedGenerate<R extends GenerateResult>(
       /* ignore */
     }
     const usage = usageOf(r.usageMetadata, prompt, rawText);
+    const finishReason = r.candidates?.[0]?.finishReason;
     const tap = where === "cloud" ? takeCloudTap() : null;
     pushTrace({
       ...base,
@@ -132,6 +142,7 @@ export async function tracedGenerate<R extends GenerateResult>(
       deviceParams,
       modelVersion: tap?.modelVersion,
       inferenceSource: r.inferenceSource,
+      finishReason,
       usage,
       rawText,
       rawResponse: tap?.raw ?? rawResponse,

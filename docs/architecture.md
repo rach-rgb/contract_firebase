@@ -17,7 +17,7 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
 | Frontend | Vite + TypeScript + React (SPA) | |
 | AI SDK | `firebase` ≥ 12.5.0 (`firebase/ai`) | hybrid inference 최소 버전 |
 | Gemini 백엔드 | Gemini Developer API (`GoogleAIBackend`) | 데이터 정책 때문에 유료 티어/Agent Platform 검토 필요 |
-| 클라우드 모델 | `gemini-3.8-flash` (Stable) | Remote Config로 관리 |
+| 클라우드 모델 | `gemini-3.5-flash-lite` (기본) / `gemini-4-hydrogen` (429·타임아웃 시 1회 대체) | `VITE_CLOUD_MODEL` / `VITE_CLOUD_FALLBACK_MODEL` 환경 변수(이후 Remote Config 전환) |
 | 온디바이스 모델 | Gemini Nano (Chrome 내장 Prompt API) | |
 | 문서 처리 | `pdfjs-dist` (텍스트 추출), `tesseract.js` (스캔 쪽 OCR, `public/ocr` 자체 호스팅·`npm run ocr:assets`로 복사) | 온디바이스는 PDF 입력 미지원 |
 | 보안 | App Check (reCAPTCHA Enterprise), Firebase Auth | |
@@ -95,7 +95,7 @@ const askDeviceModel = getGenerativeModel(ai, { mode: InferenceMode.ONLY_ON_DEVI
 const agentModel = getGenerativeModel(ai, {
   mode: InferenceMode.ONLY_IN_CLOUD,
   inCloudParams: {
-    model: "gemini-3.8-flash", // Remote Config 값으로 대체
+    model: "gemini-3.5-flash-lite", // VITE_CLOUD_MODEL (이후 Remote Config 값으로 대체)
     systemInstruction: "규칙 + 선택 관점의 정적 플레이북",
   },
 });
