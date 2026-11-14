@@ -49,8 +49,8 @@ export interface AgentResult {
 const MAX_TURNS = 2;
 const MAX_GET_CLAUSE = 4;
 const MAX_ASK_DEVICE = 3;
-const REQUEST_TIMEOUT_MS = 20_000;
-const OVERALL_DEADLINE_MS = 45_000;
+const REQUEST_TIMEOUT_MS = 35_000;
+const OVERALL_DEADLINE_MS = 60_000;
 const VALID_SEVERITIES = new Set<Severity>(["HIGH", "MEDIUM", "LOW"]);
 
 function byteLen(s: string): number {
