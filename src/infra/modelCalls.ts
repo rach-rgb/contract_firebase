@@ -3,13 +3,27 @@
  * Local debug tooling (lib/debug) can install hooks to trace or mock calls, so domain
  * code (masking, analysis, setup) never depends on debug code.
  */
-export type CallLabel = "mask" | "cloud" | "fallback";
+import type { Content, FunctionCall, Part, StartChatParams } from "firebase/ai";
+
+export type CallLabel = "mask" | "classify" | "agent" | "cloud" | "fallback";
 
 export interface GenerateResult {
-  response: { text(): string; usageMetadata?: unknown; inferenceSource?: string };
+  response: {
+    text(): string;
+    functionCalls?: () => FunctionCall[] | undefined;
+    usageMetadata?: unknown;
+    inferenceSource?: string;
+  };
 }
 export interface Generator<R extends GenerateResult> {
   generateContent(prompt: string): Promise<R>;
+}
+export interface ChatSessionLike<R extends GenerateResult = GenerateResult> {
+  sendMessage(request: string | Array<string | Part>): Promise<R>;
+  getHistory(): Promise<Content[]>;
+}
+export interface ChatCapable<R extends GenerateResult = GenerateResult> {
+  startChat(params?: StartChatParams): ChatSessionLike<R>;
 }
 export interface Initializable {
   initializeDeviceModel(onDownloadProgress?: (p: number) => void): Promise<void>;

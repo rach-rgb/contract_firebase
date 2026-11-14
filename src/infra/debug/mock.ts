@@ -16,7 +16,13 @@ interface Fixture {
   usageMetadata?: Record<string, unknown>;
 }
 
-const FIXTURES: Record<CallLabel, Fixture> = { mask, cloud, fallback };
+const FIXTURES: Record<CallLabel, Fixture> = {
+  mask,
+  classify: { output: { clauses: [] }, inferenceSource: "ON_DEVICE" },
+  agent: cloud,
+  cloud,
+  fallback,
+};
 
 export interface MockResponse {
   text: string;

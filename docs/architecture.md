@@ -30,52 +30,55 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
 
 | 용도 | Mode | 이유 |
 |------|------|------|
-| 마스킹 | `InferenceMode.ONLY_ON_DEVICE` | Nano를 못 쓰면 예외. 원문이 클라우드로 새는 경로 차단 |
-| 분석 (1차) | `InferenceMode.ONLY_IN_CLOUD` | 실패 원인을 앱에서 직접 처리 |
-| 분석 (fallback) | `InferenceMode.ONLY_ON_DEVICE` | 청크 단위 간이 분석 프롬프트 사용 |
+| 마스킹 (`maskModel`) | `InferenceMode.ONLY_ON_DEVICE` | Nano를 못 쓰면 예외. 원문이 클라우드로 새는 경로 차단 |
+| 조항 분류 / 로컬 검증 (`classifyModel`) | `InferenceMode.ONLY_ON_DEVICE` | 조항별 SCR 생성 및 `ask_device` O/X 응답 (structured output, 단발) |
+| 하이브리드 에이전트 (`agentModel`) | `InferenceMode.ONLY_IN_CLOUD` | `startChat` + `tools` + `thinkingLevel` 기반 멀티턴 추론 루프 |
 
-- **금지**: 마스킹에 `PREFER_ON_DEVICE`를 쓰지 않는다. Nano가 없거나 다운로드 중이면 원문을 클라우드로 보낸다.
-- 분석 fallback은 SDK 자동 fallback(`PREFER_IN_CLOUD`) 대신 앱 레벨 try/catch로 구현한다.
-  - 실패 원인(App Check, 할당량, 네트워크)별로 대응하고 UI에 "간이 분석"을 표시하기 위함.
-  - 온디바이스는 토큰 한도가 작아 클라우드와 같은 프롬프트를 그대로 쓸 수 없음.
+- **금지**: 마스킹 및 분류에 `PREFER_ON_DEVICE`를 쓰지 않는다. Nano가 없거나 다운로드 중이면 원문을 클라우드로 보낸다.
+- **금지**: 정규식만으로 마스킹한 텍스트는 외부로 보내지 않는다. Nano가 없으면 **Strict 모드(SCR만 전송)**를 강제하거나, 사용자가 마커 편집 UI로 직접 확인한 조항만 허용한다.
+- 클라우드 에이전트가 실패하거나 미지원 환경일 때는 온디바이스 1차 결과(Nano 분류 또는 로컬 정적 규칙)를 그대로 유지해 화면에 표시한다.
 
-## 온디바이스 제약 (문서 기준)
-- 데스크톱 Chrome 139 이상. 저장 공간이 충분해야 함(최초 모델 다운로드).
-- `initializeDeviceModel()`은 사용자 동작(버튼 클릭 등) 안에서, 첫 프롬프트 전에 호출.
-- `ONLY_ON_DEVICE`는 모델 다운로드가 끝날 때까지 대기(수 분 걸릴 수 있음).
-- 입력: 텍스트, JPEG/PNG 이미지만. **PDF/오디오/비디오, 파일 URL은 미지원.**
-- 이미지 입력은 Chrome flag `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` 필요.
-- 최대 **9,216 토큰**, 단발(single-turn) 요청만. 채팅·도구(function calling, grounding 등) 미지원.
-  단, 청크는 Web 한도가 아닌 **플랫폼 공통 예산**(아래 "플랫폼 확장" 참고)으로 자른다.
-- Structured output(JSON, enum) 지원. 설정 파라미터 이름은 구현 시 SDK 문서로 확인.
-- Firebase 콘솔 AI 모니터링에 온디바이스 요청은 기록되지 않음.
+## 하이브리드 에이전트 및 전송 등급 (SCR + Gatekeeper)
+
+- **전송 등급**:
+  - **Strict**: SCR(조항 유형/이슈 enum, 심각도)만 전송. 원문 0바이트 유출 (`get_clause` 도구 제외). Nano 미지원 시 기본 강제.
+  - **Standard (기본값)**: SCR 전송 후, 에이전트가 요청한 조항만 Gatekeeper 검사·재마스킹을 거쳐 마스킹된 원문으로 반환.
+- **에이전트 도구 (`shared/tools.json`)**:
+  - `get_clause(clauseId, reason)` *(로컬 함수 + Gatekeeper)*: 인젝션 플래그/Strict/바이트 상한/Canary/고유명사 검사 및 재마스킹 후 마스킹된 조항 1개 반환.
+  - `ask_device(clauseId, checkId)` *(Nano 호출)*: 정해진 enum 항목(`checkId`)에 대해 `YES | NO | UNCLEAR`로만 응답 (호출 상한 적용, 미지원 시 선언 제외).
+  - `get_playbook(issue, perspective)` *(로컬 함수)*: `shared/playbook.json`에서 표준 입장 및 협상 문안 템플릿 반환.
+  - `submit_review(...)` *(로컬 함수)*: 최종 구조화 결과를 인자로 받아 에이전트 루프 종료.
+- **에이전트 설정**:
+  - `toolConfig.functionCallingConfig.mode = "ANY"`로 시작해 자유 서술을 차단.
+  - `thinkingConfig.thinkingLevel` 사용 (`thinkingBudget`은 Gemini 4에서 400 오류가 나므로 사용하지 않음).
+  - `agentModel`에는 `responseMimeType`/`responseJsonSchema`를 두지 않고 `submit_review` 인자 스키마로 출력을 강제.
+  - 병렬 호출 시 `FunctionCall.id`가 `GoogleAIBackend`에서 `undefined`이므로 요청 순서와 `name`으로 응답을 매칭.
 
 ## 데이터 흐름
 
 ```
-[브라우저]
- 업로드(PDF) ─▶ pdfjs 텍스트 추출 ─▶ 조항/페이지 단위 청크 분할 (공통 예산 ≈ 3,000 토큰, 프롬프트 포함)
+[브라우저 (온디바이스)]
+ 업로드(txt/PDF) ─▶ 텍스트 추출 ─▶ NDA 문서 게이트 & 인젝션 탐지 ─▶ 조항 분할 (Clause[])
      │
      ▼
- 1차 정규식 마스킹 (이메일, 전화, 사업자/주민번호, 금액, 날짜, 계좌)
+ 1차 정규식 마스킹 + Canary 토큰 주입 (이메일, 전화, 계좌, 금액 등)
      │
      ▼
- Gemini Nano [ONLY_ON_DEVICE] ─▶ 개체 목록(JSON) 반환 (문서 재작성 아님)
+ Gemini Nano [ONLY_ON_DEVICE] (미지원 시 로컬 키워드 폴백 + Strict 강제)
+     ├─▶ 민감 개체 마스킹 (placeholder ↔ 원문 매핑은 브라우저 메모리 전용)
+     └─▶ 조항별 SCR 생성 ({조항유형, 이슈 enum, 심각도, 확신도}) ─▶ 즉시 1차 결과 표시
      │
+     ▼ (첫 요청: SCR + 관점만 전송)
+[클라우드 Gemini 에이전트: ONLY_IN_CLOUD + startChat + tools + thinkingLevel]
+     │  functionCall (get_clause / ask_device / get_playbook)
      ▼
- 코드로 placeholder 치환 ([PARTY_A], [AMOUNT_1] ...)
- 매핑(placeholder↔원문)은 메모리에만 보관
-     │
+[브라우저 Gatekeeper] (인젝션 조항 거부, 민감값/고유명사 재마스킹, Canary 0 확인, Receipt 기록)
+     │  functionResponse (데이터 구조로만 반환)
      ▼
- 정규식 재검사 + 사용자 확인 화면  ── 승인 ──┐
-                                              ▼
-                     Cloud Gemini [ONLY_IN_CLOUD] (App Check)
-                         │ 성공             │ 실패
-                         ▼                  ▼
-                   구조화 분석 결과     Nano [ONLY_ON_DEVICE] 청크별 간이 분석
-                         └────────┬─────────┘
-                                  ▼
-                 placeholder 복원 후 표시 (선택: 마스킹 결과만 Firestore 저장)
+ ... 최대 4턴 반복 → submit_review(최종 결과) 호출로 종료 ...
+     │  (실패 시 1차 온디바이스 결과 유지)
+     ▼
+ placeholder 실명 복원 + Privacy Receipt 출력 + .md 리포트 다운로드
 ```
 
 ## 코드 골격 (참고)

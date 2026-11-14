@@ -1,0 +1,109 @@
+{
+  "get_clause": {
+    "name": "get_clause",
+    "description": "Request the masked text of a specific contract clause when SCR metadata is insufficient to verify a high or uncertain risk. Guarded by the local Gatekeeper.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "clauseId": {
+          "type": "string",
+          "description": "The clause ID from the SCR list (e.g. 'C3')"
+        },
+        "reason": { "type": "string", "description": "Short reason why the masked text is needed" }
+      },
+      "required": ["clauseId", "reason"]
+    }
+  },
+  "ask_device": {
+    "name": "ask_device",
+    "description": "Ask the on-device model to verify a specific legal property on a clause without sending any raw text to the cloud. Returns YES, NO, or UNCLEAR.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "clauseId": {
+          "type": "string",
+          "description": "The clause ID from the SCR list (e.g. 'C3')"
+        },
+        "checkId": {
+          "type": "string",
+          "enum": [
+            "HAS_RESIDUALS_EXCEPTION",
+            "IS_MUTUAL_OBLIGATION",
+            "ALLOWS_LEGAL_COMPULSION_NOTICE",
+            "HAS_FIXED_PENALTY_AMOUNT",
+            "ALLOWS_UNILATERAL_CHANGE",
+            "SURVIVES_INDEFINITELY",
+            "REQUIRES_WRITTEN_MARKING",
+            "GRANTS_IP_LICENSE"
+          ],
+          "description": "Enum check identifier"
+        }
+      },
+      "required": ["clauseId", "checkId"]
+    }
+  },
+  "get_playbook": {
+    "name": "get_playbook",
+    "description": "Fetch the local market-standard negotiation position and suggested fallback wording for an issue and party perspective.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "issue": {
+          "type": "string",
+          "enum": [
+            "UNILATERAL_AMENDMENT",
+            "EXCESSIVE_LIQUIDATED_DAMAGES",
+            "PERPETUAL_SURVIVAL",
+            "OVERBROAD_DEFINITION",
+            "MISSING_EXCLUSIONS",
+            "RESIDUALS_CLAUSE",
+            "NON_SOLICITATION_OVERREACH",
+            "NON_COMPETE_RESTRICTION",
+            "AUTOMATIC_IP_ASSIGNMENT",
+            "NO_RETURN_OR_DESTRUCTION",
+            "COMPELLED_DISCLOSURE_NO_NOTICE",
+            "UNFAVORABLE_JURISDICTION"
+          ]
+        },
+        "perspective": {
+          "type": "string",
+          "enum": ["MUTUAL", "DISCLOSING", "RECEIVING"]
+        }
+      },
+      "required": ["issue", "perspective"]
+    }
+  },
+  "submit_review": {
+    "name": "submit_review",
+    "description": "Submit the final structured contract risk review and terminate the agent loop.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "risks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "clauseRef": {
+                "type": "string",
+                "description": "Clause ID or reference (e.g. 'Clause 3')"
+              },
+              "issueCode": { "type": "string" },
+              "severity": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+              "issue": {
+                "type": "string",
+                "description": "Concise English description of the risk"
+              },
+              "suggestion": {
+                "type": "string",
+                "description": "Negotiation redline or suggestion keeping placeholders intact"
+              }
+            },
+            "required": ["clauseRef", "severity", "issue", "suggestion"]
+          }
+        }
+      },
+      "required": ["risks"]
+    }
+  }
+}

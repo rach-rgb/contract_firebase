@@ -62,7 +62,7 @@ export interface DebugSnapshot {
 
 const FLAGS_KEY = "debug-flags";
 const defaultFlags = (): DebugFlags => ({
-  mock: { mask: "off", cloud: "off", fallback: "off" },
+  mock: { mask: "off", classify: "off", agent: "off", cloud: "off", fallback: "off" },
   skipSetup: false,
 });
 
@@ -94,9 +94,15 @@ export const subscribeDebug = (l: () => void) => {
 };
 export const getDebugSnapshot = () => snapshot;
 
-export function setFlags(patch: Partial<DebugFlags>) {
+export function setFlags(patch: {
+  mock?: Partial<Record<CallLabel, MockMode>>;
+  skipSetup?: boolean;
+}) {
   if (!isLocalDebug) return;
-  const flags = { ...snapshot.flags, ...patch };
+  const flags: DebugFlags = {
+    mock: { ...snapshot.flags.mock, ...patch.mock },
+    skipSetup: patch.skipSetup ?? snapshot.flags.skipSetup,
+  };
   try {
     sessionStorage.setItem(FLAGS_KEY, JSON.stringify(flags));
   } catch {
