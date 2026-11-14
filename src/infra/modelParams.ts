@@ -72,6 +72,21 @@ export function buildAgentSystemInstruction(perspective: Perspective = "MUTUAL")
   return `${prompts.agent}\n\nPlaybook (${perspective}):\n${lines.join("\n")}`;
 }
 
+export function buildStrictAgentModelParams(perspective: Perspective = "MUTUAL") {
+  return {
+    model: CLOUD_MODEL,
+    systemInstruction: buildAgentSystemInstruction(perspective),
+    generationConfig: {
+      responseMimeType: "application/json",
+      responseJsonSchema: tools.submit_review.parameters,
+      thinkingConfig: {
+        thinkingLevel: ThinkingLevel.LOW,
+        includeThoughts: false,
+      },
+    },
+  };
+}
+
 export function buildAgentModelParams(opts: {
   allowGetClause: boolean;
   allowAskDevice: boolean;

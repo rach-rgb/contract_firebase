@@ -162,6 +162,7 @@ export default function App() {
                   masked={masked}
                   receipt={w.receipt}
                   perspective={w.perspective}
+                  cloudPending={w.cloudPending}
                   onRetry={w.runAnalysis}
                   onReset={w.reset}
                   onCopy={copySummary}

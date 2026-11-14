@@ -4,6 +4,7 @@ import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode } from "fireb
 import {
   askDeviceParams,
   buildAgentModelParams,
+  buildStrictAgentModelParams,
   classifyParams,
   maskParams,
   type Perspective,
@@ -56,15 +57,19 @@ export const askDeviceModel = getGenerativeModel(ai, {
   onDeviceParams: askDeviceParams,
 });
 
-// Hybrid agent: cloud only, configured dynamically with allowed tools and thinkingConfig.
+// Hybrid agent: cloud only, configured dynamically with allowed tools (or JSON schema when no tools).
 export function createAgentModel(opts: {
   allowGetClause: boolean;
   allowAskDevice: boolean;
   perspective?: Perspective;
   allowedFunctionNames?: string[];
 }) {
+  const inCloudParams =
+    !opts.allowGetClause && !opts.allowAskDevice
+      ? buildStrictAgentModelParams(opts.perspective ?? "MUTUAL")
+      : buildAgentModelParams(opts);
   return getGenerativeModel(ai, {
     mode: InferenceMode.ONLY_IN_CLOUD,
-    inCloudParams: buildAgentModelParams(opts),
+    inCloudParams,
   });
 }

@@ -134,7 +134,7 @@ describe("runHybridAgent", () => {
       knownSecrets: [],
       mode: "strict",
       perspective: "MUTUAL",
-      deviceReady: false,
+      deviceReady: true,
       createModel: () => model,
     });
 
@@ -157,7 +157,7 @@ describe("runHybridAgent", () => {
       knownSecrets: [],
       mode: "strict",
       perspective: "MUTUAL",
-      deviceReady: false,
+      deviceReady: true,
       createModel: () => model,
     });
 
@@ -177,11 +177,57 @@ describe("parseAskDeviceResponse", () => {
 });
 
 describe("isRetryableAgentError", () => {
-  it("retries 503/deadline/network errors but never 400/403/429", () => {
+  it("retries 503/server-deadline/network errors but never 400/403/429 or client timeout", () => {
     expect(isRetryableAgentError(new Error("[503 ] Deadline expired (AI/fetch-error)"))).toBe(true);
+    expect(isRetryableAgentError(new Error("Timeout has expired."))).toBe(false);
     expect(isRetryableAgentError(new Error("403 App Check token invalid"))).toBe(false);
     expect(isRetryableAgentError(new Error("429 Quota exceeded"))).toBe(false);
     expect(isRetryableAgentError(new Error("400 Bad request"))).toBe(false);
+  });
+});
+
+describe("Strict no-tools 1-shot JSON and heading omission", () => {
+  it("omits headings in strict mode and parses 1-shot JSON risks without tools", async () => {
+    const generateContent = vi.fn().mockResolvedValue({
+      response: {
+        text: () =>
+          JSON.stringify({
+            risks: [
+              {
+                clauseId: "C1",
+                clauseRef: "Clause 1",
+                issueCode: "UNILATERAL_AMENDMENT",
+                severity: "HIGH",
+                evidence: "SCR",
+                issue: "Unilateral amendment right detected.",
+              },
+            ],
+          }),
+      },
+    });
+
+    const { analysis, receipt } = await runHybridAgent({
+      scrClauses: makeScr(),
+      maskedClauses: new Map(),
+      rawClauses: new Map(),
+      knownSecrets: [],
+      mode: "strict",
+      perspective: "RECEIVING",
+      deviceReady: false,
+      createModel: () => ({ generateContent }),
+    });
+
+    expect(generateContent).toHaveBeenCalledTimes(1);
+    const reqArg = generateContent.mock.calls[0][0] as {
+      contents: Array<{ parts: Array<{ text: string }> }>;
+      tools?: unknown;
+    };
+    expect(reqArg.tools).toBeUndefined();
+    expect(reqArg.contents[0].parts[0].text).not.toContain("1. Amendment");
+    expect(analysis.source).toBe("cloud");
+    expect(analysis.risks[0].severity).toBe("HIGH");
+    expect(analysis.risks[0].suggestion).toContain("Reject unilateral modification");
+    expect(receipt.clausesSent).toBe(0);
   });
 });
 

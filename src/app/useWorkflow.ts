@@ -16,7 +16,11 @@ import {
 } from "@/core/clauses";
 import type { PrivacyMode, PrivacyReceipt } from "@/core/gatekeeper";
 import { maskText } from "@/features/masking/mask";
-import { runHybridAgent, type Perspective } from "@/features/analysis/agent";
+import {
+  buildScrFallbackAnalysis,
+  runHybridAgent,
+  type Perspective,
+} from "@/features/analysis/agent";
 import { classifyLowConfidenceClauses } from "@/features/analysis/classify";
 import { readUpload } from "@/features/upload/readFile";
 import { validateFile } from "@/features/upload/validateFile";
@@ -55,6 +59,7 @@ export function useWorkflow(notify: (message: string) => void) {
   const [masked, setMasked] = useState<MaskResult | null>(null);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [receipt, setReceipt] = useState<PrivacyReceipt | null>(null);
+  const [cloudPending, setCloudPending] = useState(false);
   const [fallingBack, setFallingBack] = useState(false);
   const [note, setNote] = useState(""); // status line while reading a file (PDF pages, OCR)
   // Bumped on cancel/reset so late results from an abandoned run are ignored.
@@ -108,6 +113,7 @@ export function useWorkflow(notify: (message: string) => void) {
     setMasked(null);
     setAnalysis(null);
     setReceipt(null);
+    setCloudPending(false);
     setFallingBack(false);
     setError(null);
     setStage(next);
@@ -214,6 +220,11 @@ export function useWorkflow(notify: (message: string) => void) {
         heading: maskClauseHeading(c.heading, masked.map),
       }));
 
+      // Progressive result: show on-device SCR findings immediately while cloud review runs.
+      setAnalysis(buildScrFallbackAnalysis(scrClauses, perspective));
+      setCloudPending(true);
+      setStage("result");
+
       const res = await runHybridAgent({
         scrClauses,
         maskedClauses,
@@ -229,6 +240,7 @@ export function useWorkflow(notify: (message: string) => void) {
       if (id !== run.current) return;
       setAnalysis(res.analysis);
       setReceipt(res.receipt);
+      setCloudPending(false);
       const entry = buildEntry(res.analysis, masked, {
         id: source.current.id,
         fileName: source.current.name,
@@ -236,9 +248,9 @@ export function useWorkflow(notify: (message: string) => void) {
         date: new Date().toLocaleDateString("en-CA"),
       });
       setHistory(saveHistory(addEntry(history, entry)));
-      setStage("result");
     } catch (e) {
       if (id !== run.current) return;
+      setCloudPending(false);
       setError({ title: "Analysis failed.", hint: errMsg(e) });
       setStage("review");
     }
@@ -274,6 +286,7 @@ export function useWorkflow(notify: (message: string) => void) {
     masked,
     analysis,
     receipt,
+    cloudPending,
     fallingBack,
     note,
     startModel,

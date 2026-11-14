@@ -12,6 +12,7 @@ interface Props {
   masked: MaskResult;
   receipt: PrivacyReceipt | null;
   perspective: Perspective;
+  cloudPending?: boolean;
   onRetry: () => void;
   onReset: () => void;
   onCopy: (summary: string) => void;
@@ -22,6 +23,7 @@ export function Result({
   masked,
   receipt,
   perspective,
+  cloudPending = false,
   onRetry,
   onReset,
   onCopy,
@@ -66,10 +68,15 @@ export function Result({
   return (
     <div className="result">
       <h1>
-        {onDevice ? "Quick analysis" : "Analysis"}
-        {onDevice && <span className="badge">Made on this device</span>}
+        {cloudPending ? "Initial screening" : onDevice ? "Quick analysis" : "Analysis"}
+        {onDevice && !cloudPending && <span className="badge">Made on this device</span>}
       </h1>
-      {onDevice && (
+      {cloudPending && (
+        <Callout kind="info" title="Cloud review in progress…">
+          Showing immediate on-device SCR findings below while Gemini reviews the metadata.
+        </Callout>
+      )}
+      {onDevice && !cloudPending && (
         <Callout kind="warn" title="Cloud analysis wasn’t available.">
           This shorter review was made on your device, one part at a time. It may miss issues and
           has fewer suggested changes.{" "}

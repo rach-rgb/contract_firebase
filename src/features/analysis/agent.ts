@@ -49,8 +49,8 @@ export interface AgentResult {
 const MAX_TURNS = 2;
 const MAX_GET_CLAUSE = 4;
 const MAX_ASK_DEVICE = 3;
-const REQUEST_TIMEOUT_MS = 35_000;
-const OVERALL_DEADLINE_MS = 60_000;
+const REQUEST_TIMEOUT_MS = 25_000;
+const OVERALL_DEADLINE_MS = 45_000;
 const VALID_SEVERITIES = new Set<Severity>(["HIGH", "MEDIUM", "LOW"]);
 
 function byteLen(s: string): number {
@@ -75,15 +75,14 @@ export function parseAskDeviceResponse(raw: string): "YES" | "NO" | "UNCLEAR" {
   return "UNCLEAR";
 }
 
-/** Retry only transient 503/deadline/network errors; never retry 400/403/429. */
+/** Retry only transient 503/server-deadline/network errors; never retry 400/403/429 or client timeout. */
 export function isRetryableAgentError(err: unknown): boolean {
   const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
   if (/\b(400|401|403|404|429)\b/.test(msg)) return false;
+  if (msg.includes("timeout has expired") || msg.includes("timed out")) return false;
   return (
     msg.includes("503") ||
     msg.includes("deadline") ||
-    msg.includes("timeout") ||
-    msg.includes("timed out") ||
     msg.includes("unavailable") ||
     msg.includes("fetch-error") ||
     msg.includes("network")
@@ -233,7 +232,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
     mode: opts.mode,
     clauses: opts.scrClauses.map((c) => ({
       clauseId: c.clauseId,
-      heading: c.heading,
+      ...(opts.mode === "strict" ? {} : { heading: c.heading }),
       clauseType: c.clauseType,
       issueCode: c.issueCode,
       severity: c.severity,
@@ -286,18 +285,23 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
     { role: "user", parts: [{ type: "text", text: initialGuard.safeText }] },
   ];
 
+  const noToolsAvailable = !allowAskDevice && !allowGetClause;
+
   async function callAgentWithRetry(allowedFunctionNames?: string[]): Promise<GenerateResult> {
-    const toolConfig = {
-      functionCallingConfig: {
-        mode: FunctionCallingMode.ANY,
-        ...(allowedFunctionNames ? { allowedFunctionNames } : {}),
-      },
-    };
-    const req: GenerateContentRequest = {
-      contents,
-      tools: [{ functionDeclarations: buildAgentDeclarations({ allowGetClause, allowAskDevice }) }],
-      toolConfig,
-    };
+    const req: GenerateContentRequest = noToolsAvailable
+      ? { contents }
+      : {
+          contents,
+          tools: [
+            { functionDeclarations: buildAgentDeclarations({ allowGetClause, allowAskDevice }) },
+          ],
+          toolConfig: {
+            functionCallingConfig: {
+              mode: FunctionCallingMode.ANY,
+              ...(allowedFunctionNames ? { allowedFunctionNames } : {}),
+            },
+          },
+        };
 
     for (let attempt = 0; attempt < 2; attempt++) {
       const remaining = deadlineAt - Date.now();
@@ -321,18 +325,37 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   }
 
   try {
+    if (noToolsAvailable) {
+      const res = await callAgentWithRetry();
+      const calls = res.response.functionCalls?.() ?? [];
+      let rawRisks: unknown = undefined;
+      if (calls[0]?.name === "submit_review") {
+        rawRisks = (calls[0].args as Record<string, unknown> | undefined)?.risks;
+      } else {
+        const parsed = JSON.parse(res.response.text()) as { risks?: unknown };
+        rawRisks = parsed.risks;
+      }
+      const risks = normalizeSubmittedRisks(rawRisks, opts.perspective, receipt.entries);
+      return {
+        analysis: {
+          source: "cloud",
+          summary: `Hybrid agent reviewed ${opts.scrClauses.length} clauses via SCR (${receipt.totalBytesSent} bytes sent).`,
+          risks,
+        },
+        receipt,
+      };
+    }
+
     const forcedFirstTurn = shouldForceVerificationTurn(
       opts.scrClauses,
       allowAskDevice,
       allowGetClause,
     );
-    const noToolsAvailable = !allowAskDevice && !allowGetClause;
 
     for (let turn = 0; turn < MAX_TURNS; turn++) {
       if (Date.now() >= deadlineAt) break;
 
-      const allowed =
-        turn === 0 ? (noToolsAvailable ? ["submit_review"] : forcedFirstTurn) : ["submit_review"];
+      const allowed = turn === 0 ? forcedFirstTurn : ["submit_review"];
       const res = await callAgentWithRetry(allowed);
       const modelContent = res.response.candidates?.[0]?.content;
       if (modelContent) contents.push(modelContent);
