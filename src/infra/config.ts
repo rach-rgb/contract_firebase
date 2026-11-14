@@ -7,6 +7,7 @@ import scr from "../../shared/scr.json";
 import tools from "../../shared/tools.json";
 import maskSchema from "../../shared/schemas/mask.json";
 import analysisSchema from "../../shared/schemas/analysis.json";
+import askDeviceSchema from "../../shared/schemas/askDevice.json";
 import classifySchema from "../../shared/schemas/classify.json";
 import fallbackSchema from "../../shared/schemas/fallback.json";
 
@@ -23,6 +24,7 @@ export {
   tools,
   maskSchema,
   analysisSchema,
+  askDeviceSchema,
   classifySchema,
   fallbackSchema,
 };

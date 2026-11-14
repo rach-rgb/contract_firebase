@@ -1,8 +1,14 @@
-import type { FunctionCall, Part } from "firebase/ai";
-import { generate, type ChatCapable, type ChatSessionLike } from "@/infra/modelCalls";
-import { classifyModel, createAgentModel } from "@/infra/firebase";
-import { classifyParams } from "@/infra/modelParams";
-import { playbook, scr } from "@/infra/config";
+import {
+  FunctionCallingMode,
+  type Content,
+  type FunctionCall,
+  type GenerateContentRequest,
+  type Part,
+} from "firebase/ai";
+import { generate, type GenerateResult, type Generator } from "@/infra/modelCalls";
+import { askDeviceModel, createAgentModel } from "@/infra/firebase";
+import { askDeviceParams, buildAgentDeclarations } from "@/infra/modelParams";
+import { CLOUD_MODEL, playbook, scr } from "@/infra/config";
 import type { Analysis, Risk, Severity } from "@/core/types";
 import type { ScrClause } from "@/core/clauses";
 import {
@@ -26,9 +32,11 @@ export interface AgentOptions {
     allowGetClause: boolean;
     allowAskDevice: boolean;
     allowedFunctionNames?: string[];
-  }) => ChatCapable;
+  }) => Generator<GenerateResult>;
   askDeviceFn?: (rawText: string, checkId: string) => Promise<"YES" | "NO" | "UNCLEAR">;
   onReceipt?: (receipt: PrivacyReceipt) => void;
+  deadlineMs?: number;
+  requestTimeoutMs?: number;
 }
 
 export interface AgentResult {
@@ -38,23 +46,55 @@ export interface AgentResult {
 
 const MAX_TURNS = 4;
 const MAX_GET_CLAUSE = 4;
-const MAX_ASK_DEVICE = 6;
+const MAX_ASK_DEVICE = 3;
+const REQUEST_TIMEOUT_MS = 20_000;
+const OVERALL_DEADLINE_MS = 45_000;
 const VALID_SEVERITIES = new Set<Severity>(["HIGH", "MEDIUM", "LOW"]);
 
 function byteLen(s: string): number {
   return new TextEncoder().encode(s).byteLength;
 }
 
+/** Parse structured or plain-text ask_device output without substring false-positives (e.g. "NONE"). */
+export function parseAskDeviceResponse(raw: string): "YES" | "NO" | "UNCLEAR" {
+  const trimmed = raw.trim();
+  try {
+    const parsed = JSON.parse(trimmed) as { answer?: unknown };
+    if (parsed && typeof parsed.answer === "string") {
+      const a = parsed.answer.trim().toUpperCase();
+      if (a === "YES" || a === "NO" || a === "UNCLEAR") return a;
+    }
+  } catch {
+    // Fall back to exact word-boundary matching if response is plain text.
+  }
+  const upper = trimmed.toUpperCase();
+  if (/\bYES\b/.test(upper)) return "YES";
+  if (/\bNO\b/.test(upper)) return "NO";
+  return "UNCLEAR";
+}
+
+/** Retry only transient 503/deadline/network errors; never retry 400/403/429. */
+export function isRetryableAgentError(err: unknown): boolean {
+  const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+  if (/\b(400|401|403|404|429)\b/.test(msg)) return false;
+  return (
+    msg.includes("503") ||
+    msg.includes("deadline") ||
+    msg.includes("timeout") ||
+    msg.includes("timed out") ||
+    msg.includes("unavailable") ||
+    msg.includes("fetch-error") ||
+    msg.includes("network")
+  );
+}
+
 async function defaultAskDevice(
   rawText: string,
   checkId: string,
 ): Promise<"YES" | "NO" | "UNCLEAR"> {
-  const prompt = `Answer ONLY with YES, NO, or UNCLEAR. Does this NDA clause satisfy "${checkId}"?\n\nClause:\n${rawText.slice(0, 3000)}`;
-  const res = await generate("classify", classifyModel, prompt, classifyParams);
-  const text = res.response.text().trim().toUpperCase();
-  if (text.includes("YES")) return "YES";
-  if (text.includes("NO")) return "NO";
-  return "UNCLEAR";
+  const prompt = `Answer ONLY with JSON {"answer":"YES"|"NO"|"UNCLEAR"}. Does this NDA clause satisfy "${checkId}"?\n\nClause:\n${rawText.slice(0, 3000)}`;
+  const res = await generate("ask_device", askDeviceModel, prompt, askDeviceParams);
+  return parseAskDeviceResponse(res.response.text());
 }
 
 function normalizeSubmittedRisks(rawRisks: unknown): Risk[] {
@@ -167,175 +207,215 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   opts.onReceipt?.({ ...receipt, entries: [...receipt.entries] });
 
   const model = factory({ allowGetClause, allowAskDevice });
-  let chat: ChatSessionLike = model.startChat();
-  let nextInput: string | Array<string | Part> = initialGuard.safeText;
+  const deadlineAt = Date.now() + (opts.deadlineMs ?? OVERALL_DEADLINE_MS);
+  const perRequestCap = opts.requestTimeoutMs ?? REQUEST_TIMEOUT_MS;
+  const contents: Content[] = [
+    { role: "user", parts: [{ type: "text", text: initialGuard.safeText }] },
+  ];
 
-  for (let turn = 0; turn < MAX_TURNS; turn++) {
-    // On the final turn, try narrowing allowedFunctionNames to submit_review via a fresh ChatSession.
-    if (turn === MAX_TURNS - 1 && turn > 0) {
+  async function callAgentWithRetry(allowedFunctionNames?: string[]): Promise<GenerateResult> {
+    const toolConfig = {
+      functionCallingConfig: {
+        mode: FunctionCallingMode.ANY,
+        ...(allowedFunctionNames ? { allowedFunctionNames } : {}),
+      },
+    };
+    const req: GenerateContentRequest = {
+      contents,
+      tools: [{ functionDeclarations: buildAgentDeclarations({ allowGetClause, allowAskDevice }) }],
+      toolConfig,
+    };
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const remaining = deadlineAt - Date.now();
+      if (remaining <= 0) throw new Error("Hybrid agent overall deadline exceeded.");
       try {
-        const history = await chat.getHistory();
-        const finalModel = factory({
-          allowGetClause,
-          allowAskDevice,
-          allowedFunctionNames: ["submit_review"],
-        });
-        chat = finalModel.startChat({ history });
-      } catch {
-        // Fall back to existing chat session if history/thoughtSignature transfer is rejected.
+        return await generate(
+          "agent",
+          model,
+          req,
+          { model: CLOUD_MODEL, allowedFunctionNames },
+          { timeout: Math.min(perRequestCap, remaining) },
+        );
+      } catch (err) {
+        if (attempt === 0 && isRetryableAgentError(err) && deadlineAt - Date.now() > 1000) {
+          continue;
+        }
+        throw err;
       }
     }
+    throw new Error("Hybrid agent retries exhausted.");
+  }
 
-    const res = await chat.sendMessage(nextInput);
-    const calls: FunctionCall[] = res.response.functionCalls?.() ?? [];
-    if (calls.length === 0) break;
+  try {
+    for (let turn = 0; turn < MAX_TURNS; turn++) {
+      if (Date.now() >= deadlineAt) break;
 
-    const responseParts: Part[] = [];
-    let submittedRisks: Risk[] | null = null;
+      const allowed = turn === MAX_TURNS - 1 && turn > 0 ? ["submit_review"] : undefined;
+      const res = await callAgentWithRetry(allowed);
+      const modelContent = res.response.candidates?.[0]?.content;
+      if (modelContent) contents.push(modelContent);
 
-    for (const call of calls) {
-      const args = (call.args ?? {}) as Record<string, unknown>;
-      let toolOut: Record<string, unknown>;
+      const calls: FunctionCall[] = res.response.functionCalls?.() ?? [];
+      if (calls.length === 0) break;
 
-      if (call.name === "submit_review") {
-        submittedRisks = normalizeSubmittedRisks(args.risks);
-        toolOut = { status: "accepted", count: submittedRisks.length };
-      } else if (call.name === "get_clause") {
-        const clauseId = String(args.clauseId ?? "");
-        const meta = scrMap.get(clauseId);
-        const maskedText = opts.maskedClauses.get(clauseId);
+      const responseParts: Part[] = [];
+      let submittedRisks: Risk[] | null = null;
 
-        if (!allowGetClause) {
-          receipt.entries.push({
-            step: "get_clause",
-            clauseId,
-            bytesSent: 0,
-            canaryHits: 0,
-            status: "blocked",
-            note: "Strict mode blocks clause text",
-          });
-          toolOut = { error: "Strict mode: clause text is disabled." };
-        } else if (!meta || !maskedText) {
-          toolOut = { error: `Unknown clauseId: ${clauseId}` };
-        } else if (meta.injectionFlag) {
-          receipt.entries.push({
-            step: "get_clause",
-            clauseId,
-            bytesSent: 0,
-            canaryHits: 0,
-            status: "blocked",
-            note: "Injection flag detected",
-          });
-          toolOut = { error: "Blocked by Gatekeeper: suspected prompt injection." };
-        } else if (getClauseCount >= MAX_GET_CLAUSE) {
-          toolOut = { error: `Clause fetch limit (${MAX_GET_CLAUSE}) reached.` };
-        } else {
-          const guard = guardOutboundText(maskedText, opts.knownSecrets, canary);
-          if (!guard.allowed) {
-            receipt.totalCanaryHits += guard.canaryHits;
+      for (const call of calls) {
+        const args = (call.args ?? {}) as Record<string, unknown>;
+        let toolOut: Record<string, unknown>;
+
+        if (call.name === "submit_review") {
+          submittedRisks = normalizeSubmittedRisks(args.risks);
+          toolOut = { status: "accepted", count: submittedRisks.length };
+        } else if (call.name === "get_clause") {
+          const clauseId = String(args.clauseId ?? "");
+          const meta = scrMap.get(clauseId);
+          const maskedText = opts.maskedClauses.get(clauseId);
+
+          if (!allowGetClause) {
             receipt.entries.push({
               step: "get_clause",
               clauseId,
               bytesSent: 0,
-              canaryHits: guard.canaryHits,
+              canaryHits: 0,
               status: "blocked",
-              note: guard.reason,
+              note: "Strict mode blocks clause text",
             });
-            toolOut = { error: guard.reason ?? "Blocked by Gatekeeper." };
-          } else {
-            getClauseCount++;
-            receipt.clausesSent++;
-            receipt.totalBytesSent += guard.bytesSent;
+            toolOut = { error: "Strict mode: clause text is disabled." };
+          } else if (!meta || !maskedText) {
+            toolOut = { error: `Unknown clauseId: ${clauseId}` };
+          } else if (meta.injectionFlag) {
             receipt.entries.push({
               step: "get_clause",
               clauseId,
-              bytesSent: guard.bytesSent,
+              bytesSent: 0,
               canaryHits: 0,
-              status: "sent",
-              note: guard.redactedCount > 0 ? `Re-masked ${guard.redactedCount} items` : undefined,
+              status: "blocked",
+              note: "Injection flag detected",
             });
-            toolOut = { clauseId, maskedText: guard.safeText };
+            toolOut = { error: "Blocked by Gatekeeper: suspected prompt injection." };
+          } else if (getClauseCount >= MAX_GET_CLAUSE) {
+            toolOut = { error: `Clause fetch limit (${MAX_GET_CLAUSE}) reached.` };
+          } else {
+            const guard = guardOutboundText(maskedText, opts.knownSecrets, canary);
+            if (!guard.allowed) {
+              receipt.totalCanaryHits += guard.canaryHits;
+              receipt.entries.push({
+                step: "get_clause",
+                clauseId,
+                bytesSent: 0,
+                canaryHits: guard.canaryHits,
+                status: "blocked",
+                note: guard.reason,
+              });
+              toolOut = { error: guard.reason ?? "Blocked by Gatekeeper." };
+            } else {
+              getClauseCount++;
+              receipt.clausesSent++;
+              receipt.totalBytesSent += guard.bytesSent;
+              receipt.entries.push({
+                step: "get_clause",
+                clauseId,
+                bytesSent: guard.bytesSent,
+                canaryHits: 0,
+                status: "sent",
+                note:
+                  guard.redactedCount > 0 ? `Re-masked ${guard.redactedCount} items` : undefined,
+              });
+              toolOut = { clauseId, maskedText: guard.safeText };
+            }
           }
-        }
-      } else if (call.name === "ask_device") {
-        const clauseId = String(args.clauseId ?? "");
-        const checkId = String(args.checkId ?? "");
-        const rawText = opts.rawClauses.get(clauseId);
+        } else if (call.name === "ask_device") {
+          const clauseId = String(args.clauseId ?? "");
+          const checkId = String(args.checkId ?? "");
+          const rawText = opts.rawClauses.get(clauseId);
 
-        if (!allowAskDevice) {
-          toolOut = { answer: "UNCLEAR", note: "On-device model unavailable." };
-        } else if (!scr.checkIds.includes(checkId)) {
-          toolOut = { error: `Unsupported checkId: ${checkId}` };
-        } else if (!rawText) {
-          toolOut = { error: `Unknown clauseId: ${clauseId}` };
-        } else if (askDeviceCount >= MAX_ASK_DEVICE) {
-          toolOut = { answer: "UNCLEAR", note: "On-device query limit reached." };
-        } else {
-          askDeviceCount++;
-          const answer = await askDevice(rawText, checkId);
+          if (!allowAskDevice) {
+            toolOut = { answer: "UNCLEAR", note: "On-device model unavailable." };
+          } else if (!scr.checkIds.includes(checkId)) {
+            toolOut = { error: `Unsupported checkId: ${checkId}` };
+          } else if (!rawText) {
+            toolOut = { error: `Unknown clauseId: ${clauseId}` };
+          } else if (askDeviceCount >= MAX_ASK_DEVICE) {
+            toolOut = { answer: "UNCLEAR", note: "On-device query limit reached." };
+          } else if (Date.now() >= deadlineAt) {
+            toolOut = { answer: "UNCLEAR", note: "Overall deadline reached." };
+          } else {
+            askDeviceCount++;
+            const answer = await askDevice(rawText, checkId);
+            receipt.entries.push({
+              step: "ask_device",
+              clauseId,
+              bytesSent: 0,
+              canaryHits: 0,
+              status: "local-only",
+              note: `${checkId} -> ${answer}`,
+            });
+            toolOut = { clauseId, checkId, answer };
+          }
+        } else if (call.name === "get_playbook") {
+          const issue = String(args.issue ?? "");
+          const perspective = String(args.perspective ?? opts.perspective);
+          const entry = (playbook as Record<string, Record<string, string>>)[issue];
           receipt.entries.push({
-            step: "ask_device",
-            clauseId,
+            step: "get_playbook",
             bytesSent: 0,
             canaryHits: 0,
             status: "local-only",
-            note: `${checkId} -> ${answer}`,
+            note: issue,
           });
-          toolOut = { clauseId, checkId, answer };
+          toolOut = entry
+            ? {
+                issue,
+                perspective,
+                standard: entry.standard,
+                guidance: entry[perspective] ?? entry.standard,
+              }
+            : { error: `No playbook entry for ${issue}` };
+        } else {
+          toolOut = { error: `Unknown tool: ${call.name}` };
         }
-      } else if (call.name === "get_playbook") {
-        const issue = String(args.issue ?? "");
-        const perspective = String(args.perspective ?? opts.perspective);
-        const entry = (playbook as Record<string, Record<string, string>>)[issue];
-        receipt.entries.push({
-          step: "get_playbook",
-          bytesSent: 0,
-          canaryHits: 0,
-          status: "local-only",
-          note: issue,
+
+        opts.onReceipt?.({ ...receipt, entries: [...receipt.entries] });
+        responseParts.push({
+          type: "functionResponse",
+          functionResponse: {
+            name: call.name,
+            response: toolOut,
+          },
         });
-        toolOut = entry
-          ? {
-              issue,
-              perspective,
-              standard: entry.standard,
-              guidance: entry[perspective] ?? entry.standard,
-            }
-          : { error: `No playbook entry for ${issue}` };
-      } else {
-        toolOut = { error: `Unknown tool: ${call.name}` };
       }
 
-      opts.onReceipt?.({ ...receipt, entries: [...receipt.entries] });
-      responseParts.push({
-        type: "functionResponse",
-        functionResponse: {
-          name: call.name,
-          response: toolOut,
-        },
-      });
-    }
+      if (submittedRisks !== null) {
+        return {
+          analysis: {
+            source: "cloud",
+            summary: `Hybrid agent reviewed ${opts.scrClauses.length} clauses (${receipt.clausesSent} masked clauses inspected in cloud, ${byteLen(initialGuard.safeText) > 0 ? receipt.totalBytesSent : 0} bytes sent).`,
+            risks: submittedRisks,
+          },
+          receipt,
+        };
+      }
 
-    if (submittedRisks !== null) {
-      return {
-        analysis: {
-          source: "cloud",
-          summary: `Hybrid agent reviewed ${opts.scrClauses.length} clauses (${receipt.clausesSent} masked clauses inspected in cloud, ${byteLen(initialGuard.safeText) > 0 ? receipt.totalBytesSent : 0} bytes sent).`,
-          risks: submittedRisks,
-        },
-        receipt,
-      };
+      if (turn === MAX_TURNS - 2) {
+        responseParts.push({
+          type: "text",
+          text: "Turn limit reached. Call submit_review now with your final findings.",
+        });
+      }
+      contents.push({ role: "user", parts: responseParts });
     }
-
-    // If next turn is the last turn, add an explicit instruction alongside function responses.
-    if (turn === MAX_TURNS - 2) {
-      nextInput = [
-        ...responseParts,
-        "Turn limit reached. Call submit_review now with your final findings.",
-      ];
-    } else {
-      nextInput = responseParts;
-    }
+  } catch (err) {
+    receipt.entries.push({
+      step: "cloud_fallback",
+      bytesSent: 0,
+      canaryHits: 0,
+      status: "local-only",
+      note: err instanceof Error ? err.message : String(err),
+    });
+    opts.onReceipt?.({ ...receipt, entries: [...receipt.entries] });
   }
 
   return {

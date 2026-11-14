@@ -4,7 +4,7 @@ import { contractTypes } from "@/infra/config";
 import { loadHistory, saveHistory } from "@/infra/historyStore";
 import { addEntry, buildEntry } from "@/core/history";
 import { initModel } from "@/infra/modelCalls";
-import { fallbackModel, maskModel } from "@/infra/firebase";
+import { askDeviceModel, classifyModel, maskModel } from "@/infra/firebase";
 import { classifyClauseByKeywords, isLikelyNda, splitClauses } from "@/core/clauses";
 import type { PrivacyMode, PrivacyReceipt } from "@/core/gatekeeper";
 import { maskText } from "@/features/masking/mask";
@@ -69,7 +69,8 @@ export function useWorkflow(notify: (message: string) => void) {
     setDownloading(0);
     try {
       await initModel("mask model", maskModel, (p) => setDownloading(p));
-      await initModel("fallback model", fallbackModel);
+      await initModel("classify model", classifyModel);
+      await initModel("ask_device model", askDeviceModel);
       setDeviceReady(true);
       setDownloading(1);
       notify("Model ready");

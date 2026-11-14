@@ -62,7 +62,14 @@ export interface DebugSnapshot {
 
 const FLAGS_KEY = "debug-flags";
 const defaultFlags = (): DebugFlags => ({
-  mock: { mask: "off", classify: "off", agent: "off", cloud: "off", fallback: "off" },
+  mock: {
+    mask: "off",
+    classify: "off",
+    ask_device: "off",
+    agent: "off",
+    cloud: "off",
+    fallback: "off",
+  },
   skipSetup: false,
 });
 

@@ -1,3 +1,4 @@
+import type { GenerateContentRequest, SingleRequestOptions } from "firebase/ai";
 import { budgets } from "@/infra/config";
 import type { CallLabel, GenerateResult, Generator, Initializable } from "@/infra/modelCalls";
 import { isLocalDebug } from "./local";
@@ -61,12 +62,14 @@ function usageOf(metadata: unknown, prompt: string, output: string): CallTrace["
 export async function tracedGenerate<R extends GenerateResult>(
   label: CallLabel,
   model: Generator<R>,
-  prompt: string,
+  request: string | GenerateContentRequest,
   configured?: Record<string, unknown>,
+  requestOptions?: SingleRequestOptions,
 ): Promise<R> {
-  if (!isLocalDebug) return model.generateContent(prompt);
+  if (!isLocalDebug) return model.generateContent(request, requestOptions);
 
-  const where = label === "cloud" ? "cloud" : "on-device";
+  const prompt = typeof request === "string" ? request : JSON.stringify(request);
+  const where = label === "cloud" || label === "agent" ? "cloud" : "on-device";
   const base = {
     id: nextTraceId(),
     label,
@@ -76,8 +79,8 @@ export async function tracedGenerate<R extends GenerateResult>(
     promptChars: prompt.length,
     prompt,
     configured,
-    // Only the mask step sends original contract text; fallback/cloud get masked text.
-    sensitive: label === "mask",
+    // Masking and ask_device read original contract text; keep traces hidden.
+    sensitive: label === "mask" || label === "ask_device",
   } as const;
 
   const mode = getDebugSnapshot().flags.mock[label];
@@ -111,7 +114,7 @@ export async function tracedGenerate<R extends GenerateResult>(
   const deviceParams = where === "on-device" ? await getDeviceParams() : undefined;
   const t0 = performance.now();
   try {
-    const result = await model.generateContent(prompt);
+    const result = await model.generateContent(request, requestOptions);
     const latencyMs = Math.round(performance.now() - t0);
     const r = result.response;
     const rawText = r.text();

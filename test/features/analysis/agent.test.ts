@@ -1,10 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Content, FunctionCall } from "firebase/ai";
-import { runHybridAgent } from "@/features/analysis/agent";
+import type { FunctionCall } from "firebase/ai";
+import {
+  isRetryableAgentError,
+  parseAskDeviceResponse,
+  runHybridAgent,
+} from "@/features/analysis/agent";
 import type { ScrClause } from "@/core/clauses";
-import type { ChatCapable, ChatSessionLike } from "@/infra/modelCalls";
+import type { GenerateResult, Generator } from "@/infra/modelCalls";
 
 vi.mock("@/infra/firebase", () => ({
+  askDeviceModel: { generateContent: vi.fn() },
   classifyModel: { generateContent: vi.fn() },
   createAgentModel: vi.fn(),
 }));
@@ -32,25 +37,19 @@ function makeScr(): ScrClause[] {
   ];
 }
 
-function makeFakeModel(turnReplies: FunctionCall[][]): ChatCapable {
+function makeFakeModel(turnReplies: FunctionCall[][]): Generator<GenerateResult> {
   let turn = 0;
-  const history: Content[] = [];
-  const session: ChatSessionLike = {
-    async sendMessage() {
+  return {
+    async generateContent() {
       const calls = turnReplies[turn++] ?? [];
       return {
         response: {
           text: () => "",
           functionCalls: () => calls,
+          candidates: [{ content: { role: "model", parts: [{ type: "text", text: "" }] } }],
         },
       };
     },
-    async getHistory() {
-      return history;
-    },
-  };
-  return {
-    startChat: () => session,
   };
 }
 
@@ -164,5 +163,62 @@ describe("runHybridAgent", () => {
 
     expect(analysis.source).toBe("on-device");
     expect(analysis.risks.length).toBe(2);
+  });
+});
+
+describe("parseAskDeviceResponse", () => {
+  it("parses JSON answer and avoids NONE matching NO", () => {
+    expect(parseAskDeviceResponse('{"answer":"YES"}')).toBe("YES");
+    expect(parseAskDeviceResponse('{"answer":"NO"}')).toBe("NO");
+    expect(parseAskDeviceResponse('{"clauseType":"OTHER","issueCode":"NONE"}')).toBe("UNCLEAR");
+    expect(parseAskDeviceResponse("NONE")).toBe("UNCLEAR");
+    expect(parseAskDeviceResponse("NO")).toBe("NO");
+  });
+});
+
+describe("isRetryableAgentError", () => {
+  it("retries 503/deadline/network errors but never 400/403/429", () => {
+    expect(isRetryableAgentError(new Error("[503 ] Deadline expired (AI/fetch-error)"))).toBe(true);
+    expect(isRetryableAgentError(new Error("403 App Check token invalid"))).toBe(false);
+    expect(isRetryableAgentError(new Error("429 Quota exceeded"))).toBe(false);
+    expect(isRetryableAgentError(new Error("400 Bad request"))).toBe(false);
+  });
+});
+
+describe("runHybridAgent fallback and retry", () => {
+  it("retries once on 503 and falls back to SCR with accumulated receipt if still failing", async () => {
+    const generateContent = vi.fn().mockRejectedValue(new Error("[503 ] Deadline expired"));
+    const { analysis, receipt } = await runHybridAgent({
+      scrClauses: makeScr(),
+      maskedClauses: new Map(),
+      rawClauses: new Map(),
+      knownSecrets: [],
+      mode: "strict",
+      perspective: "MUTUAL",
+      deviceReady: false,
+      createModel: () => ({ generateContent }),
+    });
+
+    expect(generateContent).toHaveBeenCalledTimes(2);
+    expect(analysis.source).toBe("on-device");
+    expect(analysis.risks.length).toBeGreaterThan(0);
+    expect(receipt.entries.some((e) => e.step === "cloud_fallback")).toBe(true);
+  });
+
+  it("does not retry 403 errors", async () => {
+    const generateContent = vi.fn().mockRejectedValue(new Error("403 Forbidden"));
+    const { analysis } = await runHybridAgent({
+      scrClauses: makeScr(),
+      maskedClauses: new Map(),
+      rawClauses: new Map(),
+      knownSecrets: [],
+      mode: "strict",
+      perspective: "MUTUAL",
+      deviceReady: false,
+      createModel: () => ({ generateContent }),
+    });
+
+    expect(generateContent).toHaveBeenCalledTimes(1);
+    expect(analysis.source).toBe("on-device");
   });
 });

@@ -2,6 +2,7 @@ import { initializeApp } from "firebase/app";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode } from "firebase/ai";
 import {
+  askDeviceParams,
   buildAgentModelParams,
   classifyParams,
   cloudParams,
@@ -60,6 +61,12 @@ export const cloudModel = getGenerativeModel(ai, {
 export const classifyModel = getGenerativeModel(ai, {
   mode: InferenceMode.ONLY_ON_DEVICE,
   onDeviceParams: classifyParams,
+});
+
+// On-device yes/no/unclear verification for ask_device tool.
+export const askDeviceModel = getGenerativeModel(ai, {
+  mode: InferenceMode.ONLY_ON_DEVICE,
+  onDeviceParams: askDeviceParams,
 });
 
 // Hybrid agent: cloud only, configured dynamically with allowed tools and thinkingConfig.

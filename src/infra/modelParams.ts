@@ -2,6 +2,7 @@ import { FunctionCallingMode, ThinkingLevel, type FunctionDeclaration } from "fi
 import {
   CLOUD_MODEL,
   analysisSchema,
+  askDeviceSchema,
   budgets,
   classifySchema,
   fallbackSchema,
@@ -24,6 +25,11 @@ export const maskParams = {
 export const classifyParams = {
   createOptions: onDeviceCreate,
   promptOptions: { responseConstraint: classifySchema },
+};
+
+export const askDeviceParams = {
+  createOptions: onDeviceCreate,
+  promptOptions: { responseConstraint: askDeviceSchema },
 };
 
 export const fallbackParams = {
