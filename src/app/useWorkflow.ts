@@ -5,10 +5,19 @@ import { loadHistory, saveHistory } from "@/infra/historyStore";
 import { addEntry, buildEntry } from "@/core/history";
 import { initModel } from "@/infra/modelCalls";
 import { askDeviceModel, classifyModel, maskModel } from "@/infra/firebase";
-import { classifyClauseByKeywords, isLikelyNda, splitClauses } from "@/core/clauses";
+import {
+  applyMaskMap,
+  classifyClauseByKeywords,
+  isLikelyNda,
+  maskClauseHeading,
+  splitClauses,
+  type Clause,
+  type ScrClause,
+} from "@/core/clauses";
 import type { PrivacyMode, PrivacyReceipt } from "@/core/gatekeeper";
 import { maskText } from "@/features/masking/mask";
 import { runHybridAgent, type Perspective } from "@/features/analysis/agent";
+import { classifyLowConfidenceClauses } from "@/features/analysis/classify";
 import { readUpload } from "@/features/upload/readFile";
 import { validateFile } from "@/features/upload/validateFile";
 import type { Stage } from "@/components/Rail";
@@ -50,8 +59,9 @@ export function useWorkflow(notify: (message: string) => void) {
   const [note, setNote] = useState(""); // status line while reading a file (PDF pages, OCR)
   // Bumped on cancel/reset so late results from an abandoned run are ignored.
   const run = useRef(0);
-  // Raw text in browser memory only for clause splitting and canary checks; cleared on leave.
-  const rawTextRef = useRef("");
+  // Raw clauses split once in browser memory so clauseIds stay aligned with masked.map.
+  const rawClausesRef = useRef<Clause[]>([]);
+  const classifyPromiseRef = useRef<Promise<ScrClause[]> | null>(null);
   // The file name and an id for this analysis, used only to label its history entry.
   const source = useRef({ name: SAMPLE_NAME, id: "" });
 
@@ -93,7 +103,8 @@ export function useWorkflow(notify: (message: string) => void) {
   /** Drop raw text, mapping and results from memory, then open the given screen. */
   function leave(next: "home" | "upload") {
     run.current++;
-    rawTextRef.current = "";
+    rawClausesRef.current = [];
+    classifyPromiseRef.current = null;
     setMasked(null);
     setAnalysis(null);
     setReceipt(null);
@@ -121,7 +132,8 @@ export function useWorkflow(notify: (message: string) => void) {
       setStage("upload");
       return;
     }
-    rawTextRef.current = raw;
+    const rawClauseList = splitClauses(raw);
+    rawClausesRef.current = rawClauseList;
     source.current.id = crypto.randomUUID().slice(0, 8);
     setError(null);
     setNote("");
@@ -136,6 +148,15 @@ export function useWorkflow(notify: (message: string) => void) {
         !deviceReady,
       );
       if (id !== run.current) return;
+      const initialScr = rawClauseList.map((c) => classifyClauseByKeywords(c));
+      const initialMasked = new Map(
+        rawClauseList.map((c) => [c.clauseId, applyMaskMap(c.text, result.map)]),
+      );
+      classifyPromiseRef.current = classifyLowConfidenceClauses(
+        initialScr,
+        initialMasked,
+        deviceReady,
+      );
       setMasked(result);
       setStage("review");
     } catch (e) {
@@ -174,14 +195,24 @@ export function useWorkflow(notify: (message: string) => void) {
     const id = ++run.current;
     setStage("analyzing");
     setError(null);
+    setReceipt(null);
     setFallingBack(false);
     setFallbackProgress(NO_PROGRESS);
     try {
-      const rawClauseList = splitClauses(rawTextRef.current || masked.maskedText);
-      const maskedClauseList = splitClauses(masked.maskedText);
+      const rawClauseList =
+        rawClausesRef.current.length > 0 ? rawClausesRef.current : splitClauses(masked.maskedText);
       const rawClauses = new Map(rawClauseList.map((c) => [c.clauseId, c.text]));
-      const maskedClauses = new Map(maskedClauseList.map((c) => [c.clauseId, c.text]));
-      const scrClauses = rawClauseList.map((c) => classifyClauseByKeywords(c));
+      const maskedClauses = new Map(
+        rawClauseList.map((c) => [c.clauseId, applyMaskMap(c.text, masked.map)]),
+      );
+      const baseScr = classifyPromiseRef.current
+        ? await classifyPromiseRef.current
+        : rawClauseList.map((c) => classifyClauseByKeywords(c));
+      if (id !== run.current) return;
+      const scrClauses = baseScr.map((c) => ({
+        ...c,
+        heading: maskClauseHeading(c.heading, masked.map),
+      }));
 
       const res = await runHybridAgent({
         scrClauses,
@@ -191,6 +222,9 @@ export function useWorkflow(notify: (message: string) => void) {
         mode: effectivePrivacyMode,
         perspective,
         deviceReady,
+        onReceipt: (live) => {
+          if (id === run.current) setReceipt(live);
+        },
       });
       if (id !== run.current) return;
       setAnalysis(res.analysis);

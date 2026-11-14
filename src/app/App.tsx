@@ -68,9 +68,11 @@ export default function App() {
     stage === "home" ? null : (
       <Rail
         stage={stage}
-        fallingBack={fallingBack}
+        fallingBack={analysis?.source === "on-device" || fallingBack}
         source={analysis?.source ?? null}
         maskedKb={maskedKb}
+        receipt={w.receipt}
+        privacyMode={w.privacyMode}
       />
     );
 
@@ -151,6 +153,7 @@ export default function App() {
                   fallback={fallingBack}
                   done={w.fallbackProgress.done}
                   total={w.fallbackProgress.total}
+                  receipt={w.receipt}
                 />
               )}
               {stage === "result" && analysis && masked && (
