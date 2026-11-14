@@ -43,14 +43,16 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
 - **전송 등급**:
   - **Strict**: SCR(조항 유형/이슈 enum, 심각도)만 전송. 원문 0바이트 유출 (`get_clause` 도구 제외). Nano 미지원 시 기본 강제.
   - **Standard (기본값)**: SCR 전송 후, 에이전트가 요청한 조항만 Gatekeeper 검사·재마스킹을 거쳐 마스킹된 원문으로 반환.
+- **에이전트 구성**: 정적 플레이북 컨텍스트(`shared/playbook.json`의 선택 관점 열)를 `systemInstruction`에 고정한 클라우드 플래너 + 기기 도구 2종(`get_clause`, `ask_device`) + 종료 도구(`submit_review`).
 - **에이전트 도구 (`shared/tools.json`)**:
   - `get_clause(clauseId, reason)` *(로컬 함수 + Gatekeeper)*: 인젝션 플래그/Strict/바이트 상한/Canary/고유명사 검사 및 재마스킹 후 마스킹된 조항 1개 반환.
-  - `ask_device(clauseId, checkId)` *(Nano 호출)*: 정해진 enum 항목(`checkId`)에 대해 `YES | NO | UNCLEAR`로만 응답 (호출 상한 적용, 미지원 시 선언 제외).
-  - `get_playbook(issue, perspective)` *(로컬 함수)*: `shared/playbook.json`에서 표준 입장 및 협상 문안 템플릿 반환.
-  - `submit_review(...)` *(로컬 함수)*: 최종 구조화 결과를 인자로 받아 에이전트 루프 종료.
+  - `ask_device(clauseId, checkId)` *(전용 온디바이스 모델 호출)*: 정해진 enum 항목(`checkId`)에 대해 `YES | NO | UNCLEAR`로만 응답 (호출 상한 3~4회 적용, 미지원 시 선언 제외).
+  - `submit_review(...)` *(로컬 함수)*: 최종 구조화 결과(`evidence` 포함)를 인자로 받아 에이전트 루프 종료. `evidence`는 로컬 `Receipt`의 실제 실행 기록과 대조해 검증되지 않으면 `"SCR"`로 강등.
 - **에이전트 설정**:
-  - `toolConfig.functionCallingConfig.mode = "ANY"`로 시작해 자유 서술을 차단.
-  - `thinkingConfig.thinkingLevel` 사용 (`thinkingBudget`은 Gemini 4에서 400 오류가 나므로 사용하지 않음).
+  - `generateContent` 요청 단위 `toolConfig`를 사용해 **최대 2회 호출**로 제한.
+  - SCR에 `HIGH` 또는 `LOW` 확신도 조항이 있고 사용 가능한 기기 도구가 있으면, 1번째 호출의 `allowedFunctionNames`를 `["ask_device", "get_clause"]`(지원 범위 내)로 제한해 검증 턴을 보장하고 2번째 호출은 `["submit_review"]`만 허용.
+  - `toolConfig.functionCallingConfig.mode = "ANY"`로 자유 서술을 차단.
+  - `thinkingConfig.thinkingLevel` 사용 (`includeThoughts: false`, `thinkingBudget`은 Gemini 4에서 400 오류가 나므로 사용하지 않음).
   - `agentModel`에는 `responseMimeType`/`responseJsonSchema`를 두지 않고 `submit_review` 인자 스키마로 출력을 강제.
   - 병렬 호출 시 `FunctionCall.id`가 `GoogleAIBackend`에서 `undefined`이므로 요청 순서와 `name`으로 응답을 매칭.
 
@@ -58,27 +60,24 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
 
 ```
 [브라우저 (온디바이스)]
- 업로드(txt/PDF) ─▶ 텍스트 추출 ─▶ NDA 문서 게이트 & 인젝션 탐지 ─▶ 조항 분할 (Clause[])
+ 업로드(txt/PDF) ─▶ 텍스트 추출 ─▶ NDA 문서 게이트 & 인젝션 탐지 ─▶ 원문 1회 조항 분할 (Clause[])
      │
      ▼
  1차 정규식 마스킹 + Canary 토큰 주입 (이메일, 전화, 계좌, 금액 등)
      │
      ▼
- Gemini Nano [ONLY_ON_DEVICE] (미지원 시 로컬 키워드 폴백 + Strict 강제)
-     ├─▶ 민감 개체 마스킹 (placeholder ↔ 원문 매핑은 브라우저 메모리 전용)
-     └─▶ 조항별 SCR 생성 ({조항유형, 이슈 enum, 심각도, 확신도}) ─▶ 즉시 1차 결과 표시
+ Gemini Nano [ONLY_ON_DEVICE] (미지원 시 Strict 강제, 로컬 키워드 규칙 사용)
+     ├─▶ 민감 개체 마스킹 + 사용자 Marker 편집 반영 (`masked.map` 기준 조항 정렬)
+     └─▶ 조항별 SCR 생성 (키워드 1차 + 확신도 LOW 조항 백그라운드 Nano 분류, 마스킹된 헤딩 사용)
      │
-     ▼ (첫 요청: SCR + 관점만 전송)
-[클라우드 Gemini 에이전트: ONLY_IN_CLOUD + startChat + tools + thinkingLevel]
-     │  functionCall (get_clause / ask_device / get_playbook)
+     ▼ (첫 요청: SCR + 관점만 전송, 플레이북은 systemInstruction 고정)
+[클라우드 Gemini 에이전트: ONLY_IN_CLOUD + generateContent(최대 2턴) + tools + thinkingLevel]
+     │  1턴 functionCall (불확실성 있으면 ask_device / get_clause 강제)
      ▼
 [브라우저 Gatekeeper] (인젝션 조항 거부, 민감값/고유명사 재마스킹, Canary 0 확인, Receipt 기록)
-     │  functionResponse (데이터 구조로만 반환)
+     │  2턴 functionCall (submit_review 강제, timeout/503 시 SCR 로컬 결과 폴백)
      ▼
- ... 최대 4턴 반복 → submit_review(최종 결과) 호출로 종료 ...
-     │  (실패 시 1차 온디바이스 결과 유지)
-     ▼
- placeholder 실명 복원 + Privacy Receipt 출력 + .md 리포트 다운로드
+ evidence 검증 + placeholder 실명 복원 + Privacy Receipt 출력 + .md 리포트 다운로드
 ```
 
 ## 코드 골격 (참고)
@@ -88,15 +87,16 @@ import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode } from "fireb
 
 const ai = getAI(app, { backend: new GoogleAIBackend() });
 
-// 마스킹: 온디바이스 전용
+// 마스킹 & 기기 질의: 온디바이스 전용
 const maskModel = getGenerativeModel(ai, { mode: InferenceMode.ONLY_ON_DEVICE });
+const askDeviceModel = getGenerativeModel(ai, { mode: InferenceMode.ONLY_ON_DEVICE });
 
-// 분석: 클라우드 전용 (실패 시 앱에서 maskModel 계열 온디바이스 인스턴스로 fallback)
-const cloudModel = getGenerativeModel(ai, {
+// 에이전트: 클라우드 전용 (실패/시간 초과 시 로컬 SCR 결과로 fallback)
+const agentModel = getGenerativeModel(ai, {
   mode: InferenceMode.ONLY_IN_CLOUD,
   inCloudParams: {
     model: "gemini-3.8-flash", // Remote Config 값으로 대체
-    generationConfig: { responseMimeType: "application/json", responseSchema },
+    systemInstruction: "규칙 + 선택 관점의 정적 플레이북",
   },
 });
 ```
