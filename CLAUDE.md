@@ -24,7 +24,7 @@ Stack, inference modes, on-device limits, data flow and platform expansion: [doc
 
 ## Repository layout
 
-- `src/` — application source, by role: `app/` (root component, `useWorkflow` stage machine), `features/{setup,upload,masking,analysis}/` (screens + their logic), `core/` (shared types, placeholders, chunking, labels), `components/` (shared UI), `infra/` (Firebase, config, model-call port, `debug/`), `styles/`. Import across folders with the `@/` alias.
+- `src/` — application source, by role: `app/` (root component, `useWorkflow` stage machine), `features/{setup,upload,masking,analysis,history}/` (screens + their logic), `core/` (shared types, placeholders, chunking, labels), `components/` (shared UI), `infra/` (Firebase, config, model-call port, `debug/`), `styles/`. Import across folders with the `@/` alias.
 - `shared/` — platform-independent rules, prompts, schemas, budgets.
 - `test/` — Vitest tests mirroring `src/` (e.g. `src/infra/firebase.ts` → `test/infra/…`).
 - `docs/` — design documents. `samples/` — fictional sample NDAs only.

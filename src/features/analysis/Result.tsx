@@ -1,7 +1,8 @@
 import { useState } from "react";
-import type { Analysis, MaskResult, Severity } from "@/core/types";
+import type { Analysis, MaskResult } from "@/core/types";
 import { restore, splitPlaceholders } from "@/core/placeholders";
 import { Callout } from "@/components/Callout";
+import { SeverityMark } from "@/components/Severity";
 
 interface Props {
   analysis: Analysis;
@@ -10,25 +11,6 @@ interface Props {
   onReset: () => void;
   onCopy: (summary: string) => void;
 }
-
-const ICON: Record<Severity, React.ReactNode> = {
-  HIGH: (
-    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-      <path d="M8 2l7 12H1z" fill="currentColor" />
-    </svg>
-  ),
-  MEDIUM: (
-    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-      <path d="M8 1.5l6.5 6.5L8 14.5 1.5 8z" fill="currentColor" />
-    </svg>
-  ),
-  LOW: (
-    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-      <circle cx="8" cy="8" r="6" fill="currentColor" />
-    </svg>
-  ),
-};
-const NAME: Record<Severity, string> = { HIGH: "High", MEDIUM: "Medium", LOW: "Low" };
 
 export function Result({ analysis, masked, onRetry, onReset, onCopy }: Props) {
   const [raw, setRaw] = useState(false);
@@ -103,10 +85,7 @@ export function Result({ analysis, masked, onRetry, onReset, onCopy }: Props) {
       <ul className="risks">
         {analysis.risks.map((r, i) => (
           <li key={i} className="risk">
-            <div className={`sev ${r.severity.toLowerCase()}`}>
-              {ICON[r.severity]}
-              {NAME[r.severity]}
-            </div>
+            <SeverityMark severity={r.severity} />
             <div>
               {r.clauseRef && <h3>{view(r.clauseRef)}</h3>}
               <p>{view(r.issue)}</p>

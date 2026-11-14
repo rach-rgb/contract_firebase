@@ -7,6 +7,9 @@ import { firebaseConfigured } from "@/infra/firebase";
 import { SAMPLE_NDA } from "@/features/upload/sample";
 import { useWorkflow } from "./useWorkflow";
 import { Rail } from "@/components/Rail";
+import { Header } from "@/components/Header";
+import { historyUsage } from "@/infra/historyStore";
+import { Home } from "@/features/history/Home";
 import { Callout } from "@/components/Callout";
 import { Setup } from "@/features/setup/Setup";
 import { Unsupported } from "@/features/setup/Unsupported";
@@ -40,6 +43,17 @@ export default function App() {
   const pdfMb = budgets.upload.pdf.maxBytes / 1024 / 1024;
   const maskedKb = masked ? kbOf(masked.maskedText) : null;
 
+  /** Leaving mid-analysis erases the originals held in this tab, so ask first. */
+  const guarded = (go: () => void) => () => {
+    const inProgress = stage === "review" || stage === "analyzing" || stage === "result";
+    if (
+      inProgress &&
+      !window.confirm("Leave this analysis? The originals in this tab will be erased.")
+    )
+      return;
+    go();
+  };
+
   async function copySummary(text: string) {
     try {
       await navigator.clipboard.writeText(text);
@@ -49,79 +63,100 @@ export default function App() {
     }
   }
 
-  const rail = (
-    <Rail
-      stage={stage}
-      fallingBack={fallingBack}
-      source={analysis?.source ?? null}
-      maskedKb={maskedKb}
-    />
-  );
+  const rail =
+    stage === "home" ? null : (
+      <Rail
+        stage={stage}
+        fallingBack={fallingBack}
+        source={analysis?.source ?? null}
+        maskedKb={maskedKb}
+      />
+    );
 
   return (
-    <div className="app">
-      {rail}
-      <main tabIndex={-1}>
-        {!env.ok ? (
-          <Unsupported reason={env.reason ?? "On-device AI is not available."} />
-        ) : (
-          <>
-            {error && (
-              <Callout kind="err" title={error.title}>
-                {error.hint}
-              </Callout>
-            )}
-            {stage === "setup" && (
-              <Setup blockedNote={blockedNote} downloading={w.downloading} onStart={w.startModel} />
-            )}
-            {stage === "upload" && (
-              <Upload
-                maxKb={maxKb}
-                pdfMb={pdfMb}
-                pdfPages={budgets.upload.pdf.maxPages}
-                onFile={w.onFile}
-                onSample={() => void w.processText(SAMPLE_NDA)}
-              />
-            )}
-            {stage === "masking" && (
-              <Masking
-                done={w.maskProgress.done}
-                total={w.maskProgress.total}
-                note={w.note}
-                onCancel={w.reset}
-              />
-            )}
-            {stage === "review" && masked && (
-              <Review
-                masked={masked}
-                kb={maskedKb ?? "0"}
-                onSend={w.runAnalysis}
-                onCancel={w.reset}
-              />
-            )}
-            {stage === "analyzing" && (
-              <Analyzing
-                fallback={fallingBack}
-                done={w.fallbackProgress.done}
-                total={w.fallbackProgress.total}
-              />
-            )}
-            {stage === "result" && analysis && masked && (
-              <Result
-                analysis={analysis}
-                masked={masked}
-                onRetry={w.runAnalysis}
-                onReset={w.reset}
-                onCopy={copySummary}
-              />
-            )}
-          </>
-        )}
-      </main>
-      <div className={`toast ${toast ? "on" : ""}`} role="status">
-        {toast}
+    <>
+      <Header stage={stage} onHome={guarded(w.goHome)} onNew={guarded(w.reset)} />
+      <div className={`app${stage === "home" ? " solo" : ""}`}>
+        {rail}
+        <main tabIndex={-1}>
+          {!env.ok ? (
+            <Unsupported reason={env.reason ?? "On-device AI is not available."} />
+          ) : (
+            <>
+              {error && (
+                <Callout kind="err" title={error.title}>
+                  {error.hint}
+                </Callout>
+              )}
+              {stage === "setup" && (
+                <Setup
+                  blockedNote={blockedNote}
+                  downloading={w.downloading}
+                  onStart={w.startModel}
+                />
+              )}
+              {stage === "home" && (
+                <Home
+                  entries={w.history}
+                  usage={historyUsage(w.history)}
+                  onNew={w.reset}
+                  onRemove={w.removeEntry}
+                  onClear={w.clearHistory}
+                  onCopy={copySummary}
+                />
+              )}
+              {stage === "upload" && (
+                <Upload
+                  maxKb={maxKb}
+                  pdfMb={pdfMb}
+                  pdfPages={budgets.upload.pdf.maxPages}
+                  contractType={w.contractType}
+                  onContractType={w.setContractType}
+                  onFile={w.onFile}
+                  onSample={() => void w.processSample(SAMPLE_NDA)}
+                />
+              )}
+              {stage === "masking" && (
+                <Masking
+                  done={w.maskProgress.done}
+                  total={w.maskProgress.total}
+                  note={w.note}
+                  onCancel={w.reset}
+                />
+              )}
+              {stage === "review" && masked && (
+                <Review
+                  masked={masked}
+                  kb={maskedKb ?? "0"}
+                  onChange={w.setMasked}
+                  onSend={w.runAnalysis}
+                  onCancel={w.reset}
+                />
+              )}
+              {stage === "analyzing" && (
+                <Analyzing
+                  fallback={fallingBack}
+                  done={w.fallbackProgress.done}
+                  total={w.fallbackProgress.total}
+                />
+              )}
+              {stage === "result" && analysis && masked && (
+                <Result
+                  analysis={analysis}
+                  masked={masked}
+                  onRetry={w.runAnalysis}
+                  onReset={w.reset}
+                  onCopy={copySummary}
+                />
+              )}
+            </>
+          )}
+        </main>
+        <div className={`toast ${toast ? "on" : ""}`} role="status">
+          {toast}
+        </div>
+        <DebugPanel />
       </div>
-      <DebugPanel />
-    </div>
+    </>
   );
 }

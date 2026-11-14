@@ -1,7 +1,8 @@
-export type Stage = "setup" | "upload" | "masking" | "review" | "analyzing" | "result";
+export type Stage = "setup" | "home" | "upload" | "masking" | "review" | "analyzing" | "result";
 
 const CURRENT: Record<Stage, number> = {
   setup: 0,
+  home: 0,
   upload: 1,
   masking: 2,
   review: 2,
@@ -80,25 +81,6 @@ export function Rail({ stage, fallingBack, source, maskedKb }: Props) {
 
   return (
     <aside className="rail" aria-label="Progress">
-      <div className="brand">
-        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
-          <rect
-            x="3"
-            y="2"
-            width="20"
-            height="22"
-            rx="2"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-          />
-          <rect x="7" y="8" width="12" height="3.5" fill="var(--cloud)" />
-          <rect x="7" y="14" width="8" height="2" fill="currentColor" opacity=".5" />
-          <rect x="7" y="18" width="10" height="2" fill="currentColor" opacity=".5" />
-        </svg>
-        NDA Analyzer
-      </div>
-
       <div className="rail-dots" aria-hidden="true">
         {[0, 1, 2, 3, 4].map((i) => (
           <i key={i} className={`${i <= cur ? "on" : ""} ${i === 3 && !device ? "cloud" : ""}`} />

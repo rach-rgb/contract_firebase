@@ -1,0 +1,67 @@
+{
+  "default": "nda",
+  "types": [
+    {
+      "id": "nda",
+      "label": "NDA",
+      "description": "Confidentiality between parties",
+      "enabled": true,
+      "checklist": [
+        "Term and survival of duties",
+        "What counts as confidential",
+        "Exclusions and residuals",
+        "Remedies and damages",
+        "Governing law and venue"
+      ]
+    },
+    {
+      "id": "msa",
+      "label": "Service agreement",
+      "description": "MSA, statement of work",
+      "enabled": false,
+      "checklist": []
+    },
+    {
+      "id": "employment",
+      "label": "Employment",
+      "description": "Offer letter, employment terms",
+      "enabled": false,
+      "checklist": []
+    },
+    {
+      "id": "lease",
+      "label": "Lease",
+      "description": "Office or residential rental",
+      "enabled": false,
+      "checklist": []
+    },
+    {
+      "id": "license",
+      "label": "Software license",
+      "description": "SaaS terms, EULA",
+      "enabled": false,
+      "checklist": []
+    },
+    {
+      "id": "sales",
+      "label": "Sales and purchase",
+      "description": "Goods, supply, distribution",
+      "enabled": false,
+      "checklist": []
+    },
+    {
+      "id": "freelance",
+      "label": "Freelance",
+      "description": "Consulting, contractor work",
+      "enabled": false,
+      "checklist": []
+    },
+    {
+      "id": "partnership",
+      "label": "Partnership",
+      "description": "Joint venture, shareholders",
+      "enabled": false,
+      "checklist": []
+    }
+  ]
+}

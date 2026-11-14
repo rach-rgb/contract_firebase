@@ -55,5 +55,27 @@ Prepare model, Upload(오류 포함), Masking, Review, Review(마스킹 0건), A
 
 ## 미결
 
-- [ ] 마스킹 수동 편집(MVP 제외): 확인 화면에서 "Mask this too" / "Don't mask" 동작 추가 여부
+- [x] 마스킹 수동 편집: Marker / Eraser로 구현 (아래 "마스크 직접 편집" 참고)
 - [ ] 결과 화면에 원문 조항 위치로 이동하는 링크 제공 여부(조항 참조가 안정적으로 나오는지 선행 검증 필요)
+
+## 계약서 유형 · 마스크 직접 편집 · 사용 기록 (B안 "Case file + marker")
+
+시안 3종(`design/proposals/`) 중 B를 고르고, 마스크 편집은 C의 마커/지우개 방식으로 바꿔 구현했다. 최종 시안: [design/proposals/b2-casefile-marker.html](design/proposals/b2-casefile-marker.html).
+
+| 항목 | 결정 |
+|------|------|
+| 화면 구성 | 상단 바(Analyses / New analysis)를 추가. **Analyses(사용 기록)가 모델 준비 직후의 첫 화면**. 업로드~결과 단계는 기존처럼 좌측 레일(데이터 위치 원장 포함)을 유지하고, 사용 기록 화면만 레일 없이 전체 폭을 쓴다 |
+| 계약서 유형 | 업로드 화면의 폴더 탭. NDA만 선택 가능, 나머지(Service agreement, Employment, Lease, Software license, Sales and purchase, Freelance, Partnership)는 "(soon)"으로 비활성. 목록과 점검 항목은 `shared/contract-types.json`이 단일 출처 |
+| 마스크 편집 | 검토 화면 도구 모음의 **Marker / Eraser**. Marker로 본문을 선택하면 같은 문자열이 전부 마스킹되고(기본 유형 Other), 입력창으로도 추가한다. Eraser로 placeholder를 누르면 원문이 복원된다. Marker 상태에서 placeholder를 누르면 유형 변경 / "Show again" 팝오버. 변경마다 "Undo" 제공 |
+| 사용 기록 | 행을 누르면 **사이드 패널 없이 그 아래로 펼침**: 요약과 위험도 높은 순 3건. "Show detail"을 누르면 저장된 전체 항목과 수정 제안을 같은 자리에서 보여준다 |
+| 연속성 연출 | 제외. "Welcome back" 문구와 "Reopen result" 버튼 없음 |
+
+### 제약과 설계 이유
+- 사용자가 직접 추가한 마스크는 원문 문자열이므로 **기록에 저장하지 않는다**.
+- 기록을 다시 열면 placeholder 상태로만 보인다. 매핑을 저장하지 않기 때문이다(CLAUDE.md 하드 룰).
+- 마스크 편집은 메모리의 `MaskResult`만 바꾼다(`features/masking/editMask.ts`). 원문은 `maskedText`와 매핑에서 복원 가능하다.
+- 기록 제목은 파일명인데 파일명에 당사자명이 들어갈 수 있다. 저장 전에 마스킹된 값의 단어를 placeholder로 바꾼다(`maskTitle`).
+- 쿠키는 사이트로 가는 모든 요청에 실려 서버에 도달하므로, 마스킹된 텍스트와 메타데이터 외에는 넣지 않는다.
+
+### 미결
+- [ ] 일반 쿠키 대신 기록을 어디까지 줄일지(현재는 최근 8건 이하, 쿠키 용량에 맞춰 상세도를 단계적으로 줄임). 더 길게 보관하려면 저장소를 다시 정해야 한다.

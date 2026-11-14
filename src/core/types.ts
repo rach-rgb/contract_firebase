@@ -7,8 +7,8 @@ export interface Entity {
   text: string;
 }
 
-/** How a value was detected: shared regex rules or the on-device model. */
-export type MaskSource = "pattern" | "model";
+/** How a value was masked: shared regex rules, the on-device model, or the user. */
+export type MaskSource = "pattern" | "model" | "user";
 
 export interface MaskItem {
   type: string;
@@ -38,4 +38,42 @@ export interface Analysis {
   source: "cloud" | "on-device";
   summary: string;
   risks: Risk[];
+}
+
+// ---- contract types ----
+
+export interface ContractType {
+  id: string;
+  label: string;
+  description: string;
+  /** Only enabled types can be analyzed. */
+  enabled: boolean;
+  /** What the analysis covers, shown on the upload screen. */
+  checklist: string[];
+}
+
+// ---- history (browser cookie) ----
+
+export interface HistoryFinding {
+  severity: Severity;
+  clauseRef?: string;
+  issue: string;
+  suggestion?: string;
+}
+
+/** One finished analysis. Placeholders only: never raw text and never the placeholder map. */
+export interface HistoryEntry {
+  id: string;
+  /** File name with any masked value replaced by its placeholder. */
+  title: string;
+  contractType: string;
+  /** Local date, YYYY-MM-DD. */
+  date: string;
+  source: Analysis["source"];
+  maskCount: number;
+  /** Risk counts of the full analysis, even when fewer findings fit in the cookie. */
+  counts: Record<Severity, number>;
+  summary: string;
+  /** Highest severity first; may hold fewer than the counts say. */
+  findings: HistoryFinding[];
 }
