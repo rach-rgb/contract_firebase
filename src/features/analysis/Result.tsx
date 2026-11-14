@@ -112,10 +112,20 @@ export function Result({
             <SeverityMark severity={r.severity} />
             <div>
               {r.clauseRef && <h3>{view(r.clauseRef)}</h3>}
+              {r.evidence && (
+                <p className="evidence">
+                  Evidence:{" "}
+                  {r.evidence === "ask_device"
+                    ? "Verified on-device (ask_device)"
+                    : r.evidence === "get_clause"
+                      ? "Masked clause inspected (get_clause)"
+                      : "SCR screening"}
+                </p>
+              )}
               <p>{view(r.issue)}</p>
               {r.suggestion && (
                 <p className="sugg">
-                  <b>Suggested change</b> {view(r.suggestion)}
+                  <b>Playbook position</b> {view(r.suggestion)}
                 </p>
               )}
             </div>

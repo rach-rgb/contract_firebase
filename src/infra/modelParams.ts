@@ -7,9 +7,12 @@ import {
   classifySchema,
   fallbackSchema,
   maskSchema,
+  playbook,
   prompts,
   tools,
 } from "./config";
+
+export type Perspective = "MUTUAL" | "DISCLOSING" | "RECEIVING";
 
 /** Model params in one place: used to build the models and shown in the debug panel. */
 export const onDeviceCreate = {
@@ -50,10 +53,7 @@ export function buildAgentDeclarations(opts: {
   allowGetClause: boolean;
   allowAskDevice: boolean;
 }): FunctionDeclaration[] {
-  const decls: FunctionDeclaration[] = [
-    tools.get_playbook as unknown as FunctionDeclaration,
-    tools.submit_review as unknown as FunctionDeclaration,
-  ];
+  const decls: FunctionDeclaration[] = [tools.submit_review as unknown as FunctionDeclaration];
   if (opts.allowGetClause) {
     decls.unshift(tools.get_clause as unknown as FunctionDeclaration);
   }
@@ -63,19 +63,29 @@ export function buildAgentDeclarations(opts: {
   return decls;
 }
 
+/** Build static playbook context for the chosen perspective so get_playbook round-trips are unneeded. */
+export function buildAgentSystemInstruction(perspective: Perspective = "MUTUAL"): string {
+  const col = perspective === "MUTUAL" ? "standard" : perspective;
+  const lines = Object.entries(playbook as Record<string, Record<string, string>>).map(
+    ([issue, entry]) => `- ${issue}: ${entry[col] ?? entry.standard}`,
+  );
+  return `${prompts.agent}\n\nPlaybook (${perspective}):\n${lines.join("\n")}`;
+}
+
 export function buildAgentModelParams(opts: {
   allowGetClause: boolean;
   allowAskDevice: boolean;
+  perspective?: Perspective;
   allowedFunctionNames?: string[];
 }) {
   const functionDeclarations = buildAgentDeclarations(opts);
   return {
     model: CLOUD_MODEL,
-    systemInstruction: prompts.agent,
+    systemInstruction: buildAgentSystemInstruction(opts.perspective ?? "MUTUAL"),
     generationConfig: {
       thinkingConfig: {
         thinkingLevel: ThinkingLevel.LOW,
-        includeThoughts: true,
+        includeThoughts: false,
       },
     },
     tools: [{ functionDeclarations }],

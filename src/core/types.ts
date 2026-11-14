@@ -27,11 +27,14 @@ export interface MaskResult {
 
 export type Severity = "HIGH" | "MEDIUM" | "LOW";
 
+export type RiskEvidence = "SCR" | "ask_device" | "get_clause";
+
 export interface Risk {
   clauseRef?: string;
   severity: Severity;
   issue: string;
   suggestion?: string;
+  evidence?: RiskEvidence;
 }
 
 export interface Analysis {

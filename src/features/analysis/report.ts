@@ -34,10 +34,14 @@ export function formatMarkdownReport(
       const ref = r.clauseRef ? ` — ${restoreFn(r.clauseRef)}` : "";
       lines.push(`### [${r.severity}]${ref}`);
       lines.push("");
+      if (r.evidence) {
+        lines.push(`- **Evidence**: ${r.evidence}`);
+        lines.push("");
+      }
       lines.push(restoreFn(r.issue));
       if (r.suggestion) {
         lines.push("");
-        lines.push(`**Suggested change:** ${restoreFn(r.suggestion)}`);
+        lines.push(`**Playbook position:** ${restoreFn(r.suggestion)}`);
       }
       lines.push("");
     }

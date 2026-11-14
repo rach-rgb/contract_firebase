@@ -8,6 +8,7 @@ import {
   cloudParams,
   fallbackParams,
   maskParams,
+  type Perspective,
 } from "./modelParams";
 
 export const firebaseConfigured = Boolean(
@@ -73,6 +74,7 @@ export const askDeviceModel = getGenerativeModel(ai, {
 export function createAgentModel(opts: {
   allowGetClause: boolean;
   allowAskDevice: boolean;
+  perspective?: Perspective;
   allowedFunctionNames?: string[];
 }) {
   return getGenerativeModel(ai, {

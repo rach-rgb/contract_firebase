@@ -7,18 +7,19 @@ import {
 } from "firebase/ai";
 import { generate, type GenerateResult, type Generator } from "@/infra/modelCalls";
 import { askDeviceModel, createAgentModel } from "@/infra/firebase";
-import { askDeviceParams, buildAgentDeclarations } from "@/infra/modelParams";
+import { askDeviceParams, buildAgentDeclarations, type Perspective } from "@/infra/modelParams";
 import { CLOUD_MODEL, playbook, scr } from "@/infra/config";
-import type { Analysis, Risk, Severity } from "@/core/types";
+import type { Analysis, Risk, RiskEvidence, Severity } from "@/core/types";
 import type { ScrClause } from "@/core/clauses";
 import {
   createCanary,
   guardOutboundText,
   type PrivacyMode,
   type PrivacyReceipt,
+  type PrivacyReceiptEntry,
 } from "@/core/gatekeeper";
 
-export type Perspective = "MUTUAL" | "DISCLOSING" | "RECEIVING";
+export type { Perspective };
 
 export interface AgentOptions {
   scrClauses: ScrClause[];
@@ -31,6 +32,7 @@ export interface AgentOptions {
   createModel?: (opts: {
     allowGetClause: boolean;
     allowAskDevice: boolean;
+    perspective?: Perspective;
     allowedFunctionNames?: string[];
   }) => Generator<GenerateResult>;
   askDeviceFn?: (rawText: string, checkId: string) => Promise<"YES" | "NO" | "UNCLEAR">;
@@ -44,7 +46,7 @@ export interface AgentResult {
   receipt: PrivacyReceipt;
 }
 
-const MAX_TURNS = 4;
+const MAX_TURNS = 2;
 const MAX_GET_CLAUSE = 4;
 const MAX_ASK_DEVICE = 3;
 const REQUEST_TIMEOUT_MS = 20_000;
@@ -97,7 +99,54 @@ async function defaultAskDevice(
   return parseAskDeviceResponse(res.response.text());
 }
 
-function normalizeSubmittedRisks(rawRisks: unknown): Risk[] {
+/** Decide whether Turn 0 must force device/clause verification tools before submit_review. */
+export function shouldForceVerificationTurn(
+  scrClauses: ScrClause[],
+  allowAskDevice: boolean,
+  allowGetClause: boolean,
+): string[] | undefined {
+  const usable: string[] = [];
+  if (allowAskDevice) usable.push("ask_device");
+  if (allowGetClause) usable.push("get_clause");
+  if (usable.length === 0) return undefined;
+  const needsVerification = scrClauses.some((c) => c.severity === "HIGH" || c.confidence === "LOW");
+  return needsVerification ? usable : undefined;
+}
+
+/** Verify claimed evidence against actual executed tool calls in PrivacyReceipt; clamp to "SCR" if unverified. */
+export function verifyEvidenceAgainstReceipt(
+  claimed: unknown,
+  clauseId: string,
+  entries: PrivacyReceiptEntry[],
+): RiskEvidence {
+  const val = String(claimed ?? "SCR");
+  if (val === "ask_device") {
+    const ok = entries.some(
+      (e) => e.step === "ask_device" && e.status === "local-only" && e.clauseId === clauseId,
+    );
+    return ok ? "ask_device" : "SCR";
+  }
+  if (val === "get_clause") {
+    const ok = entries.some(
+      (e) => e.step === "get_clause" && e.status === "sent" && e.clauseId === clauseId,
+    );
+    return ok ? "get_clause" : "SCR";
+  }
+  return "SCR";
+}
+
+function playbookPosition(issueCode: string, perspective: Perspective): string | undefined {
+  const entry = (playbook as Record<string, Record<string, string>>)[issueCode];
+  if (!entry) return undefined;
+  const col = perspective === "MUTUAL" ? "standard" : perspective;
+  return entry[col] ?? entry.standard;
+}
+
+function normalizeSubmittedRisks(
+  rawRisks: unknown,
+  perspective: Perspective,
+  entries: PrivacyReceiptEntry[],
+): Risk[] {
   if (!Array.isArray(rawRisks)) return [];
   const out: Risk[] = [];
   for (const r of rawRisks) {
@@ -107,11 +156,20 @@ function normalizeSubmittedRisks(rawRisks: unknown): Risk[] {
     if (!VALID_SEVERITIES.has(sev)) continue;
     const issue = typeof item.issue === "string" ? item.issue.trim() : "";
     if (!issue) continue;
+    const clauseId = typeof item.clauseId === "string" ? item.clauseId.trim() : "";
+    const issueCode = typeof item.issueCode === "string" ? item.issueCode.trim() : "";
+    const modelSuggestion =
+      typeof item.suggestion === "string" && item.suggestion.trim()
+        ? item.suggestion.trim()
+        : undefined;
+    const suggestion = playbookPosition(issueCode, perspective) ?? modelSuggestion;
+    const evidence = verifyEvidenceAgainstReceipt(item.evidence, clauseId, entries);
     out.push({
-      clauseRef: typeof item.clauseRef === "string" ? item.clauseRef : undefined,
+      clauseRef: typeof item.clauseRef === "string" ? item.clauseRef : clauseId || undefined,
       severity: sev,
       issue,
-      suggestion: typeof item.suggestion === "string" ? item.suggestion : undefined,
+      suggestion,
+      evidence,
     });
   }
   const rank: Record<Severity, number> = { HIGH: 0, MEDIUM: 1, LOW: 2 };
@@ -202,11 +260,24 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
     bytesSent: initialGuard.bytesSent,
     canaryHits: 0,
     status: "sent",
-    note: `SCR for ${opts.scrClauses.length} clauses`,
+    note: `SCR for ${opts.scrClauses.length} clauses (contract bytes only)`,
   });
+  if (!opts.deviceReady && opts.mode === "strict") {
+    receipt.entries.push({
+      step: "agent_tools",
+      bytesSent: 0,
+      canaryHits: 0,
+      status: "local-only",
+      note: "Agent tools unavailable: on-device model not ready",
+    });
+  }
   opts.onReceipt?.({ ...receipt, entries: [...receipt.entries] });
 
-  const model = factory({ allowGetClause, allowAskDevice });
+  const model = factory({
+    allowGetClause,
+    allowAskDevice,
+    perspective: opts.perspective,
+  });
   const deadlineAt = Date.now() + (opts.deadlineMs ?? OVERALL_DEADLINE_MS);
   const perRequestCap = opts.requestTimeoutMs ?? REQUEST_TIMEOUT_MS;
   const contents: Content[] = [
@@ -248,10 +319,18 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   }
 
   try {
+    const forcedFirstTurn = shouldForceVerificationTurn(
+      opts.scrClauses,
+      allowAskDevice,
+      allowGetClause,
+    );
+    const noToolsAvailable = !allowAskDevice && !allowGetClause;
+
     for (let turn = 0; turn < MAX_TURNS; turn++) {
       if (Date.now() >= deadlineAt) break;
 
-      const allowed = turn === MAX_TURNS - 1 && turn > 0 ? ["submit_review"] : undefined;
+      const allowed =
+        turn === 0 ? (noToolsAvailable ? ["submit_review"] : forcedFirstTurn) : ["submit_review"];
       const res = await callAgentWithRetry(allowed);
       const modelContent = res.response.candidates?.[0]?.content;
       if (modelContent) contents.push(modelContent);
@@ -267,7 +346,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
         let toolOut: Record<string, unknown>;
 
         if (call.name === "submit_review") {
-          submittedRisks = normalizeSubmittedRisks(args.risks);
+          submittedRisks = normalizeSubmittedRisks(args.risks, opts.perspective, receipt.entries);
           toolOut = { status: "accepted", count: submittedRisks.length };
         } else if (call.name === "get_clause") {
           const clauseId = String(args.clauseId ?? "");
@@ -355,25 +434,6 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
             });
             toolOut = { clauseId, checkId, answer };
           }
-        } else if (call.name === "get_playbook") {
-          const issue = String(args.issue ?? "");
-          const perspective = String(args.perspective ?? opts.perspective);
-          const entry = (playbook as Record<string, Record<string, string>>)[issue];
-          receipt.entries.push({
-            step: "get_playbook",
-            bytesSent: 0,
-            canaryHits: 0,
-            status: "local-only",
-            note: issue,
-          });
-          toolOut = entry
-            ? {
-                issue,
-                perspective,
-                standard: entry.standard,
-                guidance: entry[perspective] ?? entry.standard,
-              }
-            : { error: `No playbook entry for ${issue}` };
         } else {
           toolOut = { error: `Unknown tool: ${call.name}` };
         }

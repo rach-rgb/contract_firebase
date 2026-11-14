@@ -4,6 +4,8 @@ import {
   isRetryableAgentError,
   parseAskDeviceResponse,
   runHybridAgent,
+  shouldForceVerificationTurn,
+  verifyEvidenceAgainstReceipt,
 } from "@/features/analysis/agent";
 import type { ScrClause } from "@/core/clauses";
 import type { GenerateResult, Generator } from "@/infra/modelCalls";
@@ -54,15 +56,11 @@ function makeFakeModel(turnReplies: FunctionCall[][]): Generator<GenerateResult>
 }
 
 describe("runHybridAgent", () => {
-  it("executes parallel tool calls (get_clause, ask_device, get_playbook) and finishes via submit_review", async () => {
+  it("executes parallel tool calls (get_clause, ask_device) and finishes via submit_review with playbook position", async () => {
     const model = makeFakeModel([
       [
         { name: "get_clause", args: { clauseId: "C1", reason: "verify amendment" } },
         { name: "ask_device", args: { clauseId: "C1", checkId: "ALLOWS_UNILATERAL_CHANGE" } },
-        {
-          name: "get_playbook",
-          args: { issue: "UNILATERAL_AMENDMENT", perspective: "RECEIVING" },
-        },
       ],
       [
         {
@@ -70,10 +68,12 @@ describe("runHybridAgent", () => {
           args: {
             risks: [
               {
+                clauseId: "C1",
                 clauseRef: "1. Amendment",
+                issueCode: "UNILATERAL_AMENDMENT",
                 severity: "HIGH",
+                evidence: "ask_device",
                 issue: "Party A may amend unilaterally.",
-                suggestion: "Require mutual written consent.",
               },
             ],
           },
@@ -220,5 +220,33 @@ describe("runHybridAgent fallback and retry", () => {
 
     expect(generateContent).toHaveBeenCalledTimes(1);
     expect(analysis.source).toBe("on-device");
+  });
+});
+
+describe("shouldForceVerificationTurn", () => {
+  it("forces verification tools when HIGH or LOW confidence exists and tools are usable", () => {
+    expect(shouldForceVerificationTurn(makeScr(), true, true)).toEqual([
+      "ask_device",
+      "get_clause",
+    ]);
+    expect(shouldForceVerificationTurn(makeScr(), true, false)).toEqual(["ask_device"]);
+    expect(shouldForceVerificationTurn(makeScr(), false, false)).toBeUndefined();
+  });
+});
+
+describe("verifyEvidenceAgainstReceipt", () => {
+  it("downgrades unverified evidence claims to SCR", () => {
+    const entries = [
+      {
+        step: "ask_device",
+        clauseId: "C1",
+        bytesSent: 0,
+        canaryHits: 0,
+        status: "local-only" as const,
+      },
+    ];
+    expect(verifyEvidenceAgainstReceipt("ask_device", "C1", entries)).toBe("ask_device");
+    expect(verifyEvidenceAgainstReceipt("ask_device", "C2", entries)).toBe("SCR");
+    expect(verifyEvidenceAgainstReceipt("get_clause", "C1", entries)).toBe("SCR");
   });
 });

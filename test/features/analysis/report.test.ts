@@ -41,7 +41,7 @@ describe("formatMarkdownReport", () => {
     expect(md).toContain("Mutual NDA between Acme Corp and Beta LLC.");
     expect(md).toContain("### [HIGH] — Clause 4");
     expect(md).toContain("Unlimited liability for Beta LLC.");
-    expect(md).toContain("**Suggested change:** Cap liability at fees paid.");
+    expect(md).toContain("**Playbook position:** Cap liability at fees paid.");
     expect(md).toContain("### [LOW]");
     expect(md).toContain("## Privacy Receipt");
     expect(md).toContain("**Total bytes sent to cloud**: 512");
