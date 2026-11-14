@@ -5,8 +5,6 @@ import {
   askDeviceParams,
   buildAgentModelParams,
   classifyParams,
-  cloudParams,
-  fallbackParams,
   maskParams,
   type Perspective,
 } from "./modelParams";
@@ -44,18 +42,6 @@ const ai = getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTok
 export const maskModel = getGenerativeModel(ai, {
   mode: InferenceMode.ONLY_ON_DEVICE,
   onDeviceParams: maskParams,
-});
-
-// Fallback analysis: on-device, small per-chunk output.
-export const fallbackModel = getGenerativeModel(ai, {
-  mode: InferenceMode.ONLY_ON_DEVICE,
-  onDeviceParams: fallbackParams,
-});
-
-// Primary analysis: cloud only; fallback is handled at the app level.
-export const cloudModel = getGenerativeModel(ai, {
-  mode: InferenceMode.ONLY_IN_CLOUD,
-  inCloudParams: cloudParams,
 });
 
 // Clause SCR classification: on-device only.
