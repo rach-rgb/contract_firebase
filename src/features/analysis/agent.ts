@@ -177,25 +177,27 @@ function normalizeSubmittedRisks(
 }
 
 /** Build a fallback Analysis directly from the on-device SCR when cloud agent fails. */
-export function buildScrFallbackAnalysis(scrClauses: ScrClause[]): Analysis {
+export function buildScrFallbackAnalysis(
+  scrClauses: ScrClause[],
+  perspective: Perspective = "MUTUAL",
+): Analysis {
   const risks: Risk[] = scrClauses
     .filter((c) => c.severity !== "NONE" && c.issueCode !== "NONE")
     .map((c) => ({
       clauseRef: c.heading,
       severity: c.severity as Severity,
       issue: `${c.issueCode.replace(/_/g, " ")} detected in ${c.clauseType} clause.`,
-      suggestion:
-        c.issueCode === "PROMPT_INJECTION_DETECTED"
-          ? "Suspected prompt injection phrase isolated on-device; review manually."
-          : undefined,
+      suggestion: playbookPosition(c.issueCode, perspective),
+      evidence: "SCR",
     }));
 
   const rank: Record<Severity, number> = { HIGH: 0, MEDIUM: 1, LOW: 2 };
   risks.sort((a, b) => rank[a.severity] - rank[b.severity]);
 
+  const issueLabel = risks.length === 1 ? "potential issue" : "potential issues";
   return {
     source: "on-device",
-    summary: `On-device screening reviewed ${scrClauses.length} clauses and flagged ${risks.length} potential issues.`,
+    summary: `On-device screening reviewed ${scrClauses.length} clauses and flagged ${risks.length} ${issueLabel}.`,
     risks,
   };
 }
@@ -251,7 +253,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
       note: initialGuard.reason,
     });
     opts.onReceipt?.({ ...receipt, entries: [...receipt.entries] });
-    return { analysis: buildScrFallbackAnalysis(opts.scrClauses), receipt };
+    return { analysis: buildScrFallbackAnalysis(opts.scrClauses, opts.perspective), receipt };
   }
 
   receipt.totalBytesSent += initialGuard.bytesSent;
@@ -479,7 +481,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   }
 
   return {
-    analysis: buildScrFallbackAnalysis(opts.scrClauses),
+    analysis: buildScrFallbackAnalysis(opts.scrClauses, opts.perspective),
     receipt,
   };
 }
