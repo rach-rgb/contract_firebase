@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposal A: Rail</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Schibsted+Grotesk:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #eef2f1; --sheet: #fbfcfb; --ink: #16222a; --muted: #55656e; --rule: #c9d4d5;
+  --device: #0b6b66; --device-tint: #d6ece9; --cloud: #2b3478; --cloud-tint: #e3e6f6;
+  --high: #b3261e; --med: #96590a; --low: #3d6b54; --btn: #16222a; --btn-on: #fbfcfb;
+  --you: #7a3b00; --you-tint: #f7e6d2;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.55 "Schibsted Grotesk", "Noto Sans KR", system-ui, sans-serif; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--device); outline-offset: 2px; border-radius: 3px; }
+.mockbar { position: sticky; top: 0; z-index: 20; display: flex; gap: 16px; align-items: center; padding: 8px 24px; background: #0f161a; color: #cfd8dc; font-size: .8rem; }
+.mockbar b { color: #fff; }
+.mockbar nav { display: flex; gap: 4px; margin-left: auto; }
+.mockbar button { background: none; border: 1px solid #3a4a52; color: #cfd8dc; padding: 3px 12px; border-radius: 99px; cursor: pointer; }
+.mockbar button[aria-pressed="true"] { background: #cfd8dc; color: #0f161a; }
+
+.app { max-width: 1240px; margin: 0 auto; padding: 28px 24px 96px; display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 48px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; margin-bottom: 28px; }
+.rail { align-self: start; position: sticky; top: 64px; }
+.steps { list-style: none; margin: 0 0 28px; padding: 0; border-left: 2px solid var(--rule); }
+.steps li { padding: 6px 0 6px 16px; margin-left: -2px; border-left: 2px solid transparent; color: var(--muted); font-size: .94rem; }
+.steps li[aria-current] { border-color: var(--device); color: var(--ink); font-weight: 600; }
+.steps li small { display: block; font-weight: 400; color: var(--muted); }
+.rail h2 { font-size: .85rem; font-weight: 600; margin: 0 0 8px; color: var(--muted); }
+.earlier { list-style: none; margin: 0; padding: 0; }
+.earlier button { width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--rule); padding: 9px 0; cursor: pointer; display: grid; gap: 1px; }
+.earlier button:hover b { text-decoration: underline; }
+.earlier b { font-weight: 600; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.earlier span { font-size: .8rem; color: var(--muted); }
+.link { background: none; border: 0; padding: 8px 0 0; color: var(--device); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
+h1 { font-size: 1.9rem; line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 8px; }
+.lead { color: var(--muted); max-width: 60ch; margin: 0 0 28px; }
+.btn { background: var(--btn); color: var(--btn-on); border: 0; border-radius: 6px; padding: 10px 18px; font-weight: 600; cursor: pointer; }
+.btn.line { background: none; color: var(--ink); border: 1.5px solid var(--ink); }
+.btn.sm { padding: 6px 12px; font-size: .88rem; }
+
+/* contract type */
+fieldset { border: 0; margin: 0 0 28px; padding: 0; }
+legend { font-weight: 600; margin-bottom: 10px; padding: 0; }
+.types { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.type { position: relative; }
+.type input { position: absolute; opacity: 0; inset: 0; }
+.type label { display: block; height: 100%; padding: 12px 14px; border: 1.5px solid var(--rule); border-radius: 8px; background: var(--sheet); cursor: pointer; }
+.type label b { display: block; }
+.type label span { display: block; font-size: .82rem; color: var(--muted); line-height: 1.35; }
+.type input:checked + label { border-color: var(--device); background: var(--device-tint); box-shadow: inset 0 0 0 1px var(--device); }
+.type input:focus-visible + label { outline: 3px solid var(--device); outline-offset: 2px; }
+.type input:disabled + label { cursor: not-allowed; color: var(--muted); border-style: dashed; background: repeating-linear-gradient(135deg, transparent 0 7px, rgba(22,34,42,.045) 7px 8px); }
+.type .soon { position: absolute; top: 8px; right: 8px; font-size: .72rem; color: var(--muted); border: 1px solid var(--rule); background: var(--paper); border-radius: 99px; padding: 0 7px; }
+.type-note { margin: 10px 0 0; font-size: .86rem; color: var(--muted); }
+
+.drop { display: block; border: 2px dashed var(--device); border-radius: 10px; background: var(--sheet); padding: 40px 28px; cursor: pointer; }
+.drop strong { display: block; font-size: 1.1rem; }
+.drop span { color: var(--muted); font-size: .9rem; }
+.resume { margin-top: 28px; display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: center; padding: 14px 18px; border: 1px solid var(--rule); border-left: 4px solid var(--device); background: var(--sheet); border-radius: 0 8px 8px 0; }
+.resume small { color: var(--muted); grid-column: 1; }
+.resume .btn { grid-row: 1 / 3; grid-column: 2; }
+
+/* review */
+.review { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; align-items: start; }
+.toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+.seg { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; background: none; padding: 5px 14px; cursor: pointer; font-weight: 500; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--btn-on); }
+.sheet { background: var(--sheet); border: 1px solid var(--rule); border-radius: 4px; padding: 36px 44px; font: 400 1.04rem/1.75 "Source Serif 4", Georgia, serif; box-shadow: 0 1px 0 rgba(22,34,42,.06), 0 12px 32px -18px rgba(22,34,42,.35); user-select: text; }
+.sheet p { margin: 0 0 1em; }
+.mk { font: 500 .84em "JetBrains Mono", monospace; border: 0; padding: 1px 6px; border-radius: 3px; cursor: pointer; background: var(--cloud-tint); color: var(--cloud); }
+.mk.original { font: inherit; background: var(--device-tint); color: var(--ink); box-shadow: inset 0 -2px 0 var(--device); border-radius: 2px; padding: 0 2px; }
+.mk.by-you.masked { background: var(--you-tint); color: var(--you); box-shadow: inset 0 0 0 1px var(--you); }
+.mk.hot { outline: 3px solid var(--ink); outline-offset: 1px; }
+
+.panel { position: sticky; top: 64px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; }
+.panel h2 { font-size: 1rem; margin: 0; padding: 14px 16px 2px; }
+.panel > p { margin: 0; padding: 0 16px 10px; color: var(--muted); font-size: .86rem; }
+.ml { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow: auto; border-top: 1px solid var(--rule); }
+.ml li { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; padding: 9px 16px; border-bottom: 1px solid var(--rule); align-items: center; }
+.ml li.hot { background: var(--device-tint); }
+.ml .ph { font: 500 .8rem "JetBrains Mono", monospace; color: var(--cloud); }
+.ml .orig { font-family: "Source Serif 4", serif; font-size: .92rem; overflow-wrap: anywhere; }
+.ml .meta { font-size: .76rem; color: var(--muted); }
+.ml .meta .you { color: var(--you); font-weight: 600; }
+.x { grid-row: 1 / 4; grid-column: 2; width: 32px; height: 32px; border-radius: 6px; border: 1px solid var(--rule); background: none; cursor: pointer; font-size: 1.1rem; line-height: 1; }
+.x:hover { background: var(--err, #f6d9d6); border-color: var(--high); color: var(--high); }
+.add { padding: 14px 16px 16px; display: grid; gap: 8px; }
+.add label { font-weight: 600; font-size: .9rem; }
+.add .row { display: grid; grid-template-columns: 1fr 112px; gap: 8px; }
+.add input, .add select { padding: 7px 9px; border: 1.5px solid var(--rule); border-radius: 6px; background: #fff; min-width: 0; }
+.add .err { color: var(--high); font-size: .84rem; min-height: 1.3em; margin: 0; }
+.add .hint { color: var(--muted); font-size: .8rem; margin: 0; }
+.pop { position: fixed; z-index: 30; transform: translate(-50%, -100%); display: none; }
+.pop button { background: var(--ink); color: var(--btn-on); border: 0; border-radius: 6px; padding: 6px 12px; font-weight: 600; cursor: pointer; box-shadow: 0 8px 20px -6px rgba(0,0,0,.5); }
+.pop.on { display: block; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--btn-on); padding: 10px 14px 10px 18px; border-radius: 8px; display: none; gap: 16px; align-items: center; z-index: 40; }
+.toast.on { display: flex; animation: up .18s ease-out; }
+.toast button { background: none; border: 1px solid #5d6e77; color: #fff; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+@keyframes up { from { transform: translate(-50%, 8px); opacity: 0; } }
+.actionbar { margin-top: 24px; display: flex; gap: 12px; align-items: center; }
+.actionbar span { color: var(--muted); font-size: .88rem; }
+
+/* history */
+.hist { border-top: 2px solid var(--ink); }
+details.h { border-bottom: 1px solid var(--rule); }
+details.h summary { list-style: none; display: grid; grid-template-columns: 56px minmax(0, 1fr) 150px 110px 20px; gap: 16px; align-items: center; padding: 14px 4px; cursor: pointer; }
+details.h summary::-webkit-details-marker { display: none; }
+details.h summary:hover { background: rgba(11,107,102,.06); }
+.date { font: 500 .82rem "JetBrains Mono", monospace; color: var(--muted); }
+.t b { display: block; font-weight: 600; }
+.t small { color: var(--muted); }
+.bar { display: flex; height: 8px; border-radius: 2px; overflow: hidden; background: var(--rule); }
+.bar i { display: block; }
+.bar .h { background: var(--high); } .bar .m { background: var(--med); } .bar .l { background: var(--low); }
+.rk { font-size: .8rem; color: var(--muted); margin-top: 4px; }
+.eng { font-size: .82rem; }
+.eng.dev { color: var(--device); font-weight: 600; }
+details.h[open] summary .chev { transform: rotate(90deg); }
+.chev { transition: transform .15s; color: var(--muted); }
+.hbody { padding: 4px 4px 22px 76px; display: grid; gap: 12px; max-width: 760px; }
+.hbody .note { background: var(--cloud-tint); color: var(--cloud); border-radius: 6px; padding: 8px 12px; font-size: .86rem; }
+.hbody p { margin: 0; font-family: "Source Serif 4", serif; font-size: 1.02rem; line-height: 1.65; }
+.hbody ul { margin: 0; padding-left: 18px; }
+.hbody .acts { display: flex; gap: 8px; }
+.store { margin-top: 24px; display: grid; grid-template-columns: 1fr auto; gap: 8px 24px; align-items: center; font-size: .86rem; color: var(--muted); }
+.meter { height: 6px; background: var(--rule); border-radius: 3px; overflow: hidden; margin-top: 6px; max-width: 280px; }
+.meter i { display: block; height: 100%; background: var(--device); }
+@media (max-width: 960px) {
+  .app { grid-template-columns: 1fr; gap: 24px; } .rail { position: static; }
+  .types { grid-template-columns: repeat(2, 1fr); } .review { grid-template-columns: 1fr; } .panel { position: static; }
+  details.h summary { grid-template-columns: 48px 1fr 20px; } .h-bar, .h-eng { display: none; } .hbody { padding-left: 4px; }
+  .sheet { padding: 24px 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .toast.on { animation: none; } .chev { transition: none; } }
+</style>
+</head>
+<body>
+<div class="mockbar"><b>Proposal A · Rail</b><span>History lives in the left rail; masks get a side panel.</span>
+  <nav aria-label="Mockup screens"><button data-go="upload">Upload</button><button data-go="review">Review</button><button data-go="history">History</button></nav></div>
+
+<div class="app">
+  <aside class="rail">
+    <div class="brand"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="3" y="2" width="14" height="18" rx="2" fill="none" stroke="#0b6b66" stroke-width="2"/><path d="M6.5 8h7M6.5 12h4" stroke="#0b6b66" stroke-width="2"/></svg>Contract Check</div>
+    <ol class="steps" id="steps"></ol>
+    <h2>Earlier analyses</h2>
+    <ul class="earlier" id="earlier"></ul>
+    <button class="link" data-go="history">All history</button>
+  </aside>
+  <main id="main" tabindex="-1"></main>
+</div>
+<div class="pop" id="pop"><button id="popBtn" type="button"></button></div>
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="undo" type="button">Undo</button></div>
+
+<script src="common.js"></script>
+<script>
+const M = window.MOCK;
+let screen = new URLSearchParams(location.search).get("s") || "upload";
+let masks = M.SEED_MASKS.map((m) => ({ ...m }));
+let view = "masked", hot = null, history = M.HISTORY.slice(), selected = "nda", lastRemoved = null;
+const $ = (s) => document.querySelector(s);
+const STEPS = [["Upload", "Choose type and file"], ["Mask and review", "Approve what leaves"], ["Analyze with Gemini", "Masked text only"], ["Results", "Originals restored here"]];
+
+function renderRail() {
+  const cur = screen === "review" ? 1 : 0;
+  $("#steps").innerHTML = STEPS.map((s, i) => `<li ${i === cur && screen !== "history" ? 'aria-current="step"' : ""}>${s[0]}<small>${i === cur && screen !== "history" ? s[1] : ""}</small></li>`).join("");
+  $("#earlier").innerHTML = history.slice(0, 3).map((h) => `<li><button data-go="history" data-open="${h.id}"><b>${M.esc(h.title)}</b><span>${M.fmtDate(h.date)} · ${h.risks.HIGH} high risk${h.risks.HIGH === 1 ? "" : "s"}</span></button></li>`).join("") || '<li style="color:var(--muted);font-size:.86rem">Nothing yet. Finished analyses show up here.</li>';
+}
+
+function uploadView() {
+  const last = history[0];
+  return `<h1>Upload the contract you want checked</h1>
+  <p class="lead">The file is read inside this tab. Before anything is sent, you’ll see exactly what the cloud will receive.</p>
+  <fieldset><legend>What kind of contract is it?</legend>
+    <div class="types" role="radiogroup">${M.CONTRACT_TYPES.map((t) => `<div class="type"><input type="radio" name="ct" id="ct-${t.id}" ${t.enabled ? "" : "disabled"} ${t.id === selected ? "checked" : ""} value="${t.id}"><label for="ct-${t.id}"><b>${t.label}</b><span>${t.desc}</span></label>${t.enabled ? "" : '<em class="soon">Coming soon</em>'}</div>`).join("")}</div>
+    <p class="type-note">Only NDAs are supported today. The checklist and prompts differ for each contract type.</p></fieldset>
+  <label class="drop"><input type="file" hidden><strong>Drop a .txt or PDF file here, or choose one</strong><span>Text up to 50 KB, or a PDF up to 10 MB and 20 pages.</span></label>
+  ${last ? `<div class="resume"><b>Pick up where you left off</b><small>${M.esc(last.title)} · analyzed ${M.daysAgo(last.date)} · ${last.risks.HIGH} high, ${last.risks.MEDIUM} medium</small><button class="btn line sm" data-go="history" data-open="${last.id}">View result</button></div>` : ""}`;
+}
+
+function panelItem(m) {
+  const n = M.count(masks, m);
+  const src = m.src === "you" ? '<span class="you">Added by you</span>' : m.src === "pattern" ? "Pattern" : "On-device model";
+  return `<li data-id="${m.id}" class="${hot === m.id ? "hot" : ""}"><span class="ph">${M.placeholder(masks, m)}</span><span class="orig">${M.esc(m.text)}</span><span class="meta">${M.TYPE_LABEL[m.type]} · ${n}× · ${src}</span><button class="x" data-rm="${m.id}" aria-label="Unmask ${M.esc(m.text)}">×</button></li>`;
+}
+
+function reviewView() {
+  return `<h1>Check what the cloud will see</h1>
+  <p class="lead">Every value below is replaced before anything leaves this tab. Missed something? Select it in the document, or add it on the right. Remove anything that doesn’t need hiding.</p>
+  <div class="review"><div>
+    <div class="toolbar"><div class="seg" role="group" aria-label="View"><button data-view="masked" aria-pressed="${view === "masked"}">What the cloud sees</button><button data-view="original" aria-pressed="${view === "original"}">Your original</button></div></div>
+    <article class="sheet" id="doc"></article>
+    <div class="actionbar"><button class="btn">Send masked text to Gemini</button><span id="sum"></span></div></div>
+    <section class="panel" aria-labelledby="ph"><h2 id="ph">Masks <span id="cnt" style="font-weight:400;color:var(--muted)"></span></h2><p>Same text, same placeholder everywhere.</p>
+      <ul class="ml" id="ml"></ul>
+      <form class="add" id="addf" novalidate><label for="nt">Mask something else</label><div class="row"><input id="nt" autocomplete="off" placeholder="Text exactly as written"><select id="ntype" aria-label="Type">${["PARTY", "PERSON", "ADDRESS", "CONTACT", "AMOUNT", "DATE", "PROJECT", "OTHER"].map((t) => `<option value="${t}">${M.TYPE_LABEL[t]}</option>`).join("")}</select></div><p class="err" id="err" role="alert"></p><button class="btn sm" type="submit">Add mask</button><p class="hint">Masks added here are never saved to your history.</p></form>
+    </section></div>`;
+}
+
+function paintReview() {
+  M.render($("#doc"), masks, view);
+  $("#ml").innerHTML = masks.map(panelItem).join("");
+  $("#cnt").textContent = `(${masks.length})`;
+  const n = masks.reduce((a, m) => a + M.count(masks, m), 0);
+  $("#sum").textContent = `${n} values hidden in ${masks.length} masks`;
+  if (hot) document.querySelectorAll(`.mk[data-id="${hot}"]`).forEach((e) => e.classList.add("hot"));
+}
+
+function historyView() {
+  const rows = history.map((h) => {
+    const t = h.risks.HIGH + h.risks.MEDIUM + h.risks.LOW || 1;
+    return `<details class="h" id="d-${h.id}"><summary><span class="date">${M.fmtDate(h.date)}</span><span class="t"><b>${M.esc(h.title)}</b><small>${h.type || "NDA"} · ${M.esc(h.file)}</small></span>
+    <span class="h-bar"><span class="bar" aria-hidden="true"><i class="h" style="width:${h.risks.HIGH / t * 100}%"></i><i class="m" style="width:${h.risks.MEDIUM / t * 100}%"></i><i class="l" style="width:${h.risks.LOW / t * 100}%"></i></span><span class="rk">▲ ${h.risks.HIGH}  ◆ ${h.risks.MEDIUM}  ● ${h.risks.LOW}</span></span>
+    <span class="eng h-eng ${h.engine === "on-device" ? "dev" : ""}">${h.engine === "on-device" ? "Quick analysis" : "Gemini"}</span><span class="chev" aria-hidden="true">›</span></summary>
+    <div class="hbody"><div class="note">Shown with placeholders. Real names were erased when that tab closed, so they can’t be restored.</div><p>${M.esc(h.summary)}</p><ul>${h.top.map((x) => `<li>${M.esc(x)}</li>`).join("")}</ul><div class="acts"><button class="btn line sm">Copy summary</button><button class="btn line sm" data-del="${h.id}">Remove from history</button></div></div></details>`;
+  }).join("");
+  const b = M.cookieBytes(history);
+  return `<h1>Earlier analyses</h1><p class="lead">Your last ${history.length} analyses, newest first. Open one to read its summary again.</p>
+  ${history.length ? `<div class="hist">${rows}</div>` : `<div class="resume"><b>No analyses yet</b><small>Finished analyses will be listed here.</small><button class="btn line sm" data-go="upload">Upload a contract</button></div>`}
+  <div class="store"><div>Saved in a cookie in this browser only. It holds titles, dates, risk counts and masked summaries. It never holds contract text or real names.<div class="meter" role="img" aria-label="${b} of ${M.COOKIE_LIMIT} bytes used"><i style="width:${b / M.COOKIE_LIMIT * 100}%"></i></div></div><button class="btn line sm" data-clear>Clear history</button></div>`;
+}
+
+function draw() {
+  document.querySelectorAll(".mockbar button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.go === screen));
+  $("#main").innerHTML = screen === "upload" ? uploadView() : screen === "review" ? reviewView() : historyView();
+  renderRail();
+  if (screen === "review") paintReview();
+}
+
+function toast(msg, undo) { $("#toastMsg").textContent = msg; $("#undo").style.display = undo ? "" : "none"; $("#toast").classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => $("#toast").classList.remove("on"), 5000); }
+
+function addMask(text, type) {
+  text = text.trim();
+  const err = !text ? "Type or select the text to mask." : masks.some((m) => m.text === text) ? `“${text}” is already masked.` : !M.PARAGRAPHS.join("\n").includes(text) ? `“${text}” doesn’t appear in this document. Match the spelling and capitals.` : "";
+  if (err) { const e = $("#err"); if (e) e.textContent = err; return false; }
+  const m = M.newMask(text, type); masks.push(m); hot = m.id; paintReview(); toast(`Masked “${text}” (${M.count(masks, m)}×)`, false); return true;
+}
+
+document.addEventListener("click", (e) => {
+  const t = e.target;
+  const go = t.closest("[data-go]");
+  if (go) { screen = go.dataset.go; draw(); if (go.dataset.open) { const d = $("#d-" + go.dataset.open); if (d) { d.open = true; d.scrollIntoView({ block: "center" }); } } return; }
+  const v = t.closest("[data-view]"); if (v) { view = v.dataset.view; document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.view === view)); paintReview(); return; }
+  const rm = t.closest("[data-rm]");
+  if (rm) { const i = masks.findIndex((m) => m.id === rm.dataset.rm); lastRemoved = { m: masks[i], i }; const name = masks[i].text; masks.splice(i, 1); paintReview(); toast(`Unmasked “${name}”`, true); return; }
+  if (t.closest("#undo") && lastRemoved) { masks.splice(lastRemoved.i, 0, lastRemoved.m); lastRemoved = null; paintReview(); $("#toast").classList.remove("on"); return; }
+  const mk = t.closest(".mk"); if (mk) { hot = mk.dataset.id; paintReview(); $(`#ml li[data-id="${hot}"]`)?.scrollIntoView({ block: "nearest" }); return; }
+  const del = t.closest("[data-del]"); if (del) { history = history.filter((h) => h.id !== del.dataset.del); draw(); return; }
+  if (t.closest("[data-clear]")) { history = []; draw(); return; }
+  if (t.closest("#popBtn")) { const s = $("#popBtn").dataset.text; if (addMask(s, "OTHER")) { getSelection().removeAllRanges(); $("#pop").classList.remove("on"); } }
+});
+document.addEventListener("submit", (e) => { e.preventDefault(); if (addMask($("#nt").value, $("#ntype").value)) { $("#nt").value = ""; $("#err").textContent = ""; } });
+document.addEventListener("input", (e) => { if (e.target.id === "nt") $("#err").textContent = ""; });
+M.onSelect(document.body, (text, rect) => {
+  const p = $("#pop"), doc = $("#doc");
+  if (!text || !doc || !doc.contains(getSelection().anchorNode)) return p.classList.remove("on");
+  $("#popBtn").textContent = `Mask “${text.length > 24 ? text.slice(0, 24) + "…" : text}”`; $("#popBtn").dataset.text = text;
+  p.style.left = rect.left + rect.width / 2 + "px"; p.style.top = rect.top - 8 + "px"; p.classList.add("on");
+});
+$("#pop").addEventListener("mousedown", (e) => e.preventDefault());
+draw();
+</script>
+</body>
+</html>

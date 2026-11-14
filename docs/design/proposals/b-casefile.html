@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposal B: Case file</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ground: #e6eaf0; --sheet: #ffffff; --ink: #0e1a2c; --muted: #5a6677; --rule: #cbd3de;
+  --tab: #dfe5ee; --manila: #ecd9a0; --device: #0b6b66; --device-tint: #d6ece9; --cloud: #2b3478; --cloud-tint: #e3e6f6;
+  --high: #b3261e; --med: #96590a; --low: #3d6b54; --you: #7a3b00; --you-tint: #f7e6d2;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 400 16px/1.5 "Instrument Sans", "Noto Sans KR", system-ui, sans-serif; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--device); outline-offset: 2px; border-radius: 3px; }
+.mockbar { position: sticky; top: 0; z-index: 50; display: flex; gap: 16px; align-items: center; padding: 8px 24px; background: #0f161a; color: #cfd8dc; font-size: .8rem; }
+.mockbar b { color: #fff; } .mockbar nav { display: flex; gap: 4px; margin-left: auto; }
+.mockbar button { background: none; border: 1px solid #3a4a52; color: #cfd8dc; padding: 3px 12px; border-radius: 99px; cursor: pointer; }
+.mockbar button[aria-pressed="true"] { background: #cfd8dc; color: #0f161a; }
+
+header.top { background: var(--ink); color: #fff; }
+.top .in { max-width: 1160px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; gap: 32px; height: 56px; }
+.top .brand { font-weight: 700; letter-spacing: -.01em; }
+.top nav { display: flex; gap: 4px; height: 100%; }
+.top nav button { background: none; border: 0; color: #aab6c6; padding: 0 14px; cursor: pointer; font-weight: 500; border-bottom: 3px solid transparent; }
+.top nav button[aria-current] { color: #fff; border-color: var(--manila); }
+.top .priv { margin-left: auto; font-size: .82rem; color: #aab6c6; display: flex; gap: 8px; align-items: center; }
+.top .priv i { width: 8px; height: 8px; border-radius: 50%; background: #5fc4bb; }
+main { max-width: 1160px; margin: 0 auto; padding: 40px 24px 96px; }
+h1 { font: 500 2.5rem/1.1 "Newsreader", Georgia, serif; letter-spacing: -.02em; margin: 0 0 12px; max-width: 22ch; }
+h2 { font-size: 1rem; margin: 0; }
+.lead { color: var(--muted); max-width: 62ch; margin: 0 0 24px; }
+.btn { background: var(--ink); color: #fff; border: 0; border-radius: 6px; padding: 10px 18px; font-weight: 600; cursor: pointer; }
+.btn.line { background: none; color: var(--ink); border: 1.5px solid var(--ink); }
+.btn.sm { padding: 5px 12px; font-size: .88rem; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+/* home */
+.back { margin-bottom: 40px; }
+.back h1 em { font-style: normal; border-bottom: 3px solid var(--manila); }
+.fbar { display: flex; gap: 12px; align-items: center; margin: 0 0 12px; }
+.fbar input { flex: 1; max-width: 320px; padding: 8px 12px; border: 1.5px solid var(--rule); border-radius: 6px; background: #fff; }
+.fbar span { margin-left: auto; color: var(--muted); font-size: .86rem; }
+.month { font: 500 .82rem "IBM Plex Mono", monospace; color: var(--muted); padding: 22px 0 6px; }
+.tbl { background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.rowh { display: grid; grid-template-columns: 64px minmax(0, 1fr) 70px 230px 120px; gap: 16px; align-items: center; padding: 14px 18px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--rule); cursor: pointer; }
+.rowh:last-child { border-bottom: 0; }
+.rowh:hover, .rowh[aria-expanded="true"] { background: #f3f6fa; }
+.date { font: 500 .84rem "IBM Plex Mono", monospace; color: var(--muted); }
+.rowh b { display: block; font-weight: 600; } .rowh small { color: var(--muted); }
+.tag { font-size: .78rem; font-weight: 600; background: var(--manila); border-radius: 4px; padding: 1px 8px; justify-self: start; }
+.bar { display: flex; height: 8px; border-radius: 2px; overflow: hidden; background: var(--rule); }
+.bar .h { background: var(--high); } .bar .m { background: var(--med); } .bar .l { background: var(--low); }
+.rk { font-size: .78rem; color: var(--muted); margin-top: 4px; }
+.eng { font-size: .84rem; } .eng.dev { color: var(--device); font-weight: 600; }
+.empty { padding: 36px; text-align: center; color: var(--muted); }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100%); background: var(--sheet); box-shadow: -20px 0 50px -20px rgba(14,26,44,.4); z-index: 60; transform: translateX(105%); transition: transform .22s ease-out; overflow: auto; padding: 24px 28px; }
+.drawer.on { transform: none; }
+.drawer h2 { font: 500 1.5rem/1.2 "Newsreader", serif; margin: 12px 0 4px; }
+.drawer .note { background: var(--cloud-tint); color: var(--cloud); border-radius: 6px; padding: 8px 12px; font-size: .86rem; margin: 16px 0; }
+.drawer p.sum { font: 400 1.05rem/1.65 "Newsreader", serif; }
+.drawer li { margin-bottom: 6px; }
+.scrim { position: fixed; inset: 0; background: rgba(14,26,44,.35); z-index: 55; display: none; } .scrim.on { display: block; }
+.store { margin-top: 24px; display: flex; gap: 24px; align-items: center; font-size: .86rem; color: var(--muted); flex-wrap: wrap; }
+.meter { width: 160px; height: 6px; background: var(--rule); border-radius: 3px; overflow: hidden; } .meter i { display: block; height: 100%; background: var(--device); }
+
+/* new analysis: folder tabs */
+.tabs { display: flex; gap: 3px; align-items: flex-end; overflow-x: auto; padding-top: 6px; scrollbar-width: none; }
+.tab { position: relative; flex: none; }
+.tab input { position: absolute; inset: 0; opacity: 0; }
+.tab label { display: block; padding: 9px 18px; border-radius: 8px 8px 0 0; background: var(--tab); color: var(--muted); font-weight: 500; cursor: pointer; border: 1px solid var(--rule); border-bottom: 0; white-space: nowrap; }
+.tab input:checked + label { background: var(--sheet); color: var(--ink); font-weight: 700; padding-top: 13px; margin-bottom: -1px; box-shadow: inset 0 4px 0 var(--manila); z-index: 2; position: relative; }
+.tab input:disabled + label { cursor: not-allowed; background: repeating-linear-gradient(135deg, var(--tab) 0 6px, #d4dbe6 6px 7px); color: #8592a4; }
+.tab input:focus-visible + label { outline: 3px solid var(--device); }
+.folder { background: var(--sheet); border: 1px solid var(--rule); border-radius: 0 8px 8px 8px; padding: 28px; display: grid; grid-template-columns: 1fr 280px; gap: 32px; }
+.drop { display: grid; place-content: center; text-align: center; gap: 4px; min-height: 240px; border: 2px dashed var(--device); border-radius: 8px; padding: 24px; cursor: pointer; background: #fafcfd; }
+.drop strong { font-size: 1.1rem; } .drop span { color: var(--muted); font-size: .9rem; }
+.covers h2 { margin-bottom: 8px; } .covers ul { margin: 0; padding: 0; list-style: none; }
+.covers li { padding: 7px 0; border-top: 1px solid var(--rule); font-size: .92rem; }
+.covers p { color: var(--muted); font-size: .84rem; margin: 12px 0 0; }
+.tabnote { margin: 10px 0 0; font-size: .86rem; color: var(--muted); }
+
+/* review ledger */
+.rv { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 28px; align-items: start; }
+.sheet { background: var(--sheet); border: 1px solid var(--rule); border-radius: 4px; padding: 40px 48px; font: 400 1.1rem/1.75 "Newsreader", Georgia, serif; }
+.sheet p { margin: 0 0 1em; }
+.mk { font: 500 .78em "IBM Plex Mono", monospace; border: 0; padding: 2px 6px; border-radius: 3px; cursor: pointer; background: var(--cloud-tint); color: var(--cloud); }
+.mk.original { font: inherit; background: var(--device-tint); box-shadow: inset 0 -2px 0 var(--device); padding: 0 2px; border-radius: 2px; }
+.mk.by-you.masked { background: var(--you-tint); color: var(--you); box-shadow: inset 0 0 0 1px var(--you); }
+.mk.hot { outline: 3px solid var(--ink); outline-offset: 1px; }
+.seg { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 6px; overflow: hidden; margin-bottom: 14px; }
+.seg button { border: 0; background: none; padding: 5px 14px; cursor: pointer; white-space: nowrap; } .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.ledger { position: sticky; top: 72px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.ledger header { padding: 14px 16px; border-bottom: 1px solid var(--rule); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ledger header small { color: var(--muted); }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th { text-align: left; font-weight: 600; font-size: .78rem; color: var(--muted); padding: 8px 8px; border-bottom: 1px solid var(--rule); background: #f6f8fb; }
+td { padding: 8px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+th:first-child, td:first-child { width: 44px; text-align: center; }
+tr.off td:not(:first-child):not(:last-child) { color: #8a95a5; text-decoration: line-through; }
+tr.hot { background: var(--device-tint); }
+td .ph { font: 500 .76rem "IBM Plex Mono", monospace; color: var(--cloud); display: block; }
+td .src { font-size: .72rem; color: var(--muted); } td .src.you { color: var(--you); font-weight: 600; }
+td .o { font-family: "Newsreader", serif; overflow-wrap: anywhere; }
+.chk { width: 22px; height: 22px; accent-color: var(--device); cursor: pointer; }
+.x { border: 0; background: none; width: 28px; height: 28px; border-radius: 4px; cursor: pointer; color: var(--muted); font-size: 1.1rem; } .x:hover { color: var(--high); background: #f6d9d6; }
+tr.draft td { background: var(--you-tint); }
+.draft input[type=text], .draft select { width: 100%; padding: 5px 7px; border: 1.5px solid var(--you); border-radius: 5px; background: #fff; }
+.draft .acts { display: flex; gap: 6px; margin-top: 6px; }
+.dh { font-size: .8rem; color: var(--you); margin-top: 4px; min-height: 1.2em; }
+.ledger footer { padding: 12px 16px; display: grid; gap: 8px; border-top: 1px solid var(--rule); background: #f6f8fb; }
+.add { display: flex; gap: 8px; } .add input { flex: 1; min-width: 0; padding: 7px 9px; border: 1.5px solid var(--rule); border-radius: 6px; }
+.ledger footer p { margin: 0; font-size: .8rem; color: var(--muted); }
+.pop { position: fixed; z-index: 30; transform: translate(-50%, -100%); display: none; } .pop.on { display: block; }
+.pop button { background: var(--ink); color: #fff; border: 0; border-radius: 6px; padding: 6px 12px; font-weight: 600; cursor: pointer; box-shadow: 0 8px 20px -6px rgba(0,0,0,.5); }
+.cta { margin-top: 22px; display: flex; gap: 14px; align-items: center; } .cta span { color: var(--muted); font-size: .88rem; }
+@media (max-width: 960px) { .rv, .folder { grid-template-columns: 1fr; } .ledger { position: static; } .rowh { grid-template-columns: 56px 1fr 110px; } .rowh .tag, .rowh .eng { display: none; } .sheet { padding: 24px 20px; } h1 { font-size: 2rem; } }
+@media (prefers-reduced-motion: reduce) { .drawer { transition: none; } }
+</style>
+</head>
+<body>
+<div class="mockbar"><b>Proposal B · Case file</b><span>History is the home screen; folder tabs pick the type; masks live in a ledger.</span>
+  <nav aria-label="Mockup screens"><button data-go="home">Home</button><button data-go="new">New analysis</button><button data-go="review">Review</button></nav></div>
+<header class="top"><div class="in"><span class="brand">Contract Check</span>
+  <nav aria-label="Main"><button data-go="home" id="n-home">Analyses</button><button data-go="new" id="n-new">New analysis</button></nav>
+  <span class="priv"><i></i>Contract text stays in this tab</span></div></header>
+<main id="main" tabindex="-1"></main>
+<div class="scrim" id="scrim"></div><aside class="drawer" id="drawer" aria-label="Analysis details"></aside>
+<div class="pop" id="pop"><button id="popBtn" type="button">Add to mask list</button></div>
+
+<script src="common.js"></script>
+<script>
+const M = window.MOCK, $ = (s) => document.querySelector(s);
+let screen = new URLSearchParams(location.search).get("s") || "home";
+let all = M.SEED_MASKS.map((m) => ({ ...m })), view = "masked", hot = null, draft = null, history = M.HISTORY.slice(), q = "", sel = "nda";
+const active = () => all.filter((m) => !m.off);
+const COVERS = ["Term and survival of duties", "What counts as confidential", "Exclusions and residuals", "Remedies and damages", "Governing law and venue"];
+
+function riskBar(h) { const t = h.risks.HIGH + h.risks.MEDIUM + h.risks.LOW || 1; return `<span class="bar" aria-hidden="true"><i class="h" style="width:${h.risks.HIGH / t * 100}%"></i><i class="m" style="width:${h.risks.MEDIUM / t * 100}%"></i><i class="l" style="width:${h.risks.LOW / t * 100}%"></i></span><span class="rk">▲ ${h.risks.HIGH} high  ◆ ${h.risks.MEDIUM} medium  ● ${h.risks.LOW} low</span>`; }
+
+function homeView() {
+  const last = history[0];
+  const list = history.filter((h) => !q || (h.title + h.file).toLowerCase().includes(q.toLowerCase()));
+  let out = "", cur = "";
+  list.forEach((h) => { const mo = new Date(h.date + "T00:00:00").toLocaleDateString("en-US", { month: "long", year: "numeric" }); if (mo !== cur) { if (cur) out += "</div>"; out += `<div class="month">${mo}</div><div class="tbl">`; cur = mo; }
+    out += `<button class="rowh" data-open="${h.id}" aria-expanded="false"><span class="date">${M.fmtDate(h.date)}</span><span><b>${M.esc(h.title)}</b><small>${M.esc(h.file)}</small></span><span class="tag">NDA</span><span>${riskBar(h)}</span><span class="eng ${h.engine === "on-device" ? "dev" : ""}">${h.engine === "on-device" ? "Quick analysis" : "Gemini"}</span></button>`; });
+  if (cur) out += "</div>";
+  const b = M.cookieBytes(history);
+  return `<section class="back"><h1>${last ? `Welcome back. <em>${M.esc(last.title)}</em> was checked ${M.daysAgo(last.date)}.` : "Check your first contract."}</h1>
+    <p class="lead">${last ? `It had ${last.risks.HIGH} high-risk and ${last.risks.MEDIUM} medium-risk findings.` : "Upload a contract and your analyses will be listed here."}</p>
+    <div class="row">${last ? `<button class="btn" data-open="${last.id}">Reopen result</button>` : ""}<button class="btn ${last ? "line" : ""}" data-go="new">Check a new contract</button></div></section>
+  <div class="fbar"><input type="search" id="q" placeholder="Filter by title or file name" aria-label="Filter analyses" value="${M.esc(q)}"><span>${list.length} of ${history.length} analyses</span></div>
+  ${out || `<div class="tbl"><div class="empty">${history.length ? `No analysis matches “${M.esc(q)}”.` : "No analyses yet. Finished analyses are listed here."}</div></div>`}
+  <div class="store"><span>Saved in a cookie in this browser only: titles, dates, risk counts, masked summaries. Never contract text or real names.</span><span class="meter" role="img" aria-label="${b} of ${M.COOKIE_LIMIT} bytes"><i style="width:${b / M.COOKIE_LIMIT * 100}%"></i></span><button class="btn line sm" data-clear>Clear history</button></div>`;
+}
+
+function newView() {
+  return `<h1>What kind of contract are you checking?</h1><p class="lead">Pick the file tab that matches. Each type gets its own checklist.</p>
+  <div class="tabs" role="radiogroup" aria-label="Contract type">${M.CONTRACT_TYPES.map((t) => `<div class="tab"><input type="radio" name="ct" id="t-${t.id}" value="${t.id}" ${t.enabled ? "" : "disabled"} ${t.id === sel ? "checked" : ""}><label for="t-${t.id}" title="${t.enabled ? "" : "Coming soon"}">${t.label}${t.enabled ? "" : " (soon)"}</label></div>`).join("")}</div>
+  <div class="folder"><label class="drop"><input type="file" hidden><strong>Drop a .txt or PDF here, or choose one</strong><span>Text up to 50 KB, or a PDF up to 10 MB and 20 pages.</span></label>
+    <div class="covers"><h2>What the NDA check covers</h2><ul>${COVERS.map((c) => `<li>${c}</li>`).join("")}</ul><p>Other contract types are coming. Until then, their tabs stay locked.</p></div></div>`;
+}
+
+function ledgerRows() {
+  const act = active();
+  const draftRow = draft ? `<tr class="draft"><td aria-hidden="true">+</td><td colspan="2"><input type="text" id="dtext" value="${M.esc(draft.text)}" aria-label="Text to mask"><div class="dh" id="derr" role="alert"></div></td><td><select id="dtype" aria-label="Type">${Object.keys(M.TYPE_LABEL).map((t) => `<option value="${t}">${M.TYPE_LABEL[t]}</option>`).join("")}</select><div class="acts"><button class="btn sm" data-dok>Add</button><button class="btn line sm" data-dno>Cancel</button></div></td></tr>` : "";
+  return draftRow + all.map((m) => `<tr data-id="${m.id}" class="${m.off ? "off" : ""} ${hot === m.id ? "hot" : ""}"><td><input type="checkbox" class="chk" data-tog="${m.id}" ${m.off ? "" : "checked"} aria-label="Mask ${M.esc(m.text)}"></td>
+    <td><span class="ph">${m.off ? "not masked" : M.placeholder(act, m)}</span><span class="src ${m.src === "you" ? "you" : ""}">${M.TYPE_LABEL[m.type]} · ${m.src === "you" ? "added by you" : m.src === "pattern" ? "pattern" : "on-device model"}</span></td>
+    <td><span class="o">${M.esc(m.text)}</span></td><td>${m.src === "you" ? `<button class="x" data-rm="${m.id}" aria-label="Delete ${M.esc(m.text)}">×</button>` : ""}</td></tr>`).join("");
+}
+
+function reviewView() {
+  return `<h1>Check what the cloud will see</h1><p class="lead">Untick a row to leave a value visible. Select text in the contract to add a mask of your own.</p>
+  <div class="rv"><div><div class="seg" role="group" aria-label="View"><button data-view="masked" aria-pressed="${view === "masked"}">What the cloud sees</button><button data-view="original" aria-pressed="${view === "original"}">Your original</button></div><article class="sheet" id="doc"></article>
+    <div class="cta"><button class="btn">Send masked text to Gemini</button><span id="sum"></span></div></div>
+    <section class="ledger" aria-label="Mask list"><header><h2>Mask list</h2><small id="cnt"></small></header>
+      <table><thead><tr><th><span class="sr" style="position:absolute;left:-999px">Masked</span>On</th><th>Placeholder</th><th>Original</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+      <footer><form class="add" id="af" novalidate><input id="nt" placeholder="Type text to mask" aria-label="Text to mask" autocomplete="off"><button class="btn sm" type="submit">Add</button></form><p>Masks you add are used for this analysis only and are not saved to history.</p></footer></section></div>`;
+}
+function paint() {
+  M.render($("#doc"), active(), view); $("#rows").innerHTML = ledgerRows();
+  $("#cnt").textContent = `${active().length} on · ${all.length - active().length} off`;
+  $("#sum").textContent = `${active().reduce((a, m) => a + M.count(active(), m), 0)} values hidden`;
+  if (hot) document.querySelectorAll(`.mk[data-id="${hot}"]`).forEach((e) => e.classList.add("hot"));
+  if (draft) $("#dtext")?.focus();
+}
+
+function openDrawer(id) {
+  const h = history.find((x) => x.id === id);
+  $("#drawer").innerHTML = `<button class="btn line sm" data-close>Close</button><h2>${M.esc(h.title)}</h2><small style="color:var(--muted)">${M.fmtDate(h.date)} · ${M.esc(h.file)} · ${h.engine === "on-device" ? "Quick analysis on this device" : "Gemini"}</small>
+  <div style="margin:14px 0">${riskBar(h)}</div><div class="note">Shown with placeholders. Real names were erased when that tab closed.</div><p class="sum">${M.esc(h.summary)}</p><h2>Top findings</h2><ul>${h.top.map((x) => `<li>${M.esc(x)}</li>`).join("")}</ul>
+  <div class="row" style="margin-top:20px"><button class="btn line sm">Copy summary</button><button class="btn line sm" data-del="${h.id}">Remove from history</button></div>`;
+  $("#drawer").classList.add("on"); $("#scrim").classList.add("on"); $("#drawer button").focus();
+}
+const closeDrawer = () => { $("#drawer").classList.remove("on"); $("#scrim").classList.remove("on"); };
+
+function draw() {
+  closeDrawer();
+  document.querySelectorAll(".mockbar button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.go === screen));
+  $("#n-home").toggleAttribute("aria-current", screen === "home"); $("#n-new").toggleAttribute("aria-current", screen !== "home");
+  $("#main").innerHTML = screen === "home" ? homeView() : screen === "new" ? newView() : reviewView();
+  if (screen === "review") paint();
+}
+function addMask(text, type) {
+  text = text.trim();
+  const err = !text ? "Enter the text to mask." : all.some((m) => m.text === text) ? `“${text}” is already in the list.` : !M.PARAGRAPHS.join("\n").includes(text) ? `“${text}” isn’t in this contract. Check spelling and capitals.` : "";
+  if (err) { ($("#derr") || $("#nt")).setCustomValidity?.(""); if ($("#derr")) $("#derr").textContent = err; else { $("#nt").placeholder = err; $("#nt").value = ""; } return false; }
+  const m = M.newMask(text, type); all.unshift(m); hot = m.id; draft = null; paint(); return true;
+}
+document.addEventListener("click", (e) => {
+  const t = e.target, g = (s) => t.closest(s);
+  if (g("[data-go]")) { screen = g("[data-go]").dataset.go; return draw(); }
+  if (g("[data-open]")) return openDrawer(g("[data-open]").dataset.open);
+  if (g("[data-close]") || g("#scrim")) return closeDrawer();
+  if (g("[data-del]")) { history = history.filter((h) => h.id !== g("[data-del]").dataset.del); return draw(); }
+  if (g("[data-clear]")) { history = []; return draw(); }
+  if (g("[data-view]")) { view = g("[data-view]").dataset.view; document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.view === view)); return paint(); }
+  if (g("[data-rm]")) { all = all.filter((m) => m.id !== g("[data-rm]").dataset.rm); return paint(); }
+  if (g("[data-dok]")) return addMask($("#dtext").value, $("#dtype").value);
+  if (g("[data-dno]")) { draft = null; return paint(); }
+  if (g(".mk")) { hot = g(".mk").dataset.id; paint(); return $(`tr[data-id="${hot}"]`)?.scrollIntoView({ block: "nearest" }); }
+  if (g("#popBtn")) { draft = { text: $("#popBtn").dataset.text }; getSelection().removeAllRanges(); $("#pop").classList.remove("on"); return paint(); }
+});
+document.addEventListener("change", (e) => { if (e.target.dataset.tog) { const m = all.find((x) => x.id === e.target.dataset.tog); m.off = !e.target.checked; paint(); } });
+document.addEventListener("submit", (e) => { e.preventDefault(); const v = $("#nt").value; if (v.trim() && addMask(v, "OTHER")) $("#nt").value = ""; else if (!v.trim()) $("#nt").placeholder = "Enter the text to mask."; });
+document.addEventListener("input", (e) => { if (e.target.id === "q") { q = e.target.value; const pos = q.length; draw(); const i = $("#q"); i.focus(); i.setSelectionRange(pos, pos); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeDrawer(); if (draft) { draft = null; paint(); } } if (e.key === "Enter" && e.target.id === "dtext") { e.preventDefault(); addMask(e.target.value, $("#dtype").value); } });
+M.onSelect(document.body, (text, rect) => { const p = $("#pop"), doc = $("#doc"); if (!text || !doc || !doc.contains(getSelection().anchorNode)) return p.classList.remove("on"); $("#popBtn").dataset.text = text; p.style.left = rect.left + rect.width / 2 + "px"; p.style.top = rect.top - 8 + "px"; p.classList.add("on"); });
+$("#pop").addEventListener("mousedown", (e) => e.preventDefault());
+draw();
+</script>
+</body>
+</html>

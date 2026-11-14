@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposal C: Redaction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&family=DM+Mono:wght@500&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d1417; --panel: #141e23; --line: #26343b; --txt: #e6ecee; --dim: #94a5ad;
+  --paper: #f4f5f2; --paper-ink: #1a2227; --bar: #05080a; --bar-txt: #8fa3ab;
+  --device: #5fc4bb; --device-ink: #06302d; --cloud: #8f9bf0; --amber: #f2b35c;
+  --high: #ff8a80; --med: #f2b35c; --low: #86c9a5;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--txt); font: 400 16px/1.5 "Bricolage Grotesque", "Noto Sans KR", system-ui, sans-serif; min-height: 100vh; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--device); outline-offset: 2px; border-radius: 4px; }
+.mockbar { position: sticky; top: 0; z-index: 90; display: flex; gap: 16px; align-items: center; padding: 8px 24px; background: #000; color: #cfd8dc; font-size: .8rem; }
+.mockbar b { color: #fff; } .mockbar nav { display: flex; gap: 4px; margin-left: auto; }
+.mockbar button { background: none; border: 1px solid #3a4a52; color: #cfd8dc; padding: 3px 12px; border-radius: 99px; cursor: pointer; }
+.mockbar button[aria-pressed="true"] { background: #cfd8dc; color: #000; }
+
+.bar { display: flex; align-items: center; gap: 16px; max-width: 1080px; margin: 0 auto; padding: 18px 24px; }
+.brand { font-weight: 700; letter-spacing: -.01em; }
+.pill { font-size: .82rem; color: var(--dim); display: flex; gap: 8px; align-items: center; } .pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--device); }
+.recent { margin-left: auto; display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 99px; padding: 6px 8px 6px 16px; cursor: pointer; font-weight: 600; }
+.recent b { background: var(--device); color: var(--device-ink); border-radius: 99px; min-width: 24px; text-align: center; padding: 0 7px; font-size: .84rem; }
+main { max-width: 1080px; margin: 0 auto; padding: 48px 24px 140px; }
+.btn { background: var(--txt); color: var(--bg); border: 0; border-radius: 8px; padding: 11px 20px; font-weight: 700; cursor: pointer; }
+.btn.line { background: none; color: var(--txt); border: 1.5px solid #4a5b63; } .btn.sm { padding: 5px 12px; font-size: .88rem; }
+
+/* upload: the sentence */
+.say { font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1.12; letter-spacing: -.03em; font-weight: 600; margin: 24px 0 36px; max-width: 18ch; }
+.pick { position: relative; display: inline-block; vertical-align: baseline; }
+.pick > button { font: inherit; letter-spacing: inherit; background: var(--device); color: var(--device-ink); border: 0; border-radius: 12px; padding: 0 .3em 0 .3em; cursor: pointer; font-weight: 700; display: inline-flex; align-items: center; gap: .15em; }
+.pick > button svg { width: .5em; height: .5em; }
+.menu { position: absolute; top: calc(100% + 10px); left: 0; z-index: 20; width: 320px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 6px; font-size: 1rem; letter-spacing: 0; font-weight: 400; box-shadow: 0 24px 50px -10px #000; display: none; }
+.menu.on { display: block; }
+.menu [role=option] { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+.menu [role=option] span { grid-column: 1; color: var(--dim); font-size: .82rem; }
+.menu [role=option] em { grid-row: 1; grid-column: 2; font-style: normal; font-size: .74rem; color: var(--dim); border: 1px solid var(--line); border-radius: 99px; padding: 0 8px; align-self: center; }
+.menu [aria-selected="true"] { background: #1b2b30; }
+.menu [aria-selected="true"]::after { content: "✓"; grid-row: 1; grid-column: 2; color: var(--device); justify-self: end; font-weight: 700; }
+.menu [aria-disabled="true"] { opacity: .72; cursor: not-allowed; }
+.drop { display: block; border: 2px dashed #3b5058; border-radius: 16px; padding: 56px 32px; text-align: center; cursor: pointer; background: var(--panel); }
+.drop:hover { border-color: var(--device); }
+.drop strong { display: block; font-size: 1.2rem; } .drop span { color: var(--dim); font-size: .9rem; }
+.last { margin-top: 28px; display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; padding: 14px 18px; border: 1px solid var(--line); border-radius: 12px; }
+.last .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--high); }
+.last small { color: var(--dim); display: block; }
+
+/* review */
+.rv h1 { font-size: 2rem; letter-spacing: -.02em; margin: 0 0 6px; } .rv .lead { color: var(--dim); margin: 0 0 28px; max-width: 62ch; }
+.sheet { background: var(--paper); color: var(--paper-ink); border-radius: 3px; padding: 56px 72px; font: 400 1.14rem/1.8 "Literata", Georgia, serif; max-width: 820px; margin: 0 auto; box-shadow: 0 30px 80px -20px #000; }
+.sheet p { margin: 0 0 1.1em; }
+.mk { font: 500 .74em "DM Mono", monospace; border: 0; border-radius: 2px; padding: 3px 8px; cursor: pointer; background: var(--bar); color: var(--bar-txt); letter-spacing: .02em; }
+.mk.by-you.masked { box-shadow: inset 0 -2px 0 var(--amber); }
+.mk.original { font: inherit; background: rgba(95, 196, 187, .28); color: inherit; box-shadow: inset 0 -2px 0 #0b6b66; padding: 0 2px; }
+.mk:hover { filter: brightness(1.6); } .mk.original:hover { filter: none; background: rgba(95, 196, 187, .5); }
+.mk.sweep { animation: sweep .5s ease-out; }
+@keyframes sweep { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.sheet.tool-mask { cursor: text; } .sheet.tool-erase .mk { cursor: crosshair; outline: 1px dashed transparent; } .sheet.tool-erase .mk:hover { outline-color: var(--high); }
+.dock { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 6px; background: #1a272d; border: 1px solid #34464e; border-radius: 16px; padding: 8px; box-shadow: 0 20px 50px -10px #000; max-width: calc(100vw - 24px); flex-wrap: wrap; justify-content: center; }
+.dock .tool { display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 8px 14px; border-radius: 10px; cursor: pointer; font-weight: 600; white-space: nowrap; }
+.dock .tool[aria-pressed="true"] { background: var(--txt); color: var(--bg); }
+.dock .sep { width: 1px; align-self: stretch; background: #34464e; margin: 4px 4px; }
+.dock input { width: 170px; background: #0d1417; border: 1px solid #34464e; border-radius: 8px; padding: 7px 10px; }
+.dock .n { color: var(--dim); font-size: .86rem; padding: 0 8px; white-space: nowrap; }
+.dock .go { background: var(--device); color: var(--device-ink); border: 0; border-radius: 10px; padding: 9px 16px; font-weight: 700; cursor: pointer; margin-left: 4px; }
+.err { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); background: #4a1f1b; color: #f6c9c4; border-radius: 8px; padding: 8px 14px; font-size: .88rem; z-index: 41; display: none; max-width: calc(100vw - 24px); } .err.on { display: block; }
+.pop { position: absolute; z-index: 60; background: var(--panel); border: 1px solid #34464e; border-radius: 12px; padding: 10px; display: none; gap: 8px; width: 230px; box-shadow: 0 20px 40px -10px #000; font-family: "Bricolage Grotesque", sans-serif; color: var(--txt); }
+.pop.on { display: grid; } .pop b { font-size: .86rem; } .pop small { color: var(--dim); }
+.pop select { background: #0d1417; border: 1px solid #34464e; border-radius: 6px; padding: 6px; color: var(--txt); font: inherit; }
+.toast { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); background: var(--txt); color: var(--bg); border-radius: 10px; padding: 9px 12px 9px 16px; display: none; gap: 14px; align-items: center; z-index: 45; } .toast.on { display: flex; }
+.toast button { border: 1px solid #8a999f; background: none; border-radius: 6px; padding: 2px 10px; cursor: pointer; color: inherit; }
+
+/* timeline drawer */
+.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 91; display: none; } .scrim.on { display: block; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100%); background: var(--panel); border-left: 1px solid var(--line); z-index: 95; transform: translateX(105%); transition: transform .24s cubic-bezier(.2,.8,.2,1); overflow: auto; padding: 24px 28px 32px; }
+.drawer.on { transform: none; }
+.drawer h2 { font-size: 1.5rem; letter-spacing: -.02em; margin: 0 0 4px; } .drawer .sub { color: var(--dim); font-size: .9rem; margin: 0 0 24px; }
+.tl { list-style: none; margin: 0; padding: 0 0 0 22px; border-left: 2px solid var(--line); }
+.tl > li { position: relative; padding: 0 0 22px 18px; }
+.tl > li::before { content: ""; position: absolute; left: -31px; top: 6px; width: 14px; height: 14px; border-radius: 50%; background: var(--bg); border: 3px solid var(--c, var(--low)); }
+.tl .d { font: 500 .8rem "DM Mono", monospace; color: var(--dim); }
+.tl button.t { display: block; text-align: left; width: 100%; background: none; border: 0; padding: 2px 0; cursor: pointer; font-weight: 600; font-size: 1.04rem; }
+.tl button.t:hover { text-decoration: underline; text-underline-offset: 3px; }
+.chips { display: flex; gap: 10px; font-size: .82rem; color: var(--dim); margin-top: 2px; flex-wrap: wrap; }
+.chips .h { color: var(--high); } .chips .m { color: var(--med); } .chips .l { color: var(--low); } .chips .dev { color: var(--device); font-weight: 600; }
+.det { margin-top: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 10px; }
+.det p { margin: 0; font: 400 .98rem/1.6 "Literata", serif; color: #c9d4d8; }
+.det .note { font: 400 .8rem "Bricolage Grotesque", sans-serif; color: var(--cloud); }
+.det ul { margin: 0; padding-left: 18px; font-size: .9rem; } .det .acts { display: flex; gap: 8px; }
+.tfoot { border-top: 1px solid var(--line); padding-top: 16px; font-size: .84rem; color: var(--dim); display: grid; gap: 10px; }
+.meter { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; } .meter i { display: block; height: 100%; background: var(--device); }
+.tempty { border: 1px dashed var(--line); border-radius: 10px; padding: 24px; color: var(--dim); }
+@media (max-width: 760px) { .sheet { padding: 28px 22px; } .dock input { width: 120px; } }
+@media (prefers-reduced-motion: reduce) { .drawer { transition: none; } .mk.sweep { animation: none; } }
+</style>
+</head>
+<body>
+<div class="mockbar"><b>Proposal C · Redaction</b><span>History is a drawer on every screen; masking is marker and eraser.</span>
+  <nav aria-label="Mockup screens"><button data-go="upload">Upload</button><button data-go="review">Review</button><button data-go="recent">Recent open</button></nav></div>
+<div class="bar"><span class="brand">Contract Check</span><span class="pill"><i></i>Contract text stays in this tab</span>
+  <button class="recent" id="recentBtn" aria-haspopup="dialog">Recent analyses <b id="rc">5</b></button></div>
+<main id="main" tabindex="-1"></main>
+<div class="scrim" id="scrim"></div><aside class="drawer" id="drawer" role="dialog" aria-label="Recent analyses"></aside>
+<div class="pop" id="pop"></div><div class="toast" id="toast" role="status"><span id="tm"></span><button id="undo">Undo</button></div><div class="err" id="err" role="alert"></div>
+
+<script src="common.js"></script>
+<script>
+const M = window.MOCK, $ = (s) => document.querySelector(s);
+let screen = new URLSearchParams(location.search).get("s") || "upload";
+let masks = M.SEED_MASKS.map((m) => ({ ...m })), view = "masked", tool = "mask", history = M.HISTORY.slice(), sel = "nda", openId = null, removed = null, justAdded = null;
+
+function uploadView() {
+  const l = history[0], t = M.CONTRACT_TYPES.find((x) => x.id === sel);
+  return `<h1 class="say">Check this <span class="pick"><button id="pb" aria-haspopup="listbox" aria-expanded="false">${t.label}<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+    <div class="menu" id="menu" role="listbox" aria-label="Contract type">${M.CONTRACT_TYPES.map((c) => `<div role="option" tabindex="${c.enabled ? 0 : -1}" aria-selected="${c.id === sel}" aria-disabled="${!c.enabled}" data-ct="${c.id}"><b>${c.label}</b><span>${c.desc}</span>${c.enabled ? "" : "<em>Soon</em>"}</div>`).join("")}</div></span> for risks.</h1>
+  <label class="drop"><input type="file" hidden><strong>Drop a .txt or PDF file here, or choose one</strong><span>Text up to 50 KB, or a PDF up to 10 MB and 20 pages. Read in this tab only.</span></label>
+  ${l ? `<div class="last"><span class="dot" aria-hidden="true"></span><div><b>${M.esc(l.title)}</b><small>Last checked ${M.daysAgo(l.date)} · ${l.risks.HIGH} high, ${l.risks.MEDIUM} medium</small></div><button class="btn line sm" data-recent="${l.id}">Open</button></div>` : ""}`;
+}
+
+function reviewView() {
+  return `<section class="rv"><h1>Check what the cloud will see</h1><p class="lead">Black bars are what Gemini gets instead of your values. Use the marker to hide more, or the eraser to bring a value back.</p>
+  <article class="sheet tool-mask" id="doc"></article></section>
+  <div class="dock" role="toolbar" aria-label="Masking tools">
+    <button class="tool" data-tool="mask" aria-pressed="true"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 13l3-1 8-8-2-2-8 8z" fill="currentColor"/></svg>Marker</button>
+    <button class="tool" data-tool="erase" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 10l6-7 4 3-5 7H5z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Eraser</button>
+    <span class="sep"></span><form id="af" style="display:flex;gap:6px" novalidate><input id="nt" placeholder="Or type text to hide" aria-label="Text to mask" autocomplete="off"></form>
+    <span class="sep"></span><button class="tool" data-view="original" aria-pressed="false">Show originals</button><span class="n" id="n"></span><button class="go">Send to Gemini</button></div>`;
+}
+function paint() {
+  M.render($("#doc"), masks, view); $("#doc").className = "sheet tool-" + tool;
+  document.querySelectorAll("[data-tool]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tool === tool));
+  const vb = $("[data-view]"); vb.setAttribute("aria-pressed", view === "original"); vb.textContent = view === "original" ? "Hide originals" : "Show originals";
+  $("#n").textContent = `${masks.length} masks · ${masks.reduce((a, m) => a + M.count(masks, m), 0)} values`;
+  if (justAdded) document.querySelectorAll(`.mk[data-id="${justAdded}"]`).forEach((e) => e.classList.add("sweep")); justAdded = null;
+}
+
+function drawerView() {
+  const b = M.cookieBytes(history);
+  return `<button class="btn line sm" data-closed style="float:right">Close</button><h2>Recent analyses</h2><p class="sub">${history.length ? `Your last ${history.length} contracts, newest first.` : ""}</p>
+  ${history.length ? `<ol class="tl">${history.map((h) => `<li style="--c:${h.risks.HIGH ? "var(--high)" : h.risks.MEDIUM ? "var(--med)" : "var(--low)"}"><span class="d">${M.fmtDate(h.date)} · ${M.daysAgo(h.date)}</span>
+    <button class="t" data-rx="${h.id}" aria-expanded="${openId === h.id}">${M.esc(h.title)}</button>
+    <div class="chips"><span class="h">▲ ${h.risks.HIGH}</span><span class="m">◆ ${h.risks.MEDIUM}</span><span class="l">● ${h.risks.LOW}</span><span class="${h.engine === "on-device" ? "dev" : ""}">${h.engine === "on-device" ? "Quick analysis" : "Gemini"}</span></div>
+    ${openId === h.id ? `<div class="det"><div class="note">Shown with placeholders. Real names were erased when that tab closed.</div><p>${M.esc(h.summary)}</p><ul>${h.top.map((x) => `<li>${M.esc(x)}</li>`).join("")}</ul><div class="acts"><button class="btn line sm">Copy summary</button><button class="btn line sm" data-delh="${h.id}">Remove</button></div></div>` : ""}</li>`).join("")}</ol>`
+  : `<div class="tempty">Nothing here yet. Each finished analysis adds a stop on this timeline.</div>`}
+  <div class="tfoot"><div>Stored in a cookie in this browser only: titles, dates, risk counts, masked summaries. Never contract text or real names.</div><div class="meter" role="img" aria-label="${b} of ${M.COOKIE_LIMIT} bytes used"><i style="width:${b / M.COOKIE_LIMIT * 100}%"></i></div><div><button class="btn line sm" data-clearh>Clear history</button></div></div>`;
+}
+function setDrawer(on, id) { if (id) openId = id; $("#drawer").innerHTML = drawerView(); $("#drawer").classList.toggle("on", on); $("#scrim").classList.toggle("on", on); $("#rc").textContent = history.length; if (on) $("#drawer button").focus(); }
+
+function toast(msg, undo) { $("#tm").textContent = msg; $("#undo").style.display = undo ? "" : "none"; $("#toast").classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => $("#toast").classList.remove("on"), 4500); }
+function flash(msg) { const e = $("#err"); e.textContent = msg; e.classList.add("on"); clearTimeout(flash.t); flash.t = setTimeout(() => e.classList.remove("on"), 3500); }
+function addMask(text, type = "OTHER") {
+  text = text.trim();
+  const err = !text ? "" : masks.some((m) => m.text === text) ? `“${text}” is already hidden.` : !M.PARAGRAPHS.join("\n").includes(text) ? `“${text}” isn’t in this contract. Check spelling and capitals.` : "";
+  if (err) return flash(err); if (!text) return;
+  const m = M.newMask(text, type); masks.push(m); justAdded = m.id; paint(); toast(`Hid “${text.length > 28 ? text.slice(0, 28) + "…" : text}” (${M.count(masks, m)}×)`, false); return true;
+}
+function unmask(id) { const i = masks.findIndex((m) => m.id === id); removed = { m: masks[i], i }; masks.splice(i, 1); closePop(); paint(); toast(`Showing “${removed.m.text}” again`, true); }
+function closePop() { $("#pop").classList.remove("on"); }
+
+function draw() {
+  document.querySelectorAll(".mockbar button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.go === (screen === "recent" ? "recent" : screen)));
+  $("#main").innerHTML = screen === "review" ? reviewView() : uploadView(); $("#rc").textContent = history.length;
+  if (screen === "review") paint();
+  setDrawer(screen === "recent");
+}
+document.addEventListener("click", (e) => {
+  const t = e.target, g = (s) => t.closest(s);
+  if (g("[data-go]")) { screen = g("[data-go]").dataset.go; return draw(); }
+  if (g("#recentBtn")) return setDrawer(true);
+  if (g("[data-recent]")) return setDrawer(true, g("[data-recent]").dataset.recent);
+  if (g("[data-closed]") || g("#scrim")) return setDrawer(false);
+  if (g("[data-rx]")) { openId = openId === g("[data-rx]").dataset.rx ? null : g("[data-rx]").dataset.rx; return setDrawer(true); }
+  if (g("[data-delh]")) { history = history.filter((h) => h.id !== g("[data-delh]").dataset.delh); openId = null; return setDrawer(true); }
+  if (g("[data-clearh]")) { history = []; return setDrawer(true); }
+  if (g("#pb")) { const m = $("#menu"), on = !m.classList.contains("on"); m.classList.toggle("on", on); $("#pb").setAttribute("aria-expanded", on); return; }
+  const o = g("[data-ct]"); if (o) { if (o.getAttribute("aria-disabled") === "true") return; sel = o.dataset.ct; return draw(); }
+  if (g("[data-tool]")) { tool = g("[data-tool]").dataset.tool; return paint(); }
+  if (g("[data-view]")) { view = view === "masked" ? "original" : "masked"; return paint(); }
+  if (g("#undo") && removed) { masks.splice(removed.i, 0, removed.m); removed = null; paint(); return $("#toast").classList.remove("on"); }
+  if (g("[data-um]")) return unmask(g("[data-um]").dataset.um);
+  const mk = g(".mk");
+  if (mk && view === "masked") { if (tool === "erase") return unmask(mk.dataset.id);
+    const m = masks.find((x) => x.id === mk.dataset.id), r = mk.getBoundingClientRect(), p = $("#pop");
+    p.innerHTML = `<b>${M.esc(m.text)}</b><small>${M.count(masks, m)}× · ${m.src === "you" ? "added by you" : m.src === "pattern" ? "found by pattern" : "found by on-device model"}</small><label><small>Type</small><br><select id="ptype">${Object.keys(M.TYPE_LABEL).map((k) => `<option value="${k}" ${k === m.type ? "selected" : ""}>${M.TYPE_LABEL[k]}</option>`).join("")}</select></label><button class="btn sm" data-um="${m.id}">Show again</button>`;
+    p.dataset.id = m.id; p.style.left = Math.min(r.left + scrollX, innerWidth - 250) + "px"; p.style.top = r.bottom + scrollY + 8 + "px"; p.classList.add("on"); return; }
+  if (!g("#pop")) closePop();
+  if (!g(".pick")) $("#menu")?.classList.remove("on");
+});
+document.addEventListener("change", (e) => { if (e.target.id === "ptype") { masks.find((m) => m.id === $("#pop").dataset.id).type = e.target.value; paint(); } });
+document.addEventListener("submit", (e) => { e.preventDefault(); if (addMask($("#nt").value)) $("#nt").value = ""; });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { setDrawer(false); closePop(); $("#menu")?.classList.remove("on"); } });
+/* marker: selecting text hides it straight away */
+document.addEventListener("mouseup", () => {
+  if (tool !== "mask" || !$("#doc")) return; const s = getSelection(), text = s.toString().trim();
+  if (!text || text.length < 2 || text.length > 60 || /\n/.test(text) || !$("#doc").contains(s.anchorNode) || s.anchorNode.parentElement.closest(".mk")) return;
+  s.removeAllRanges(); addMask(text);
+});
+draw();
+</script>
+</body>
+</html>

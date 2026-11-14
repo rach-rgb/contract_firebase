@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposal B2: Case file + marker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ground: #e6eaf0; --sheet: #ffffff; --ink: #0e1a2c; --muted: #5a6677; --rule: #cbd3de;
+  --tab: #dfe5ee; --manila: #ecd9a0; --device: #0b6b66; --device-tint: #d6ece9; --cloud: #2b3478; --cloud-tint: #e3e6f6;
+  --high: #b3261e; --med: #96590a; --low: #3d6b54; --you: #7a3b00; --you-tint: #f7e6d2;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 400 16px/1.5 "Instrument Sans", "Noto Sans KR", system-ui, sans-serif; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--device); outline-offset: 2px; border-radius: 3px; }
+.mockbar { position: sticky; top: 0; z-index: 50; display: flex; gap: 16px; align-items: center; padding: 8px 24px; background: #0f161a; color: #cfd8dc; font-size: .8rem; }
+.mockbar b { color: #fff; } .mockbar nav { display: flex; gap: 4px; margin-left: auto; }
+.mockbar button { background: none; border: 1px solid #3a4a52; color: #cfd8dc; padding: 3px 12px; border-radius: 99px; cursor: pointer; }
+.mockbar button[aria-pressed="true"] { background: #cfd8dc; color: #0f161a; }
+
+header.top { background: var(--ink); color: #fff; }
+.top .in { max-width: 1160px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; gap: 32px; height: 56px; }
+.top .brand { font-weight: 700; letter-spacing: -.01em; }
+.top nav { display: flex; gap: 4px; height: 100%; }
+.top nav button { background: none; border: 0; color: #aab6c6; padding: 0 14px; cursor: pointer; font-weight: 500; border-bottom: 3px solid transparent; }
+.top nav button[aria-current] { color: #fff; border-color: var(--manila); }
+.top .priv { margin-left: auto; font-size: .82rem; color: #aab6c6; display: flex; gap: 8px; align-items: center; }
+.top .priv i { width: 8px; height: 8px; border-radius: 50%; background: #5fc4bb; }
+main { max-width: 1160px; margin: 0 auto; padding: 40px 24px 96px; }
+h1 { font: 500 2.5rem/1.1 "Newsreader", Georgia, serif; letter-spacing: -.02em; margin: 0 0 12px; max-width: 22ch; }
+h2 { font-size: 1rem; margin: 0; }
+.lead { color: var(--muted); max-width: 62ch; margin: 0 0 24px; }
+.btn { background: var(--ink); color: #fff; border: 0; border-radius: 6px; padding: 10px 18px; font-weight: 600; cursor: pointer; }
+.btn.line { background: none; color: var(--ink); border: 1.5px solid var(--ink); }
+.btn.sm { padding: 5px 12px; font-size: .88rem; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+/* home */
+.back { margin-bottom: 40px; }
+.back h1 em { font-style: normal; border-bottom: 3px solid var(--manila); }
+.fbar { display: flex; gap: 12px; align-items: center; margin: 0 0 12px; }
+.fbar input { flex: 1; max-width: 320px; padding: 8px 12px; border: 1.5px solid var(--rule); border-radius: 6px; background: #fff; }
+.fbar span { margin-left: auto; color: var(--muted); font-size: .86rem; }
+.month { font: 500 .82rem "IBM Plex Mono", monospace; color: var(--muted); padding: 22px 0 6px; }
+.tbl { background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.rowh { display: grid; grid-template-columns: 64px minmax(0, 1fr) 70px 230px 110px 16px; gap: 16px; align-items: center; padding: 14px 18px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--rule); cursor: pointer; }
+.rowh:last-child { border-bottom: 0; }
+.rowh:hover, .rowh[aria-expanded="true"] { background: #f3f6fa; }
+.date { font: 500 .84rem "IBM Plex Mono", monospace; color: var(--muted); }
+.rowh b { display: block; font-weight: 600; } .rowh small { color: var(--muted); }
+.tag { font-size: .78rem; font-weight: 600; background: var(--manila); border-radius: 4px; padding: 1px 8px; justify-self: start; }
+.bar { display: flex; height: 8px; border-radius: 2px; overflow: hidden; background: var(--rule); }
+.bar .h { background: var(--high); } .bar .m { background: var(--med); } .bar .l { background: var(--low); }
+.rk { font-size: .78rem; color: var(--muted); margin-top: 4px; }
+.eng { font-size: .84rem; } .eng.dev { color: var(--device); font-weight: 600; }
+.empty { padding: 36px; text-align: center; color: var(--muted); }
+.exp { grid-column: 1 / -1; background: #f7f9fc; border-bottom: 1px solid var(--rule); padding: 4px 18px 20px 98px; animation: open .2s ease-out; }
+@keyframes open { from { opacity: 0; transform: translateY(-4px); } }
+.exp .note { color: var(--cloud); font-size: .84rem; margin: 6px 0 10px; }
+.exp p.sum { font: 400 1.04rem/1.65 "Newsreader", serif; margin: 0 0 14px; max-width: 70ch; }
+.exp h3 { font-size: .86rem; margin: 0 0 6px; color: var(--muted); font-weight: 600; }
+.fl { list-style: none; margin: 0; padding: 0; max-width: 78ch; }
+.fl li { display: grid; grid-template-columns: 84px 1fr; gap: 12px; padding: 9px 0; border-top: 1px solid var(--rule); }
+.sev { font-size: .8rem; font-weight: 700; white-space: nowrap; } .sev.HIGH { color: var(--high); } .sev.MEDIUM { color: var(--med); } .sev.LOW { color: var(--low); }
+.fl .is { font-weight: 600; } .fl .cl { font: 500 .72rem "IBM Plex Mono", monospace; color: var(--muted); margin-left: 6px; font-weight: 500; } .fl .sg { color: var(--muted); font-size: .9rem; margin-top: 2px; }
+.exp .acts { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.exp .acts .more { background: var(--ink); color: #fff; border: 0; }
+.rowh .chev { transition: transform .15s; color: var(--muted); } .rowh[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.store { margin-top: 24px; display: flex; gap: 24px; align-items: center; font-size: .86rem; color: var(--muted); flex-wrap: wrap; }
+.meter { width: 160px; height: 6px; background: var(--rule); border-radius: 3px; overflow: hidden; } .meter i { display: block; height: 100%; background: var(--device); }
+
+/* new analysis: folder tabs */
+.tabs { display: flex; gap: 3px; align-items: flex-end; overflow-x: auto; padding-top: 6px; scrollbar-width: none; }
+.tab { position: relative; flex: none; }
+.tab input { position: absolute; inset: 0; opacity: 0; }
+.tab label { display: block; padding: 9px 18px; border-radius: 8px 8px 0 0; background: var(--tab); color: var(--muted); font-weight: 500; cursor: pointer; border: 1px solid var(--rule); border-bottom: 0; white-space: nowrap; }
+.tab input:checked + label { background: var(--sheet); color: var(--ink); font-weight: 700; padding-top: 13px; margin-bottom: -1px; box-shadow: inset 0 4px 0 var(--manila); z-index: 2; position: relative; }
+.tab input:disabled + label { cursor: not-allowed; background: repeating-linear-gradient(135deg, var(--tab) 0 6px, #d4dbe6 6px 7px); color: #8592a4; }
+.tab input:focus-visible + label { outline: 3px solid var(--device); }
+.folder { background: var(--sheet); border: 1px solid var(--rule); border-radius: 0 8px 8px 8px; padding: 28px; display: grid; grid-template-columns: 1fr 280px; gap: 32px; }
+.drop { display: grid; place-content: center; text-align: center; gap: 4px; min-height: 240px; border: 2px dashed var(--device); border-radius: 8px; padding: 24px; cursor: pointer; background: #fafcfd; }
+.drop strong { font-size: 1.1rem; } .drop span { color: var(--muted); font-size: .9rem; }
+.covers h2 { margin-bottom: 8px; } .covers ul { margin: 0; padding: 0; list-style: none; }
+.covers li { padding: 7px 0; border-top: 1px solid var(--rule); font-size: .92rem; }
+.covers p { color: var(--muted); font-size: .84rem; margin: 12px 0 0; }
+.tabnote { margin: 10px 0 0; font-size: .86rem; color: var(--muted); }
+
+/* review: marker tool */
+.rv h1 { max-width: none; } .rv .lead { margin-bottom: 20px; }
+.sheet { background: var(--sheet); border: 1px solid var(--rule); border-radius: 4px; padding: 48px 64px; font: 400 1.12rem/1.8 "Newsreader", Georgia, serif; max-width: 840px; box-shadow: 0 1px 0 rgba(14,26,44,.06), 0 18px 40px -24px rgba(14,26,44,.4); }
+.sheet p { margin: 0 0 1em; }
+.mk { font: 500 .74em "IBM Plex Mono", monospace; border: 0; border-radius: 2px; padding: 3px 8px; cursor: pointer; background: var(--ink); color: #b9c4d3; letter-spacing: .02em; }
+.mk.by-you.masked { box-shadow: inset 0 -2px 0 var(--manila); }
+.mk.original { font: inherit; background: var(--device-tint); color: inherit; box-shadow: inset 0 -2px 0 var(--device); padding: 0 2px; }
+.mk:hover { filter: brightness(1.5); } .mk.original:hover { filter: none; background: #bfe0dc; }
+.mk.sweep { animation: sweep .5s ease-out; } @keyframes sweep { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.sheet.tool-erase .mk { cursor: crosshair; } .sheet.tool-erase .mk:hover { outline: 2px dashed var(--high); }
+.dock { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 6px; background: var(--ink); color: #fff; border-radius: 14px; padding: 8px; box-shadow: 0 20px 50px -10px rgba(14,26,44,.6); max-width: calc(100vw - 24px); flex-wrap: wrap; justify-content: center; }
+.dock .tool { display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 8px 14px; border-radius: 9px; cursor: pointer; font-weight: 600; white-space: nowrap; color: #dbe3ee; }
+.dock .tool[aria-pressed="true"] { background: var(--manila); color: var(--ink); }
+.dock .sep { width: 1px; align-self: stretch; background: #3b4a62; margin: 4px; }
+.dock input { width: 170px; background: #0a1322; border: 1px solid #3b4a62; border-radius: 8px; padding: 7px 10px; color: #fff; }
+.dock .n { color: #9fb0c6; font-size: .86rem; padding: 0 8px; white-space: nowrap; }
+.dock .go { background: #fff; color: var(--ink); border: 0; border-radius: 9px; padding: 9px 16px; font-weight: 700; cursor: pointer; margin-left: 4px; }
+.pop { position: absolute; z-index: 60; background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 12px; display: none; gap: 8px; width: 230px; box-shadow: 0 20px 40px -14px rgba(14,26,44,.5); font-size: .9rem; }
+.pop.on { display: grid; } .pop small { color: var(--muted); } .pop select { width: 100%; padding: 6px; border: 1.5px solid var(--rule); border-radius: 6px; background: #fff; }
+.toast, .err { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); border-radius: 10px; padding: 9px 12px 9px 16px; display: none; gap: 14px; align-items: center; z-index: 45; max-width: calc(100vw - 24px); }
+.toast { background: #fff; color: var(--ink); box-shadow: 0 10px 30px -10px rgba(14,26,44,.5); border: 1px solid var(--rule); } .err { background: #f6d9d6; color: #6b1a14; padding-right: 16px; }
+.toast.on { display: flex; } .err.on { display: block; }
+.toast button { border: 1px solid var(--rule); background: none; border-radius: 6px; padding: 2px 10px; cursor: pointer; }
+.sr-only { position: absolute; left: -999px; }
+.pagehead { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 20px; flex-wrap: wrap; } .pagehead h1 { margin: 0; }
+@media (max-width: 960px) { .folder { grid-template-columns: 1fr; } .rowh { grid-template-columns: 56px 1fr 110px; } .rowh .tag, .rowh .eng { display: none; } .sheet { padding: 28px 22px; } h1 { font-size: 2rem; } }
+@media (prefers-reduced-motion: reduce) { .exp { animation: none; } .rowh .chev { transition: none; } }
+</style>
+</head>
+<body>
+<div class="mockbar"><b>Proposal B2 · Case file + marker</b><span>History home, folder tabs, marker and eraser for masks.</span>
+  <nav aria-label="Mockup screens"><button data-go="home">Home</button><button data-go="new">New analysis</button><button data-go="review">Review</button></nav></div>
+<header class="top"><div class="in"><span class="brand">Contract Check</span>
+  <nav aria-label="Main"><button data-go="home" id="n-home">Analyses</button><button data-go="new" id="n-new">New analysis</button></nav>
+  <span class="priv"><i></i>Contract text stays in this tab</span></div></header>
+<main id="main" tabindex="-1"></main>
+<div class="pop" id="pop"></div><div class="toast" id="toast" role="status"><span id="tm"></span><button id="undo">Undo</button></div><div class="err" id="err" role="alert"></div>
+
+<script src="common.js"></script>
+<script>
+const M = window.MOCK, $ = (s) => document.querySelector(s);
+let screen = new URLSearchParams(location.search).get("s") || "home";
+let openId = null, detail = null, masks = M.SEED_MASKS.map((m) => ({ ...m })), view = "masked", tool = "mask", history = M.HISTORY.slice(), q = "", sel = "nda", removed = null, justAdded = null;
+const COVERS = ["Term and survival of duties", "What counts as confidential", "Exclusions and residuals", "Remedies and damages", "Governing law and venue"];
+
+function riskBar(h) { const t = h.risks.HIGH + h.risks.MEDIUM + h.risks.LOW || 1; return `<span class="bar" aria-hidden="true"><i class="h" style="width:${h.risks.HIGH / t * 100}%"></i><i class="m" style="width:${h.risks.MEDIUM / t * 100}%"></i><i class="l" style="width:${h.risks.LOW / t * 100}%"></i></span><span class="rk">▲ ${h.risks.HIGH} high  ◆ ${h.risks.MEDIUM} medium  ● ${h.risks.LOW} low</span>`; }
+
+function homeView() {
+  const list = history.filter((h) => !q || (h.title + h.file).toLowerCase().includes(q.toLowerCase()));
+  let out = "", cur = "";
+  list.forEach((h) => { const mo = new Date(h.date + "T00:00:00").toLocaleDateString("en-US", { month: "long", year: "numeric" }); if (mo !== cur) { if (cur) out += "</div>"; out += `<div class="month">${mo}</div><div class="tbl">`; cur = mo; }
+    out += `<button class="rowh" data-open="${h.id}" aria-expanded="${openId === h.id}"><span class="date">${M.fmtDate(h.date)}</span><span><b>${M.esc(h.title)}</b><small>${M.esc(h.file)}</small></span><span class="tag">NDA</span><span>${riskBar(h)}</span><span class="eng ${h.engine === "on-device" ? "dev" : ""}">${h.engine === "on-device" ? "Quick analysis" : "Gemini"}</span><span class="chev" aria-hidden="true">›</span></button>${openId === h.id ? expView(h) : ""}`; });
+  if (cur) out += "</div>";
+  const b = M.cookieBytes(history);
+  return `<div class="pagehead"><div><h1>Analyses</h1><p class="lead" style="margin:0">Open an earlier analysis to read its summary again.</p></div><button class="btn" data-go="new">New analysis</button></div>
+  <div class="fbar"><input type="search" id="q" placeholder="Filter by title or file name" aria-label="Filter analyses" value="${M.esc(q)}"><span>${list.length} of ${history.length} analyses</span></div>
+  ${out || `<div class="tbl"><div class="empty">${history.length ? `No analysis matches “${M.esc(q)}”.` : "No analyses yet. Finished analyses are listed here."}</div></div>`}
+  <div class="store"><span>Saved in a cookie in this browser only: titles, dates, risk counts, masked summaries. Never contract text or real names.</span><span class="meter" role="img" aria-label="${b} of ${M.COOKIE_LIMIT} bytes"><i style="width:${b / M.COOKIE_LIMIT * 100}%"></i></span><button class="btn line sm" data-clear>Clear history</button></div>`;
+}
+
+function newView() {
+  return `<h1>What kind of contract are you checking?</h1><p class="lead">Pick the file tab that matches. Each type gets its own checklist.</p>
+  <div class="tabs" role="radiogroup" aria-label="Contract type">${M.CONTRACT_TYPES.map((t) => `<div class="tab"><input type="radio" name="ct" id="t-${t.id}" value="${t.id}" ${t.enabled ? "" : "disabled"} ${t.id === sel ? "checked" : ""}><label for="t-${t.id}" title="${t.enabled ? "" : "Coming soon"}">${t.label}${t.enabled ? "" : " (soon)"}</label></div>`).join("")}</div>
+  <div class="folder"><label class="drop"><input type="file" hidden><strong>Drop a .txt or PDF here, or choose one</strong><span>Text up to 50 KB, or a PDF up to 10 MB and 20 pages.</span></label>
+    <div class="covers"><h2>What the NDA check covers</h2><ul>${COVERS.map((c) => `<li>${c}</li>`).join("")}</ul><p>Other contract types are coming. Until then, their tabs stay locked.</p></div></div>`;
+}
+
+function reviewView() {
+  return `<section class="rv"><h1>Check what the cloud will see</h1><p class="lead">Dark bars are what Gemini gets instead of your values. Use the marker to hide more, or the eraser to bring a value back.</p>
+  <article class="sheet tool-mask" id="doc"></article></section>
+  <div class="dock" role="toolbar" aria-label="Masking tools">
+    <button class="tool" data-tool="mask" aria-pressed="true"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 13l3-1 8-8-2-2-8 8z" fill="currentColor"/></svg>Marker</button>
+    <button class="tool" data-tool="erase" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 10l6-7 4 3-5 7H5z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Eraser</button>
+    <span class="sep"></span><form id="af" novalidate><input id="nt" placeholder="Or type text to hide" aria-label="Text to mask" autocomplete="off"></form>
+    <span class="sep"></span><button class="tool" data-view="original" aria-pressed="false">Show originals</button><span class="n" id="n"></span><button class="go">Send to Gemini</button></div>`;
+}
+function paint() {
+  M.render($("#doc"), masks, view); $("#doc").className = "sheet tool-" + tool;
+  document.querySelectorAll("[data-tool]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tool === tool));
+  const vb = $("[data-view]"); vb.setAttribute("aria-pressed", view === "original"); vb.textContent = view === "original" ? "Hide originals" : "Show originals";
+  $("#n").textContent = `${masks.length} masks · ${masks.reduce((a, m) => a + M.count(masks, m), 0)} values`;
+  if (justAdded) document.querySelectorAll(`.mk[data-id="${justAdded}"]`).forEach((e) => e.classList.add("sweep")); justAdded = null;
+}
+
+const SEV = { HIGH: "▲ High", MEDIUM: "◆ Medium", LOW: "● Low" }, ORDER = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+function findingLi(f, full) { return `<li><span class="sev ${f.sev}">${SEV[f.sev]}</span><div><div class="is">${M.esc(f.issue)}<span class="cl">${M.esc(f.clause)}</span></div>${full ? `<div class="sg">Suggested: ${M.esc(f.fix)}</div>` : ""}</div></li>`; }
+function expView(h) {
+  const fs = h.findings.slice().sort((a, b) => ORDER[a.sev] - ORDER[b.sev]), full = detail === h.id, shown = full ? fs : fs.slice(0, 3);
+  return `<div class="exp"><div class="note">Shown with placeholders. Real names were erased when that tab closed.</div><p class="sum">${M.esc(h.summary)}</p>
+  <h3>${full ? `All ${fs.length} findings, highest risk first` : fs.length > 3 ? `Top 3 of ${fs.length} findings, highest risk first` : `${fs.length} finding${fs.length === 1 ? "" : "s"}, highest risk first`}</h3><ul class="fl">${shown.map((f) => findingLi(f, full)).join("")}</ul>
+  <div class="acts">${fs.length > 3 ? `<button class="btn sm more" data-detail="${h.id}">${full ? "Show less" : "Show detail"}</button>` : ""}<button class="btn line sm">Copy summary</button><button class="btn line sm" data-del="${h.id}">Remove from history</button></div></div>`;
+}
+
+function draw() {
+  document.querySelectorAll(".mockbar button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.go === screen));
+  $("#n-home").toggleAttribute("aria-current", screen === "home"); $("#n-new").toggleAttribute("aria-current", screen !== "home");
+  $("#main").innerHTML = screen === "home" ? homeView() : screen === "new" ? newView() : reviewView();
+  if (screen === "review") paint();
+}
+function toast(msg, undo) { $("#tm").textContent = msg; $("#undo").style.display = undo ? "" : "none"; $("#toast").classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => $("#toast").classList.remove("on"), 4500); }
+function flash(msg) { const e = $("#err"); e.textContent = msg; e.classList.add("on"); clearTimeout(flash.t); flash.t = setTimeout(() => e.classList.remove("on"), 3500); }
+function addMask(text, type = "OTHER") {
+  text = text.trim();
+  const err = !text ? "" : masks.some((m) => m.text === text) ? `“${text}” is already hidden.` : !M.PARAGRAPHS.join("\n").includes(text) ? `“${text}” isn’t in this contract. Check spelling and capitals.` : "";
+  if (err) return flash(err); if (!text) return;
+  const m = M.newMask(text, type); masks.push(m); justAdded = m.id; paint(); toast(`Hid “${text.length > 28 ? text.slice(0, 28) + "…" : text}” (${M.count(masks, m)}×)`, false); return true;
+}
+function unmask(id) { const i = masks.findIndex((m) => m.id === id); removed = { m: masks[i], i }; masks.splice(i, 1); closePop(); paint(); toast(`Showing “${removed.m.text}” again`, true); }
+function closePop() { $("#pop").classList.remove("on"); }
+document.addEventListener("click", (e) => {
+  const t = e.target, g = (s) => t.closest(s);
+  if (g("[data-go]")) { screen = g("[data-go]").dataset.go; return draw(); }
+  if (g("[data-detail]")) { const id = g("[data-detail]").dataset.detail; detail = detail === id ? null : id; return draw(); }
+  if (g("[data-open]")) { const id = g("[data-open]").dataset.open; openId = openId === id ? null : id; detail = null; return draw(); }
+  if (g("[data-del]")) { history = history.filter((h) => h.id !== g("[data-del]").dataset.del); return draw(); }
+  if (g("[data-clear]")) { history = []; return draw(); }
+  if (g("[data-tool]")) { tool = g("[data-tool]").dataset.tool; return paint(); }
+  if (g("[data-view]")) { view = view === "masked" ? "original" : "masked"; return paint(); }
+  if (g("#undo") && removed) { masks.splice(removed.i, 0, removed.m); removed = null; paint(); return $("#toast").classList.remove("on"); }
+  if (g("[data-um]")) return unmask(g("[data-um]").dataset.um);
+  const mk = g(".mk");
+  if (mk && view === "masked") { if (tool === "erase") return unmask(mk.dataset.id);
+    const m = masks.find((x) => x.id === mk.dataset.id), r = mk.getBoundingClientRect(), p = $("#pop");
+    p.innerHTML = `<b>${M.esc(m.text)}</b><small>${M.count(masks, m)}× · ${m.src === "you" ? "added by you" : m.src === "pattern" ? "found by pattern" : "found by on-device model"}</small><label><small>Type</small><select id="ptype">${Object.keys(M.TYPE_LABEL).map((k) => `<option value="${k}" ${k === m.type ? "selected" : ""}>${M.TYPE_LABEL[k]}</option>`).join("")}</select></label><button class="btn sm" data-um="${m.id}">Show again</button>`;
+    p.dataset.id = m.id; p.style.left = Math.min(r.left + scrollX, innerWidth - 250) + "px"; p.style.top = r.bottom + scrollY + 8 + "px"; p.classList.add("on"); return; }
+  if (!g("#pop")) closePop();
+});
+document.addEventListener("change", (e) => { if (e.target.id === "ptype") { masks.find((m) => m.id === $("#pop").dataset.id).type = e.target.value; paint(); } });
+document.addEventListener("submit", (e) => { e.preventDefault(); if (addMask($("#nt").value)) $("#nt").value = ""; });
+document.addEventListener("input", (e) => { if (e.target.id === "q") { q = e.target.value; const pos = q.length; draw(); const i = $("#q"); i.focus(); i.setSelectionRange(pos, pos); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closePop(); } });
+/* marker: selecting text hides it straight away */
+document.addEventListener("mouseup", () => {
+  if (tool !== "mask" || !$("#doc")) return; const s = getSelection(), text = s.toString().trim();
+  if (!text || text.length < 2 || text.length > 60 || /\n/.test(text) || !$("#doc").contains(s.anchorNode) || s.anchorNode.parentElement.closest(".mk")) return;
+  s.removeAllRanges(); addMask(text);
+});
+draw();
+</script>
+</body>
+</html>
