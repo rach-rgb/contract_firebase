@@ -1,6 +1,12 @@
 import { useState } from "react";
 
-export function Unsupported({ reason }: { reason: string }) {
+export function Unsupported({
+  reason,
+  onContinueStrict,
+}: {
+  reason: string;
+  onContinueStrict?: () => void;
+}) {
   const [copied, setCopied] = useState(false);
   async function copy() {
     try {
@@ -32,7 +38,12 @@ export function Unsupported({ reason }: { reason: string }) {
         </li>
       </ul>
       <div className="actions">
-        <button className="btn" onClick={copy}>
+        {onContinueStrict && (
+          <button className="btn" onClick={onContinueStrict}>
+            Continue in Strict mode (SCR only)
+          </button>
+        )}
+        <button className={onContinueStrict ? "btn line" : "btn"} onClick={copy}>
           {copied ? "Link copied" : "Copy page link"}
         </button>
       </div>

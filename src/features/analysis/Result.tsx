@@ -1,20 +1,44 @@
 import { useState } from "react";
+import type { PrivacyReceipt } from "@/core/gatekeeper";
 import type { Analysis, MaskResult } from "@/core/types";
 import { restore, splitPlaceholders } from "@/core/placeholders";
 import { Callout } from "@/components/Callout";
 import { SeverityMark } from "@/components/Severity";
+import type { Perspective } from "./agent";
+import { formatMarkdownReport } from "./report";
 
 interface Props {
   analysis: Analysis;
   masked: MaskResult;
+  receipt: PrivacyReceipt | null;
+  perspective: Perspective;
   onRetry: () => void;
   onReset: () => void;
   onCopy: (summary: string) => void;
 }
 
-export function Result({ analysis, masked, onRetry, onReset, onCopy }: Props) {
+export function Result({
+  analysis,
+  masked,
+  receipt,
+  perspective,
+  onRetry,
+  onReset,
+  onCopy,
+}: Props) {
   const [raw, setRaw] = useState(false);
   const onDevice = analysis.source === "on-device";
+
+  function downloadMarkdown() {
+    const md = formatMarkdownReport(analysis, receipt, perspective, (t) => restore(t, masked.map));
+    const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "nda-analysis-report.md";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   const view = (text: string) =>
     splitPlaceholders(text).map((seg, i) => {
@@ -99,10 +123,54 @@ export function Result({ analysis, masked, onRetry, onReset, onCopy }: Props) {
         ))}
       </ul>
 
+      {receipt && (
+        <section className="receipt" aria-label="Privacy Receipt">
+          <h2>Privacy Receipt</h2>
+          <dl className="receipt-stats">
+            <div>
+              <dt>Mode</dt>
+              <dd>{receipt.mode === "strict" ? "Strict (SCR only)" : "Standard (Hybrid)"}</dd>
+            </div>
+            <div>
+              <dt>Bytes sent to cloud</dt>
+              <dd>{receipt.totalBytesSent} B</dd>
+            </div>
+            <div>
+              <dt>Clauses sent</dt>
+              <dd>
+                {receipt.clausesSent} / {receipt.totalClauses}
+              </dd>
+            </div>
+            <div>
+              <dt>Canary hits</dt>
+              <dd>{receipt.totalCanaryHits}</dd>
+            </div>
+          </dl>
+          {receipt.entries.length > 0 && (
+            <details className="receipt-log">
+              <summary>Outbound log ({receipt.entries.length} steps)</summary>
+              <ul>
+                {receipt.entries.map((entry, idx) => (
+                  <li key={idx}>
+                    <strong>{entry.step}</strong>
+                    {entry.clauseId ? ` (${entry.clauseId})` : ""} — {entry.status},{" "}
+                    {entry.bytesSent} B, {entry.canaryHits} canary hits
+                    {entry.note ? ` · ${entry.note}` : ""}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </section>
+      )}
+
       <div className="after">
         <div className="actions">
           <button className="btn" onClick={() => onCopy(restore(analysis.summary, masked.map))}>
             Copy summary
+          </button>
+          <button className="btn line" onClick={downloadMarkdown}>
+            Download .md report
           </button>
           <button className="btn line" onClick={onReset}>
             Analyze another file

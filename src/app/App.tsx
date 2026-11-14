@@ -27,6 +27,7 @@ export default function App() {
   // Debug (localhost only): allow UI work in browsers without on-device AI.
   const env = skipSetup ? { ok: true } : realEnv;
   const [toast, setToast] = useState("");
+  const [bypassUnsupported, setBypassUnsupported] = useState(false);
   const w = useWorkflow(setToast);
   const { stage, masked, analysis, error, fallingBack } = w;
 
@@ -79,8 +80,14 @@ export default function App() {
       <div className={`app${stage === "home" ? " solo" : ""}`}>
         {rail}
         <main tabIndex={-1}>
-          {!env.ok ? (
-            <Unsupported reason={env.reason ?? "On-device AI is not available."} />
+          {!env.ok && !bypassUnsupported ? (
+            <Unsupported
+              reason={env.reason ?? "On-device AI is not available."}
+              onContinueStrict={() => {
+                setBypassUnsupported(true);
+                w.bypassSetup();
+              }}
+            />
           ) : (
             <>
               {error && (
@@ -93,6 +100,7 @@ export default function App() {
                   blockedNote={blockedNote}
                   downloading={w.downloading}
                   onStart={w.startModel}
+                  onContinueStrict={w.bypassSetup}
                 />
               )}
               {stage === "home" && (
@@ -111,7 +119,12 @@ export default function App() {
                   pdfMb={pdfMb}
                   pdfPages={budgets.upload.pdf.maxPages}
                   contractType={w.contractType}
+                  perspective={w.perspective}
+                  privacyMode={w.privacyMode}
+                  deviceReady={w.deviceReady}
                   onContractType={w.setContractType}
+                  onPerspective={w.setPerspective}
+                  onPrivacyMode={w.setPrivacyMode}
                   onFile={w.onFile}
                   onSample={() => void w.processSample(SAMPLE_NDA)}
                 />
@@ -144,6 +157,8 @@ export default function App() {
                 <Result
                   analysis={analysis}
                   masked={masked}
+                  receipt={w.receipt}
+                  perspective={w.perspective}
                   onRetry={w.runAnalysis}
                   onReset={w.reset}
                   onCopy={copySummary}

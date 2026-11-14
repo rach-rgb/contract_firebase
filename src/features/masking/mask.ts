@@ -69,9 +69,14 @@ async function extractEntities(chunk: string): Promise<Entity[]> {
 export async function maskText(
   raw: string,
   onProgress?: (done: number, total: number) => void,
+  skipModel = false,
 ): Promise<MaskResult> {
   const masker = new Masker();
   const regexMasked = regexMask(raw, masker);
+  if (skipModel) {
+    onProgress?.(1, 1);
+    return { maskedText: regexMasked, map: masker.map, items: masker.items };
+  }
   const chunks = chunkText(regexMasked, CHUNK_MAX_CHARS);
 
   const entities: Entity[] = [];
