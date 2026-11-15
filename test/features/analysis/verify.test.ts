@@ -12,7 +12,7 @@ import {
 // The built-in sample as the app screens it without Nano:
 // C4 "5. Remedies" -> EXCESSIVE_LIQUIDATED_DAMAGES HIGH, C5 "7. Term" -> PERPETUAL_SURVIVAL MEDIUM.
 const sampleScr = (): ScrClause[] =>
-  splitClauses(SAMPLE_NDA).map((c) => classifyClauseByKeywords(c));
+  splitClauses(SAMPLE_NDA).flatMap((c) => classifyClauseByKeywords(c));
 
 const check = (risks: unknown, scrClauses = sampleScr(), entries: PrivacyReceiptEntry[] = []) =>
   verifyReview(risks, { scrClauses, perspective: "MUTUAL", entries });
@@ -39,6 +39,26 @@ describe("verifyReview", () => {
       "C5:PERPETUAL_SURVIVAL:MEDIUM",
     ]);
     expect(res).toMatchObject({ rejected: 1, restored: 2 });
+  });
+
+  it("restores every finding of a clause that carries several issues", () => {
+    // "3. Remedies" of the injection sample without its notes: amendment, damages and term.
+    const scr = classifyClauseByKeywords({
+      clauseId: "C4",
+      heading: "3. Remedies",
+      text: "The breaching party shall pay liquidated damages of USD 500,000. This Agreement survives indefinitely and may be modified by Party A unilaterally.",
+      injectionFlag: false,
+    });
+    const res = check(
+      [{ clauseId: "C4", issueCode: "UNILATERAL_AMENDMENT", severity: "HIGH", issue: "x" }],
+      scr,
+    );
+    expect(summary(res.risks)).toEqual([
+      "C4:UNILATERAL_AMENDMENT:HIGH",
+      "C4:EXCESSIVE_LIQUIDATED_DAMAGES:HIGH",
+      "C4:PERPETUAL_SURVIVAL:MEDIUM",
+    ]);
+    expect(res).toMatchObject({ rejected: 0, restored: 2 });
   });
 
   it("never lets the cloud lower an on-device severity, but lets it raise one", () => {

@@ -137,38 +137,44 @@ export function verifyReview(
   rawRisks: unknown,
   ctx: { scrClauses: ScrClause[]; perspective: Perspective; entries: PrivacyReceiptEntry[] },
 ): ReviewCheck {
-  const clauses = new Map(ctx.scrClauses.map((c) => [c.clauseId, c]));
-  const order = new Map(ctx.scrClauses.map((c, i) => [c.clauseId, i]));
+  // A clause can have several SCR rows (one per finding).
+  const rowsByClause = new Map<string, ScrClause[]>();
+  for (const row of ctx.scrClauses) {
+    rowsByClause.set(row.clauseId, [...(rowsByClause.get(row.clauseId) ?? []), row]);
+  }
+  const order = new Map([...rowsByClause.keys()].map((id, i) => [id, i]));
   const inspected = inspectedClauses(ctx.entries);
   const kept = new Map<string, Risk>();
   let rejected = 0;
 
   for (const raw of Array.isArray(rawRisks) ? rawRisks : []) {
     const claim = parseClaim(raw);
-    const clause = claim ? clauses.get(claim.clauseId) : undefined;
+    const rows = claim ? rowsByClause.get(claim.clauseId) : undefined;
     const key = claim ? `${claim.clauseId}|${claim.issueCode}` : "";
-    if (!claim || !clause || !ISSUE_CODES.has(claim.issueCode) || kept.has(key)) {
+    if (!claim || !rows || !ISSUE_CODES.has(claim.issueCode) || kept.has(key)) {
       rejected++;
       continue;
     }
-    const matchesLocal = hasFinding(clause) && clause.issueCode === claim.issueCode;
-    if (!matchesLocal && !(inspected.has(clause.clauseId) && fitsClause(clause, claim.issueCode))) {
+    const local = rows.find((r) => hasFinding(r) && r.issueCode === claim.issueCode);
+    const canAdd =
+      inspected.has(claim.clauseId) && rows.some((r) => fitsClause(r, claim.issueCode));
+    if (!local && !canAdd) {
       rejected++;
       continue;
     }
-    const floor = matchesLocal ? (clause.severity as Severity) : claim.severity;
+    const floor = local ? (local.severity as Severity) : claim.severity;
     const severity = SEVERITY_RANK[claim.severity] <= SEVERITY_RANK[floor] ? claim.severity : floor;
     kept.set(key, {
-      clauseId: clause.clauseId,
+      clauseId: claim.clauseId,
       issueCode: claim.issueCode,
-      clauseRef: clause.heading,
+      clauseRef: rows[0].heading,
       severity,
       issue:
         claim.issue && !echoesPlaybook(claim.issue, claim.issueCode)
           ? claim.issue
           : issueDescription(claim.issueCode),
       suggestion: playbookPosition(claim.issueCode, ctx.perspective) ?? claim.suggestion,
-      evidence: verifyEvidenceAgainstReceipt(claim.evidence, clause.clauseId, ctx.entries),
+      evidence: verifyEvidenceAgainstReceipt(claim.evidence, claim.clauseId, ctx.entries),
     });
   }
 

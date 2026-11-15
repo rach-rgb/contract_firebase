@@ -74,7 +74,7 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
      ▼
  Gemini Nano [ONLY_ON_DEVICE] (미지원 시 Strict 강제, 로컬 키워드 규칙 사용)
      ├─▶ 민감 개체 마스킹 + 사용자 Marker 편집 반영 (`masked.map` 기준 조항 정렬)
-     └─▶ 조항별 SCR 생성 (키워드 1차 + 확신도 LOW 조항 백그라운드 Nano 분류, 마스킹된 헤딩 사용)
+     └─▶ SCR 생성: 발견 사항마다 1행(한 조항에 위험이 여럿이면 같은 clauseId로 여러 행), 키워드 1차 + 확신도 LOW 조항 백그라운드 Nano 분류, 마스킹된 헤딩 사용
      │
      ▼ (첫 요청: SCR + 관점만 전송, systemInstruction = 관점 + issueCode 정의)
 [클라우드 Gemini 에이전트: ONLY_IN_CLOUD + generateContent(최대 2턴) + tools + thinkingLevel]

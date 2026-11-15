@@ -10,7 +10,7 @@ import { askDeviceModel, createAgentModel } from "@/infra/firebase";
 import { askDeviceParams, buildAgentDeclarations, type Perspective } from "@/infra/modelParams";
 import { CLOUD_FALLBACK_MODEL, CLOUD_MODEL, scr } from "@/infra/config";
 import type { Analysis, CloudFallbackReason } from "@/core/types";
-import type { ScrClause } from "@/core/clauses";
+import { countClauses, type ScrClause } from "@/core/clauses";
 import {
   createCanary,
   guardOutboundText,
@@ -157,7 +157,7 @@ export function buildScrFallbackAnalysis(
   const issueLabel = risks.length === 1 ? "potential issue" : "potential issues";
   return {
     source: "on-device",
-    summary: `On-device screening reviewed ${scrClauses.length} clauses and flagged ${risks.length} ${issueLabel}.`,
+    summary: `On-device screening reviewed ${countClauses(scrClauses)} clauses and flagged ${risks.length} ${issueLabel}.`,
     risks,
     ...(fallbackReason ? { fallbackReason } : {}),
   };
@@ -171,12 +171,14 @@ export function buildScrFallbackAnalysis(
  */
 export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   const canary = createCanary();
+  // SCR has one row per finding; count clauses, not rows.
+  const clauseCount = countClauses(opts.scrClauses);
   const receipt: PrivacyReceipt = {
     mode: opts.mode,
     totalBytesSent: 0,
     totalCanaryHits: 0,
     clausesSent: 0,
-    totalClauses: opts.scrClauses.length,
+    totalClauses: clauseCount,
     entries: [],
   };
 
@@ -185,6 +187,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   const factory = opts.createModel ?? createAgentModel;
   const askDevice = opts.askDeviceFn ?? defaultAskDevice;
 
+  // Any row of a clause carries its heading and injection flag.
   const scrMap = new Map(opts.scrClauses.map((c) => [c.clauseId, c]));
   let getClauseCount = 0;
   let askDeviceCount = 0;
@@ -223,7 +226,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
     bytesSent: initialGuard.bytesSent,
     canaryHits: 0,
     status: "sent",
-    note: `SCR for ${opts.scrClauses.length} clauses (contract bytes only)`,
+    note: `SCR for ${clauseCount} clauses (contract bytes only)`,
   });
   if (!opts.deviceReady && opts.mode === "strict") {
     receipt.entries.push({
@@ -346,7 +349,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
         }
         return finish(
           rawRisks,
-          `Hybrid agent reviewed ${opts.scrClauses.length} clauses via SCR (${receipt.totalBytesSent} bytes sent).`,
+          `Hybrid agent reviewed ${clauseCount} clauses via SCR (${receipt.totalBytesSent} bytes sent).`,
         );
       }
 
@@ -480,7 +483,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
         if (submittedRisks !== null) {
           return finish(
             submittedRisks,
-            `Hybrid agent reviewed ${opts.scrClauses.length} clauses (${receipt.clausesSent} masked clauses inspected in cloud, ${byteLen(initialGuard.safeText) > 0 ? receipt.totalBytesSent : 0} bytes sent).`,
+            `Hybrid agent reviewed ${clauseCount} clauses (${receipt.clausesSent} masked clauses inspected in cloud, ${byteLen(initialGuard.safeText) > 0 ? receipt.totalBytesSent : 0} bytes sent).`,
           );
         }
 

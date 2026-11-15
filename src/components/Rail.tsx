@@ -35,7 +35,7 @@ export function Rail({ stage, fallingBack, source, maskedKb, receipt, privacyMod
 
   const steps: { label: string; note: (state: string) => string }[] = [
     { label: "Prepare the model", note: (s) => (s === "done" ? "Ready" : "") },
-    { label: "Upload a .txt file", note: (s) => (s === "done" ? "Read in this tab" : "") },
+    { label: "Upload a file", note: (s) => (s === "done" ? "Read in this tab" : "") },
     {
       label: "Mask and review",
       note: (s) =>

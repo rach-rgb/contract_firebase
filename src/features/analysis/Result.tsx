@@ -8,7 +8,7 @@ import { Callout } from "@/components/Callout";
 import { SeverityMark } from "@/components/Severity";
 import { contractTypes } from "@/infra/config";
 import type { Perspective } from "./agent";
-import { deriveClauseCloudStatus } from "./clauseView";
+import { ClauseTable } from "./ClauseTable";
 import type { Report } from "./exportReport";
 import { VerifierNote } from "./VerifierNote";
 
@@ -172,63 +172,14 @@ export function Result({
         ))}
       </ul>
 
-      {scrClauses.length > 0 &&
-        (() => {
-          const isStrict = (receipt?.mode ?? privacyMode) === "strict";
-          return (
-            <details className="clauses-view">
-              <summary>What Gemini saw ({scrClauses.length} clauses)</summary>
-              {isStrict && (
-                <p className="opt-hint">
-                  Strict mode: clause headings and text stay local only; only structured metadata
-                  was shared.
-                </p>
-              )}
-              <div className="clauses-table-wrap">
-                <table className="clauses-table">
-                  <thead>
-                    <tr>
-                      <th>ID</th>
-                      <th>Heading</th>
-                      <th>Type</th>
-                      <th>Issue</th>
-                      <th>Severity</th>
-                      <th>Confidence</th>
-                      <th>Cloud exposure</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {scrClauses.map((c) => {
-                      const cloud = deriveClauseCloudStatus(c.clauseId, receipt);
-                      return (
-                        <tr key={c.clauseId}>
-                          <td>{c.clauseId}</td>
-                          <td>
-                            {view(c.heading)}
-                            {isStrict && <span className="badge">Local only</span>}
-                          </td>
-                          <td>{c.clauseType}</td>
-                          <td>{c.issueCode}</td>
-                          <td>
-                            {c.severity === "NONE" ? (
-                              <span className="sev-none">None</span>
-                            ) : (
-                              <SeverityMark severity={c.severity} />
-                            )}
-                          </td>
-                          <td>{c.confidence}</td>
-                          <td>
-                            <span className={`cloud-pill is-${cloud.kind}`}>{cloud.label}</span>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </details>
-          );
-        })()}
+      {scrClauses.length > 0 && (
+        <ClauseTable
+          scrClauses={scrClauses}
+          receipt={receipt}
+          strict={(receipt?.mode ?? privacyMode) === "strict"}
+          view={view}
+        />
+      )}
 
       {receipt && (
         <section className="receipt" aria-label="Privacy Receipt">
