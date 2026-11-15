@@ -93,6 +93,22 @@ describe("verifyReview", () => {
     expect(added).toMatchObject({ evidence: "get_clause", issue: claim.issue });
   });
 
+  it("does not count a blocked get_clause as inspected", () => {
+    const blocked: PrivacyReceiptEntry = {
+      step: "get_clause",
+      clauseId: "C2",
+      bytesSent: 0,
+      canaryHits: 1,
+      status: "blocked",
+    };
+    const res = check(
+      [{ clauseId: "C2", issueCode: "OVERBROAD_DEFINITION", severity: "MEDIUM", issue: "x" }],
+      sampleScr(),
+      [blocked],
+    );
+    expect(res.rejected).toBe(1);
+  });
+
   it("rejects an inspected claim whose issue does not fit the clause type", () => {
     const sent: PrivacyReceiptEntry = {
       step: "get_clause",
