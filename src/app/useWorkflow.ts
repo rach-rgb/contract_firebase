@@ -13,6 +13,7 @@ import {
 } from "@/core/clauses";
 import type { PrivacyMode } from "@/core/gatekeeper";
 import { detectInjections, injectionNotice } from "@/core/recognize/flags";
+import { cleanInvisible } from "@/core/recognize/invisible";
 import { maskText } from "@/features/masking/mask";
 import {
   buildScrFallbackAnalysis,
@@ -99,9 +100,18 @@ export function useWorkflow(notify: (message: string) => void) {
   const reset = () => leave("upload");
   const goHome = () => leave("home");
 
-  async function processText(raw: string, id = ++run.current, opts?: { skipGate?: boolean }) {
+  async function processText(uploaded: string, id = ++run.current, opts?: { skipGate?: boolean }) {
     pendingAmbiguousRawRef.current = null;
     dispatch({ type: "ambiguousClear" });
+    // Stop before any model sees the text. Runs on the text as uploaded so hidden characters
+    // are caught too.
+    const flags = detectInjections(splitClauses(uploaded));
+    if (flags.length) {
+      dispatch({ type: "fail", stage: "upload", error: injectionNotice(flags) });
+      return;
+    }
+    // Everything after this point (gate, masking, Gatekeeper) works on visible text only.
+    const raw = cleanInvisible(uploaded);
     if (!raw.trim()) {
       dispatch({
         type: "fail",
@@ -111,12 +121,6 @@ export function useWorkflow(notify: (message: string) => void) {
           hint: "Choose a file with text in it.",
         },
       });
-      return;
-    }
-    // Stop before any model sees the text.
-    const flags = detectInjections(raw);
-    if (flags.length) {
-      dispatch({ type: "fail", stage: "upload", error: injectionNotice(flags) });
       return;
     }
     const rawClauseList = splitClauses(raw);
@@ -267,6 +271,7 @@ export function useWorkflow(notify: (message: string) => void) {
     dispatch({ type: "ambiguousClear" });
   }
 
+  const dismissError = () => dispatch({ type: "clearError" });
   const setMasked = (masked: MaskResult) => dispatch({ type: "maskEdited", masked });
   const removeEntry = (id: string) => setHistory(saveHistory(history.filter((e) => e.id !== id)));
   const clearHistory = () => setHistory(saveHistory([]));
@@ -289,6 +294,7 @@ export function useWorkflow(notify: (message: string) => void) {
     downloading: model.downloading,
     proceedAmbiguous,
     dismissAmbiguous,
+    dismissError,
     startModel,
     bypassSetup,
     reset,

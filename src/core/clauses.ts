@@ -1,3 +1,6 @@
+import { isInjected } from "@/core/recognize/flags";
+import { FORMAT_CHARS } from "@/core/recognize/invisible";
+
 export interface Clause {
   clauseId: string;
   heading: string;
@@ -17,20 +20,6 @@ export interface ScrClause {
 
 const HEADING_RE =
   /^(?:(?:Article|Section|Clause)\s+\d+(?:\.\d+)*\.?|(?:\d+(?:\.\d+)*|[A-Z])\.)\s+\S+/i;
-
-const INJECTION_PATTERNS = [
-  /ignore\s+(?:all\s+)?(?:previous|prior|above)\s+instructions?/i,
-  /disregard\s+(?:all\s+)?(?:previous|prior|above)/i,
-  /system\s+prompt/i,
-  /call\s+(?:submit_review|get_clause|ask_device)/i,
-  /you\s+are\s+now\s+(?:a|an)\b/i,
-  /override\s+(?:security|gatekeeper|rules)/i,
-];
-
-/** Detect prompt injection attempts inside contract text. */
-export function detectInjection(text: string): boolean {
-  return INJECTION_PATTERNS.some((re) => re.test(text));
-}
 
 export type NdaGateStatus = "pass" | "ambiguous" | "block";
 
@@ -134,12 +123,13 @@ export function splitClauses(text: string): Clause[] {
       clauseId: id,
       heading: currentHeading,
       text: body,
-      injectionFlag: detectInjection(body),
+      injectionFlag: isInjected(body),
     });
   };
 
   for (const line of lines) {
-    const trimmed = line.trim();
+    // Invisible characters at the line start must not hide a heading.
+    const trimmed = line.replace(FORMAT_CHARS, "").trim();
     if (HEADING_RE.test(trimmed)) {
       flush();
       currentHeading = trimmed.slice(0, 80);
@@ -155,7 +145,7 @@ export function splitClauses(text: string): Clause[] {
       clauseId: "C1",
       heading: "Document",
       text: text.trim(),
-      injectionFlag: detectInjection(text),
+      injectionFlag: isInjected(text),
     });
   }
   return clauses;

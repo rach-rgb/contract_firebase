@@ -17,7 +17,9 @@ export interface MaskItem {
 
 /** Instruction-like text aimed at a model, found locally. Holds no contract text. */
 export interface InjectionFlag {
-  paragraph: number;
+  clauseId: string;
+  /** Where to look, for the user: a section heading or a fallback such as "the opening text". */
+  section: string;
   pattern: string;
 }
 

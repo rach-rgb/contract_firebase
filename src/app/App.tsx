@@ -109,7 +109,7 @@ export default function App() {
           ) : (
             <>
               {error && (
-                <Callout kind="err" title={error.title}>
+                <Callout kind="err" title={error.title} onClose={w.dismissError}>
                   {error.hint}
                 </Callout>
               )}

@@ -75,6 +75,11 @@ h1 {
 .callout strong {
   display: block;
 }
+.callout .callout-close {
+  display: block;
+  margin-top: 8px;
+  color: inherit;
+}
 .callout.warn {
   background: var(--warn-bg);
   color: var(--warn-ink);

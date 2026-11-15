@@ -60,7 +60,7 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
 
 ```
 [브라우저 (온디바이스)]
- 업로드(txt/PDF) ─▶ 텍스트 추출 ─▶ NDA 문서 게이트 & 인젝션 탐지 ─▶ 원문 1회 조항 분할 (Clause[])
+ 업로드(txt/PDF) ─▶ 텍스트 추출 ─▶ 인젝션 탐지(업로드 원문, 조항 단위) ─▶ 보이지 않는 문자 정리 ─▶ NDA 문서 게이트 ─▶ 원문 1회 조항 분할 (Clause[])
      │
      ▼
  1차 정규식 마스킹 + Canary 토큰 주입 (이메일, 전화, 계좌, 금액 등)
@@ -79,6 +79,13 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
      ▼
  evidence 검증 + placeholder 실명 복원 + Privacy Receipt 출력 + .md 리포트 다운로드
 ```
+
+### 프롬프트 인젝션 대응
+
+- **탐지 (모델 호출 전)**: `src/core/recognize/flags.ts`가 `shared/injection-patterns.json` 규칙으로 조항마다 검사한다. 규칙은 지시 문구, 역할 토큰(`<|im_start|>`, `[INST]`, `### System:`), 도구 이름, 결과 위조(`"risks": []`), 보안 우회 문구를 다룬다. 검사 전에 보이지 않는 문자를 지우고 NFKC 정규화를 하므로 `ig​nore`나 전각 문자도 잡힌다. 유니코드 태그 문자(U+E0000~E007F)는 그 자체로 탐지 대상(`hidden-text`)이다.
+- **현재 정책**: 탐지되면 분석을 중단하고, 해당 조항 제목("section “4. Review Notes”")으로 위치를 알린다. 제목 자체가 지시 문구이면 "part N"으로 대신한다.
+- **정리 (`src/core/recognize/invisible.ts`)**: 탐지를 통과한 텍스트는 zero-width, soft hyphen, BOM, 방향 제어 문자를 지우고 태그 문자를 ASCII로 드러낸 뒤 NDA 게이트·마스킹·Gatekeeper로 넘긴다. 숨은 문자가 실명 재마스킹이나 정규식을 우회하지 못하게 하기 위해서다.
+- **한계**: 규칙 기반 탐지는 알려진 문구만 잡는다(돌려 말하기, 다른 언어, 형태가 비슷한 다른 문자는 통과). 실제 방어는 구조(Strict는 본문 미전송, Gatekeeper, 결과 검증)에 둔다.
 
 ## 코드 골격 (참고)
 
