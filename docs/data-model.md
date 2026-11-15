@@ -28,7 +28,7 @@ users/{uid}/analyses/{analysisId}
 - 그 외 경로는 모두 거부. (작성 시 `firestore-rules-creation` 스킬 사용)
 
 ## 사용 기록 (브라우저 쿠키)
-외부 저장소(Firestore 등) 없이 브라우저 쿠키 `nda_history` 하나에만 저장한다. 구현: `src/core/history.ts`(인코딩), `src/infra/historyStore.ts`(쿠키 입출력).
+외부 저장소(Firestore 등) 없이 브라우저 쿠키 `nda_history` 하나에만 저장한다. 구현: `src/core/historyCodec.ts`(인코딩), `src/core/historyEntry.ts`(항목 생성), `src/infra/historyStore.ts`(쿠키 입출력).
 
 - 저장하는 것: id, 제목(마스킹된 파일명), 계약서 유형, 날짜, 분석 위치(cloud / on-device), 마스크 개수, 위험도별 개수, 요약, 위험 항목(위험도 높은 순). 모두 placeholder 상태 그대로.
 - 저장하지 않는 것: 원문, placeholder↔원문 매핑, 사용자가 추가한 마스크의 원문 문자열.
