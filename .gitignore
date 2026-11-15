@@ -43,3 +43,6 @@ CLAUDE.local.md
 
 # Generated OCR assets (npm run ocr:assets)
 public/ocr/
+
+# Real contract datasets (never commit)
+data/

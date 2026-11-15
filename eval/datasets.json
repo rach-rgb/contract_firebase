@@ -1,0 +1,19 @@
+{
+  "contract-nli": {
+    "url": "https://stanfordnlp.github.io/contract-nli/resources/contract-nli.zip",
+    "sha256": "e03fc77bbf8b53e2976a250e81d8a294bc3d5e5fb014521e477dee9340d6287b",
+    "license": "CC BY 4.0",
+    "termsUrl": "https://stanfordnlp.github.io/contract-nli/",
+    "citation": "Koreeda & Manning (2021), ContractNLI, arXiv:2110.01799",
+    "stripPrefix": "contract-nli/",
+    "exclude": ["contract-nli/raw/"]
+  },
+  "cuad": {
+    "url": "https://zenodo.org/records/4595826/files/CUAD_v1.zip?download=1",
+    "sha256": "88b694d99007d39777fa44cd72daf8297773d285dc3eab0091ba32078888d18e",
+    "license": "CC BY 4.0",
+    "citation": "Hendrycks et al. (2021), CUAD, arXiv:2103.06268",
+    "stripPrefix": "CUAD_v1/",
+    "exclude": ["CUAD_v1/full_contract_pdf/", "CUAD_v1/label_group_xlsx/"]
+  }
+}
