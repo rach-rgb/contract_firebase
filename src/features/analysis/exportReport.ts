@@ -1,5 +1,5 @@
 import type { HistoryEntry, Severity } from "@/core/types";
-import { bySeverity } from "@/core/history";
+import { bySeverity } from "@/core/severity";
 import { buildZip } from "@/core/zip";
 
 export const REPORT_DISCLAIMER =

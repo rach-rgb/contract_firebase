@@ -1,4 +1,4 @@
-import { COOKIE_VALUE_BUDGET, decodeHistory, encodeHistory } from "@/core/history";
+import { COOKIE_VALUE_BUDGET, decodeHistory, encodeHistory } from "@/core/historyCodec";
 import type { HistoryEntry } from "@/core/types";
 
 /** The history lives in this one cookie in the browser. Nothing is sent to a store of ours. */

@@ -47,7 +47,7 @@ Prepare model, Upload(오류 포함), Masking, Review, Review(마스킹 0건), A
 
 ## 구현 시 참고
 
-- 현재 `src/app/useWorkflow.ts`의 `stage` 상태(`setup | upload | masking | review | analyzing | result`)와 1:1로 대응한다. 새 상태는 필요 없다. 단, 레일의 "Analyze on this device" 표시에는 `cloudFailed`를, 결과 화면에는 `analysis.source`를 쓴다.
+- 현재 `src/app/workflowReducer.ts`의 `stage` 상태(`setup | upload | masking | review | analyzing | result`)와 1:1로 대응한다. 새 상태는 필요 없다. 단, 레일의 "Analyze on this device" 표시에는 `cloudFailed`를, 결과 화면에는 `analysis.source`를 쓴다.
 - 확인 단계의 원문/마스킹 토글과 "탐지 출처" 표시를 위해 `MaskResult`에 항목별 `{ type, original, source: "regex" | "model" }`가 필요하다(현재는 `placeholder → 원문` 맵만 있음).
 - 유형 표시명은 `shared/masking-rules.json`의 `entityTypes`를 키로 하는 표시용 매핑을 `shared/`에 두는 것을 권장한다.
 - 폰트는 Google Fonts를 쓰므로 CSP를 쓰는 경우 `fonts.googleapis.com`, `fonts.gstatic.com` 허용이 필요하다. 원문 보호 관점에서 자체 호스팅(`public/fonts`)도 고려한다.

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { HistoryEntry } from "@/core/types";
-import { HISTORY_CAP } from "@/core/history";
+import { HISTORY_CAP } from "@/core/historyEntry";
 import { HistoryRow } from "./HistoryRow";
 import { monthLabel } from "./format";
 
