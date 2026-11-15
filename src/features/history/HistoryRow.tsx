@@ -41,11 +41,19 @@ interface Props {
   detail: boolean;
   onToggle: () => void;
   onDetail: () => void;
-  onCopy: (summary: string) => void;
+  onDownload: () => void;
   onRemove: () => void;
 }
 
-export function HistoryRow({ entry, open, detail, onToggle, onDetail, onCopy, onRemove }: Props) {
+export function HistoryRow({
+  entry,
+  open,
+  detail,
+  onToggle,
+  onDetail,
+  onDownload,
+  onRemove,
+}: Props) {
   const panelId = `h-${entry.id}`;
   const typeLabel = contractTypes.types.find((t) => t.id === entry.contractType)?.label ?? "";
   const findings = bySeverity(entry.findings);
@@ -118,8 +126,8 @@ export function HistoryRow({ entry, open, detail, onToggle, onDetail, onCopy, on
                 {detail ? "Show less" : "Show detail"}
               </button>
             )}
-            <button className="btn line sm" onClick={() => onCopy(entry.summary)}>
-              Copy summary
+            <button className="btn sm" onClick={onDownload}>
+              Download report (.md)
             </button>
             <button className="btn line sm" onClick={onRemove}>
               Remove from history

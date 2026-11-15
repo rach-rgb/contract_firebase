@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { budgets } from "@/infra/config";
+import { budgets, contractTypes } from "@/infra/config";
 import { shouldSkipSetup, subscribeDebug } from "@/infra/debug";
 import { DebugPanel } from "@/infra/debug/DebugPanel";
 import { checkEnvironment } from "@/features/setup/env";
 import { firebaseConfigured } from "@/infra/firebase";
 import { SAMPLE_NDA } from "@/features/upload/sample";
+import type { HistoryEntry } from "@/core/types";
 import { useWorkflow } from "./useWorkflow";
 import { Rail } from "@/components/Rail";
 import { Header } from "@/components/Header";
@@ -18,7 +19,16 @@ import { Masking } from "@/features/masking/Masking";
 import { Analyzing } from "@/features/analysis/Analyzing";
 import { Review } from "@/features/masking/Review";
 import { Result } from "@/features/analysis/Result";
+import { downloadFile, downloadMarkdown } from "@/infra/download";
+import {
+  buildReport,
+  buildReportsZip,
+  reportFileName,
+  reportOf,
+  type Report,
+} from "@/features/analysis/exportReport";
 
+const typeLabel = (id: string) => contractTypes.types.find((t) => t.id === id)?.label ?? "";
 const kbOf = (text: string) => (new Blob([text]).size / 1024).toFixed(1);
 
 export default function App() {
@@ -54,13 +64,18 @@ export default function App() {
     go();
   };
 
-  async function copySummary(text: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      setToast("Summary copied");
-    } catch {
-      setToast("Could not copy");
-    }
+  const downloadReport = (report: Report) =>
+    downloadMarkdown(reportFileName(report), buildReport(report));
+
+  const entryReport = (e: HistoryEntry) => reportOf(e, typeLabel(e.contractType));
+
+  function downloadAll() {
+    const day = new Date().toLocaleDateString("en-CA");
+    downloadFile(
+      `nda-reports_${day}.zip`,
+      buildReportsZip(w.history.map(entryReport)),
+      "application/zip",
+    );
   }
 
   const rail =
@@ -102,7 +117,8 @@ export default function App() {
                   onNew={w.reset}
                   onRemove={w.removeEntry}
                   onClear={w.clearHistory}
-                  onCopy={copySummary}
+                  onDownload={(e) => downloadReport(entryReport(e))}
+                  onDownloadAll={downloadAll}
                 />
               )}
               {stage === "upload" && (
@@ -146,7 +162,8 @@ export default function App() {
                   masked={masked}
                   onRetry={w.runAnalysis}
                   onReset={w.reset}
-                  onCopy={copySummary}
+                  onDownload={downloadReport}
+                  meta={w.current}
                 />
               )}
             </>

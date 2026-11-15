@@ -40,6 +40,8 @@ export function useWorkflow(notify: (message: string) => void) {
   const [error, setError] = useState<ErrorInfo | null>(null);
   const [masked, setMasked] = useState<MaskResult | null>(null);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
+  // The history entry of the analysis on screen: its title, date and type label the report file.
+  const [current, setCurrent] = useState<HistoryEntry | null>(null);
   const [fallingBack, setFallingBack] = useState(false);
   const [note, setNote] = useState(""); // status line while reading a file (PDF pages, OCR)
   // Bumped on cancel/reset so late results from an abandoned run are ignored.
@@ -152,6 +154,7 @@ export function useWorkflow(notify: (message: string) => void) {
         contractType,
         date: new Date().toLocaleDateString("en-CA"),
       });
+      setCurrent(entry);
       setHistory(saveHistory(addEntry(history, entry)));
       setStage("result");
     } catch (e) {
@@ -185,6 +188,7 @@ export function useWorkflow(notify: (message: string) => void) {
     error,
     masked,
     analysis,
+    current,
     fallingBack,
     note,
     startModel,

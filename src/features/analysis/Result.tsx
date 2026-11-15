@@ -1,18 +1,23 @@
 import { useState } from "react";
-import type { Analysis, MaskResult } from "@/core/types";
+import type { Analysis, HistoryEntry, MaskResult } from "@/core/types";
+import { bySeverity } from "@/core/history";
 import { restore, splitPlaceholders } from "@/core/placeholders";
 import { Callout } from "@/components/Callout";
 import { SeverityMark } from "@/components/Severity";
+import { contractTypes } from "@/infra/config";
+import type { Report } from "./exportReport";
 
 interface Props {
   analysis: Analysis;
   masked: MaskResult;
   onRetry: () => void;
   onReset: () => void;
-  onCopy: (summary: string) => void;
+  /** Entry of this analysis; supplies the report title, date and type. */
+  meta: HistoryEntry | null;
+  onDownload: (report: Report) => void;
 }
 
-export function Result({ analysis, masked, onRetry, onReset, onCopy }: Props) {
+export function Result({ analysis, masked, onRetry, onReset, meta, onDownload }: Props) {
   const [raw, setRaw] = useState(false);
   const onDevice = analysis.source === "on-device";
 
@@ -38,6 +43,25 @@ export function Result({ analysis, masked, onRetry, onReset, onCopy }: Props) {
   const n = { HIGH: 0, MEDIUM: 0, LOW: 0 };
   analysis.risks.forEach((r) => n[r.severity]++);
   const count = analysis.risks.length;
+
+  /** The report with real names restored. It is built here and saved to the device only. */
+  const download = () => {
+    if (!meta) return;
+    const real = (text: string) => restore(text, masked.map);
+    onDownload({
+      title: meta.title,
+      contractType: contractTypes.types.find((t) => t.id === meta.contractType)?.label ?? "",
+      date: meta.date,
+      source: analysis.source,
+      summary: real(analysis.summary),
+      findings: bySeverity(analysis.risks).map((r) => ({
+        severity: r.severity,
+        clauseRef: r.clauseRef && real(r.clauseRef),
+        issue: real(r.issue),
+        suggestion: r.suggestion && real(r.suggestion),
+      })),
+    });
+  };
 
   return (
     <div className="result">
@@ -101,8 +125,8 @@ export function Result({ analysis, masked, onRetry, onReset, onCopy }: Props) {
 
       <div className="after">
         <div className="actions">
-          <button className="btn" onClick={() => onCopy(restore(analysis.summary, masked.map))}>
-            Copy summary
+          <button className="btn" disabled={!meta} onClick={download}>
+            Download report (.md)
           </button>
           <button className="btn line" onClick={onReset}>
             Analyze another file
@@ -112,7 +136,8 @@ export function Result({ analysis, masked, onRetry, onReset, onCopy }: Props) {
           {raw
             ? "Placeholders are shown as the cloud returned them."
             : "Real names are restored in this tab only."}{" "}
-          Results disappear when you close or refresh the page.
+          The downloaded report contains real names; keep the file private. Results disappear when
+          you close or refresh the page.
         </p>
       </div>
     </div>
