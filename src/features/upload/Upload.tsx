@@ -1,6 +1,8 @@
 import { useState, type DragEvent } from "react";
+import type { NdaGateResult } from "@/core/clauses";
 import type { PrivacyMode } from "@/core/gatekeeper";
 import type { Perspective } from "@/features/analysis/agent";
+import { Callout } from "@/components/Callout";
 import { contractTypes } from "@/infra/config";
 import { ContractTabs } from "./ContractTabs";
 
@@ -18,6 +20,9 @@ export function Upload({
   perspective,
   privacyMode,
   deviceReady,
+  ambiguousGate,
+  onProceedAmbiguous,
+  onDismissAmbiguous,
   onContractType,
   onPerspective,
   onPrivacyMode,
@@ -31,6 +36,9 @@ export function Upload({
   perspective: Perspective;
   privacyMode: PrivacyMode;
   deviceReady: boolean;
+  ambiguousGate: NdaGateResult | null;
+  onProceedAmbiguous: () => void;
+  onDismissAmbiguous: () => void;
   onContractType: (id: string) => void;
   onPerspective: (p: Perspective) => void;
   onPrivacyMode: (m: PrivacyMode) => void;
@@ -46,6 +54,19 @@ export function Upload({
   return (
     <>
       <h1>What kind of contract are you checking?</h1>
+      {ambiguousGate && (
+        <Callout kind="warn" title="This document might not be a standard NDA.">
+          {ambiguousGate.warnings.length > 0
+            ? ambiguousGate.warnings.join(" ")
+            : "Few NDA-specific clauses were detected."}{" "}
+          <button type="button" className="btn text" onClick={onProceedAmbiguous}>
+            Analyze anyway
+          </button>{" "}
+          <button type="button" className="btn text" onClick={onDismissAmbiguous}>
+            Dismiss
+          </button>
+        </Callout>
+      )}
       <p className="lead">
         Pick the matching tab, then add the file. It is read inside this tab. Before anything is
         sent, you’ll see exactly what the cloud will receive.

@@ -7,11 +7,12 @@ import { initModel } from "@/infra/modelCalls";
 import { askDeviceModel, classifyModel, maskModel } from "@/infra/firebase";
 import {
   applyMaskMap,
+  assessNdaDocument,
   classifyClauseByKeywords,
-  isLikelyNda,
   maskClauseHeading,
   splitClauses,
   type Clause,
+  type NdaGateResult,
   type ScrClause,
 } from "@/core/clauses";
 import type { PrivacyMode, PrivacyReceipt } from "@/core/gatekeeper";
@@ -58,6 +59,8 @@ export function useWorkflow(notify: (message: string) => void) {
   const [error, setError] = useState<ErrorInfo | null>(null);
   const [masked, setMasked] = useState<MaskResult | null>(null);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
+  const [scrClauses, setScrClauses] = useState<ScrClause[]>([]);
+  const [ambiguousGate, setAmbiguousGate] = useState<NdaGateResult | null>(null);
   const [receipt, setReceipt] = useState<PrivacyReceipt | null>(null);
   const [cloudPending, setCloudPending] = useState(false);
   const [fallingBack, setFallingBack] = useState(false);
@@ -66,6 +69,8 @@ export function useWorkflow(notify: (message: string) => void) {
   const run = useRef(0);
   // Raw clauses split once in browser memory so clauseIds stay aligned with masked.map.
   const rawClausesRef = useRef<Clause[]>([]);
+  // Temporary raw text held only while awaiting user confirmation on an ambiguous document gate.
+  const pendingAmbiguousRawRef = useRef<string | null>(null);
   const classifyPromiseRef = useRef<Promise<ScrClause[]> | null>(null);
   // The file name and an id for this analysis, used only to label its history entry.
   const source = useRef({ name: SAMPLE_NAME, id: "" });
@@ -109,9 +114,12 @@ export function useWorkflow(notify: (message: string) => void) {
   function leave(next: "home" | "upload") {
     run.current++;
     rawClausesRef.current = [];
+    pendingAmbiguousRawRef.current = null;
     classifyPromiseRef.current = null;
     setMasked(null);
     setAnalysis(null);
+    setScrClauses([]);
+    setAmbiguousGate(null);
     setReceipt(null);
     setCloudPending(false);
     setFallingBack(false);
@@ -121,7 +129,9 @@ export function useWorkflow(notify: (message: string) => void) {
   const reset = () => leave("upload");
   const goHome = () => leave("home");
 
-  async function processText(raw: string, id = ++run.current) {
+  async function processText(raw: string, id = ++run.current, opts?: { skipGate?: boolean }) {
+    pendingAmbiguousRawRef.current = null;
+    setAmbiguousGate(null);
     if (!raw.trim()) {
       setError({
         title: "No text could be found in the file.",
@@ -130,15 +140,25 @@ export function useWorkflow(notify: (message: string) => void) {
       setStage("upload");
       return;
     }
-    if (!isLikelyNda(raw)) {
-      setError({
-        title: "This doesn’t look like an NDA.",
-        hint: "Check that the file is a non-disclosure or confidentiality agreement.",
-      });
-      setStage("upload");
-      return;
-    }
     const rawClauseList = splitClauses(raw);
+    if (!opts?.skipGate) {
+      const gate = assessNdaDocument(raw, rawClauseList.length);
+      if (gate.status === "block") {
+        setError({
+          title: "This doesn’t look like an NDA.",
+          hint: "Check that the file is a non-disclosure or confidentiality agreement.",
+        });
+        setStage("upload");
+        return;
+      }
+      if (gate.status === "ambiguous") {
+        pendingAmbiguousRawRef.current = raw;
+        setAmbiguousGate(gate);
+        setError(null);
+        setStage("upload");
+        return;
+      }
+    }
     rawClausesRef.current = rawClauseList;
     source.current.id = crypto.randomUUID().slice(0, 8);
     setError(null);
@@ -201,6 +221,7 @@ export function useWorkflow(notify: (message: string) => void) {
     const id = ++run.current;
     setStage("analyzing");
     setError(null);
+    setScrClauses([]);
     setReceipt(null);
     setFallingBack(false);
     setFallbackProgress(NO_PROGRESS);
@@ -215,18 +236,19 @@ export function useWorkflow(notify: (message: string) => void) {
         ? await classifyPromiseRef.current
         : rawClauseList.map((c) => classifyClauseByKeywords(c));
       if (id !== run.current) return;
-      const scrClauses = baseScr.map((c) => ({
+      const nextScr = baseScr.map((c) => ({
         ...c,
         heading: maskClauseHeading(c.heading, masked.map),
       }));
 
       // Progressive result: show on-device SCR findings immediately while cloud review runs.
-      setAnalysis(buildScrFallbackAnalysis(scrClauses, perspective));
+      setScrClauses(nextScr);
+      setAnalysis(buildScrFallbackAnalysis(nextScr, perspective));
       setCloudPending(true);
       setStage("result");
 
       const res = await runHybridAgent({
-        scrClauses,
+        scrClauses: nextScr,
         maskedClauses,
         rawClauses,
         knownSecrets: masked.map.values(),
@@ -261,6 +283,19 @@ export function useWorkflow(notify: (message: string) => void) {
     return processText(text);
   };
 
+  function proceedAmbiguous() {
+    const raw = pendingAmbiguousRawRef.current;
+    if (!raw) return;
+    pendingAmbiguousRawRef.current = null;
+    setAmbiguousGate(null);
+    void processText(raw, ++run.current, { skipGate: true });
+  }
+
+  function dismissAmbiguous() {
+    pendingAmbiguousRawRef.current = null;
+    setAmbiguousGate(null);
+  }
+
   const removeEntry = (id: string) => setHistory(saveHistory(history.filter((e) => e.id !== id)));
   const clearHistory = () => setHistory(saveHistory([]));
 
@@ -285,6 +320,10 @@ export function useWorkflow(notify: (message: string) => void) {
     error,
     masked,
     analysis,
+    scrClauses,
+    ambiguousGate,
+    proceedAmbiguous,
+    dismissAmbiguous,
     receipt,
     cloudPending,
     fallingBack,

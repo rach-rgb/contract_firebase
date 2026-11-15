@@ -153,3 +153,7 @@ AI Logic 공식 지원 대상이 아니므로, 온디바이스 마스킹을 위�
 ## 사전 작업
 - `firebase.json`이 있는 디렉터리에서 `npx -y firebase-tools@latest init ailogic` (프로비저닝 필수)
 - Web 앱 등록, App Check(reCAPTCHA Enterprise) 설정, 개발용 debug token은 `.env`로만 주입
+
+## 문서 판별 & 조항 구조 보기
+- **3단계 NDA 판별 (`assessNdaDocument`)**: 업로드 직후 모델 호출 0회로 `pass` / `ambiguous`("Analyze anyway" 허용, 임시 원문 ref는 `leave`/`reset` 시 즉시 폐기) / `block`을 판별한다.
+- **What Gemini saw (`Result.tsx`)**: `scrClauses`를 쿠키(`history`)에 저장하지 않고 메모리 state로만 유지하여 `PrivacyReceipt` 기준 조항별 클라우드 노출 여부(메타데이터만 / 마스킹 본문 전송 / Gatekeeper 차단 / 온디바이스 확인 / 미전송)를 표시한다. (쿠키 기록 조회 화면에는 SCR이 저장되지 않으므로 표가 표시되지 않는다.)

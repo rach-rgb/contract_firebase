@@ -27,30 +27,96 @@ const INJECTION_PATTERNS = [
   /override\s+(?:security|gatekeeper|rules)/i,
 ];
 
-const NDA_KEYWORDS = [
-  "non-disclosure",
-  "nondisclosure",
-  "confidentiality",
-  "confidential information",
-  "disclosing party",
-  "receiving party",
-  "proprietary information",
-  "비밀유지",
-];
-
 /** Detect prompt injection attempts inside contract text. */
 export function detectInjection(text: string): boolean {
   return INJECTION_PATTERNS.some((re) => re.test(text));
 }
 
-/** Basic document gate to check if the uploaded text looks like an NDA (#5). */
-export function isLikelyNda(text: string): boolean {
-  const lower = text.toLowerCase();
-  let hits = 0;
-  for (const kw of NDA_KEYWORDS) {
-    if (lower.includes(kw)) hits++;
+export type NdaGateStatus = "pass" | "ambiguous" | "block";
+
+export interface NdaGateResult {
+  status: NdaGateStatus;
+  score: number;
+  reasons: string[];
+  warnings: string[];
+}
+
+const NDA_TITLE_RE =
+  /\b(?:non-?disclosure|confidentiality)\s+agreement\b|비밀유지\s*(?:계약|약정)/i;
+const PARTIES_RE = /\b(?:disclosing|receiving)\s+party\b|정보\s*(?:제공자|수령자)|수령\s*당사자/i;
+const CONF_INFO_RE = /\bconfidential\s+information\b|비밀\s*정보/i;
+const EXCLUSIONS_RE =
+  /\b(?:publicly\s+available|public\s+domain|prior\s+possession|independently\s+developed)\b|공지된\s*정보|이미\s*보유/i;
+const RETURN_DESTROY_RE = /\breturn\s+(?:or|and)\s+destroy\b|반환\s*(?:또는|및)\s*파기|파기하여야/i;
+
+const NEGATIVE_SIGNALS: Array<{ re: RegExp; reason: string }> = [
+  {
+    re: /\b(?:curriculum\s+vitae|work\s+experience)\b|(?:^|\n)\s*education\s*:|학력|경력\s*사항/i,
+    reason: "It contains resume/CV terms.",
+  },
+  {
+    re: /\b(?:subtotal|invoice\s+number|amount\s+due)\b|부가가치세|영수증|청구서/i,
+    reason: "It contains invoice/receipt terms.",
+  },
+  {
+    re: /\b(?:privacy\s+policy|cookie\s+policy)\b|개인정보\s*처리방침/i,
+    reason: "It contains privacy-policy terms.",
+  },
+];
+
+/** Score whether an uploaded document looks like an NDA (3-tier: pass / ambiguous / block). */
+export function assessNdaDocument(text: string, clauseCount?: number): NdaGateResult {
+  let score = 0;
+  const reasons: string[] = [];
+  const warnings: string[] = [];
+  const hasTitle = NDA_TITLE_RE.test(text);
+
+  if (hasTitle) {
+    score += 3;
+    reasons.push("NDA title detected (+3)");
   }
-  return hits >= 1;
+  if (PARTIES_RE.test(text)) {
+    score += 2;
+    reasons.push("Disclosing/Receiving party terms (+2)");
+  }
+  if (CONF_INFO_RE.test(text)) {
+    score += 2;
+    reasons.push("Confidential Information terms (+2)");
+  }
+  if (EXCLUSIONS_RE.test(text)) {
+    score += 1;
+    reasons.push("Standard NDA exclusions (+1)");
+  }
+  if (RETURN_DESTROY_RE.test(text)) {
+    score += 1;
+    reasons.push("Return/destroy obligation (+1)");
+  }
+  if ((clauseCount ?? 0) >= 3) {
+    score += 1;
+    reasons.push("Multiple structured clauses (+1)");
+  }
+
+  let penalty = 0;
+  for (const sig of NEGATIVE_SIGNALS) {
+    if (sig.re.test(text)) {
+      penalty++;
+      reasons.push(sig.reason);
+      warnings.push(sig.reason);
+    }
+  }
+
+  // Negative signals can demote pass -> ambiguous, never block a titled NDA.
+  // High-confidence NDAs (score >= 6) stay "pass" even if a negative term appears incidentally.
+  let status: NdaGateStatus;
+  if (score >= 6 || (score >= 4 && penalty === 0)) {
+    status = "pass";
+  } else if (hasTitle || score >= 2) {
+    status = "ambiguous";
+  } else {
+    status = "block";
+  }
+
+  return { status, score, reasons, warnings };
 }
 
 /** Split contract text into numbered/headed clauses. */

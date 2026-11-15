@@ -1,16 +1,20 @@
 import { useState } from "react";
-import type { PrivacyReceipt } from "@/core/gatekeeper";
+import type { ScrClause } from "@/core/clauses";
+import type { PrivacyMode, PrivacyReceipt } from "@/core/gatekeeper";
 import type { Analysis, MaskResult } from "@/core/types";
 import { restore, splitPlaceholders } from "@/core/placeholders";
 import { Callout } from "@/components/Callout";
 import { SeverityMark } from "@/components/Severity";
 import type { Perspective } from "./agent";
+import { deriveClauseCloudStatus } from "./clauseView";
 import { formatMarkdownReport } from "./report";
 
 interface Props {
   analysis: Analysis;
   masked: MaskResult;
+  scrClauses?: ScrClause[];
   receipt: PrivacyReceipt | null;
+  privacyMode?: PrivacyMode;
   perspective: Perspective;
   cloudPending?: boolean;
   onRetry: () => void;
@@ -21,7 +25,9 @@ interface Props {
 export function Result({
   analysis,
   masked,
+  scrClauses = [],
   receipt,
+  privacyMode,
   perspective,
   cloudPending = false,
   onRetry,
@@ -150,6 +156,64 @@ export function Result({
           </li>
         ))}
       </ul>
+
+      {scrClauses.length > 0 &&
+        (() => {
+          const isStrict = (receipt?.mode ?? privacyMode) === "strict";
+          return (
+            <details className="clauses-view">
+              <summary>What Gemini saw ({scrClauses.length} clauses)</summary>
+              {isStrict && (
+                <p className="opt-hint">
+                  Strict mode: clause headings and text stay local only; only structured metadata
+                  was shared.
+                </p>
+              )}
+              <div className="clauses-table-wrap">
+                <table className="clauses-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Heading</th>
+                      <th>Type</th>
+                      <th>Issue</th>
+                      <th>Severity</th>
+                      <th>Confidence</th>
+                      <th>Cloud exposure</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {scrClauses.map((c) => {
+                      const cloud = deriveClauseCloudStatus(c.clauseId, receipt);
+                      return (
+                        <tr key={c.clauseId}>
+                          <td>{c.clauseId}</td>
+                          <td>
+                            {view(c.heading)}
+                            {isStrict && <span className="badge">Local only</span>}
+                          </td>
+                          <td>{c.clauseType}</td>
+                          <td>{c.issueCode}</td>
+                          <td>
+                            {c.severity === "NONE" ? (
+                              <span className="sev-none">None</span>
+                            ) : (
+                              <SeverityMark severity={c.severity} />
+                            )}
+                          </td>
+                          <td>{c.confidence}</td>
+                          <td>
+                            <span className={`cloud-pill is-${cloud.kind}`}>{cloud.label}</span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          );
+        })()}
 
       {receipt && (
         <section className="receipt" aria-label="Privacy Receipt">
