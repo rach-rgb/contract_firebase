@@ -9,7 +9,7 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
 
 ## 기술 스택 (결정)
 
-> MVP(1차 배포)에서는 `.txt`/PDF(스캔본 OCR 포함) 업로드, 모델명 상수, Hosting + AI Logic + App Check만 사용한다.
+> MVP(1차 배포)에서는 `.txt`/`.md`/PDF/JPG(스캔·사진은 OCR) 업로드, 모델명 상수, Hosting + AI Logic + App Check만 사용한다.
 > Auth, Firestore, Remote Config는 MVP 이후 — 범위는 [requirements.md](requirements.md#mvp-범위-1차-배포) 참고.
 
 | 영역 | 선택 | 비고 |

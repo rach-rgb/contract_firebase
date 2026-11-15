@@ -51,6 +51,7 @@ export default function App() {
     : "Firebase is not configured. Copy .env.example to .env and fill in the VITE_* values.";
   const maxKb = budgets.upload.maxBytes / 1024;
   const pdfMb = budgets.upload.pdf.maxBytes / 1024 / 1024;
+  const imageMb = budgets.upload.image.maxBytes / 1024 / 1024;
   const maskedKb = masked ? kbOf(masked.maskedText) : null;
 
   /** Leaving mid-analysis erases the originals held in this tab, so ask first. */
@@ -126,6 +127,7 @@ export default function App() {
                   maxKb={maxKb}
                   pdfMb={pdfMb}
                   pdfPages={budgets.upload.pdf.maxPages}
+                  imageMb={imageMb}
                   contractType={w.contractType}
                   onContractType={w.setContractType}
                   onFile={w.onFile}
