@@ -15,6 +15,12 @@ export interface MaskItem {
   source: MaskSource;
 }
 
+/** Instruction-like text aimed at a model, found locally. Holds no contract text. */
+export interface InjectionFlag {
+  paragraph: number;
+  pattern: string;
+}
+
 export interface MaskResult {
   maskedText: string;
   /** placeholder -> original. Browser memory only; never sent anywhere. */

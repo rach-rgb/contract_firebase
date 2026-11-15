@@ -5,6 +5,7 @@ import { loadHistory, saveHistory } from "@/infra/historyStore";
 import { addEntry, buildEntry } from "@/core/history";
 import { initModel } from "@/infra/modelCalls";
 import { fallbackModel, maskModel } from "@/infra/firebase";
+import { detectInjections, injectionNotice } from "@/core/recognize/flags";
 import { maskText } from "@/features/masking/mask";
 import { analyze } from "@/features/analysis/analyze";
 import { readUpload } from "@/features/upload/readFile";
@@ -87,6 +88,13 @@ export function useWorkflow(notify: (message: string) => void) {
         title: "No text could be found in the file.",
         hint: "Choose a file with text in it.",
       });
+      setStage("upload");
+      return;
+    }
+    // Stop before any model sees the text.
+    const flags = detectInjections(raw);
+    if (flags.length) {
+      setError(injectionNotice(flags));
       setStage("upload");
       return;
     }
