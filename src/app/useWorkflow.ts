@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { shouldSkipSetup } from "@/infra/debug";
 import { contractTypes } from "@/infra/config";
 import { loadHistory, saveHistory } from "@/infra/historyStore";
-import { addEntry, buildEntry } from "@/core/history";
+import { addEntry, buildEntry } from "@/core/historyEntry";
 import { initModel } from "@/infra/modelCalls";
 import { fallbackModel, maskModel } from "@/infra/firebase";
 import { detectInjections, injectionNotice } from "@/core/recognize/flags";

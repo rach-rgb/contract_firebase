@@ -1,5 +1,6 @@
 import type { HistoryEntry } from "@/core/types";
-import { bySeverity, totalFindings } from "@/core/history";
+import { totalFindings } from "@/core/historyEntry";
+import { bySeverity } from "@/core/severity";
 import { splitPlaceholders } from "@/core/placeholders";
 import { SeverityMark } from "@/components/Severity";
 import { contractTypes } from "@/infra/config";
