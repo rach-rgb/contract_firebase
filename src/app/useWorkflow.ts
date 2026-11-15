@@ -16,6 +16,7 @@ import {
   type ScrClause,
 } from "@/core/clauses";
 import type { PrivacyMode, PrivacyReceipt } from "@/core/gatekeeper";
+import { detectInjections, injectionNotice } from "@/core/recognize/flags";
 import { maskText } from "@/features/masking/mask";
 import {
   buildScrFallbackAnalysis,
@@ -63,6 +64,8 @@ export function useWorkflow(notify: (message: string) => void) {
   const [ambiguousGate, setAmbiguousGate] = useState<NdaGateResult | null>(null);
   const [receipt, setReceipt] = useState<PrivacyReceipt | null>(null);
   const [cloudPending, setCloudPending] = useState(false);
+  // The history entry of the analysis on screen: its title, date and type label the report file.
+  const [current, setCurrent] = useState<HistoryEntry | null>(null);
   const [fallingBack, setFallingBack] = useState(false);
   const [note, setNote] = useState(""); // status line while reading a file (PDF pages, OCR)
   // Bumped on cancel/reset so late results from an abandoned run are ignored.
@@ -137,6 +140,13 @@ export function useWorkflow(notify: (message: string) => void) {
         title: "No text could be found in the file.",
         hint: "Choose a file with text in it.",
       });
+      setStage("upload");
+      return;
+    }
+    // Stop before any model sees the text.
+    const flags = detectInjections(raw);
+    if (flags.length) {
+      setError(injectionNotice(flags));
       setStage("upload");
       return;
     }
@@ -269,6 +279,7 @@ export function useWorkflow(notify: (message: string) => void) {
         contractType,
         date: new Date().toLocaleDateString("en-CA"),
       });
+      setCurrent(entry);
       setHistory(saveHistory(addEntry(history, entry)));
     } catch (e) {
       if (id !== run.current) return;
@@ -326,6 +337,7 @@ export function useWorkflow(notify: (message: string) => void) {
     dismissAmbiguous,
     receipt,
     cloudPending,
+    current,
     fallingBack,
     note,
     startModel,

@@ -1,5 +1,6 @@
 import budgets from "../../shared/budgets.json";
 import contractTypes from "../../shared/contract-types.json";
+import injectionPatterns from "../../shared/injection-patterns.json";
 import playbook from "../../shared/playbook.json";
 import rules from "../../shared/masking-rules.json";
 import prompts from "../../shared/prompts.json";
@@ -20,6 +21,7 @@ export const CLOUD_FALLBACK_MODEL =
 export {
   budgets,
   contractTypes,
+  injectionPatterns,
   playbook,
   rules,
   prompts,

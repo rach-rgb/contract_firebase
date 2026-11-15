@@ -1,6 +1,7 @@
 import * as pdfjs from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { budgets } from "@/infra/config";
+import { createOcrWorker } from "./ocr";
 import { itemsToText, joinPages, needsOcr, normalizeText, type PdfTextItem } from "./pdfText";
 
 pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
@@ -63,15 +64,4 @@ export async function extractPdfText(
     await worker?.terminate();
     await task.destroy();
   }
-}
-
-async function createOcrWorker() {
-  const { createWorker } = await import("tesseract.js");
-  return createWorker("eng", 1, {
-    workerPath: ocrUrl("worker.min.js"),
-    corePath: ocrUrl(""),
-    langPath: ocrUrl(""),
-    gzip: true,
-    cacheMethod: "none", // don't persist anything derived from the contract
-  });
 }

@@ -1,13 +1,15 @@
 import { useState } from "react";
 import type { ScrClause } from "@/core/clauses";
 import type { PrivacyMode, PrivacyReceipt } from "@/core/gatekeeper";
-import type { Analysis, MaskResult } from "@/core/types";
+import type { Analysis, HistoryEntry, MaskResult } from "@/core/types";
+import { bySeverity } from "@/core/history";
 import { restore, splitPlaceholders } from "@/core/placeholders";
 import { Callout } from "@/components/Callout";
 import { SeverityMark } from "@/components/Severity";
+import { contractTypes } from "@/infra/config";
 import type { Perspective } from "./agent";
 import { deriveClauseCloudStatus } from "./clauseView";
-import { formatMarkdownReport } from "./report";
+import type { Report } from "./exportReport";
 
 interface Props {
   analysis: Analysis;
@@ -19,7 +21,9 @@ interface Props {
   cloudPending?: boolean;
   onRetry: () => void;
   onReset: () => void;
-  onCopy: (summary: string) => void;
+  /** Entry of this analysis; supplies the report title, date and type. */
+  meta: HistoryEntry | null;
+  onDownload: (report: Report) => void;
 }
 
 export function Result({
@@ -28,25 +32,15 @@ export function Result({
   scrClauses = [],
   receipt,
   privacyMode,
-  perspective,
+  perspective: _perspective,
   cloudPending = false,
   onRetry,
   onReset,
-  onCopy,
+  meta,
+  onDownload,
 }: Props) {
   const [raw, setRaw] = useState(false);
   const onDevice = analysis.source === "on-device";
-
-  function downloadMarkdown() {
-    const md = formatMarkdownReport(analysis, receipt, perspective, (t) => restore(t, masked.map));
-    const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "nda-analysis-report.md";
-    a.click();
-    URL.revokeObjectURL(url);
-  }
 
   const view = (text: string) =>
     splitPlaceholders(text).map((seg, i) => {
@@ -70,6 +64,25 @@ export function Result({
   const n = { HIGH: 0, MEDIUM: 0, LOW: 0 };
   analysis.risks.forEach((r) => n[r.severity]++);
   const count = analysis.risks.length;
+
+  /** The report with real names restored. It is built here and saved to the device only. */
+  const download = () => {
+    if (!meta) return;
+    const real = (text: string) => restore(text, masked.map);
+    onDownload({
+      title: meta.title,
+      contractType: contractTypes.types.find((t) => t.id === meta.contractType)?.label ?? "",
+      date: meta.date,
+      source: analysis.source,
+      summary: real(analysis.summary),
+      findings: bySeverity(analysis.risks).map((r) => ({
+        severity: r.severity,
+        clauseRef: r.clauseRef && real(r.clauseRef),
+        issue: real(r.issue),
+        suggestion: r.suggestion && real(r.suggestion),
+      })),
+    });
+  };
 
   return (
     <div className="result">
@@ -258,11 +271,8 @@ export function Result({
 
       <div className="after">
         <div className="actions">
-          <button className="btn" onClick={() => onCopy(restore(analysis.summary, masked.map))}>
-            Copy summary
-          </button>
-          <button className="btn line" onClick={downloadMarkdown}>
-            Download .md report
+          <button className="btn" disabled={!meta} onClick={download}>
+            Download report (.md)
           </button>
           <button className="btn line" onClick={onReset}>
             Analyze another file
@@ -272,7 +282,8 @@ export function Result({
           {raw
             ? "Placeholders are shown as the cloud returned them."
             : "Real names are restored in this tab only."}{" "}
-          Results disappear when you close or refresh the page.
+          The downloaded report contains real names; keep the file private. Results disappear when
+          you close or refresh the page.
         </p>
       </div>
     </div>

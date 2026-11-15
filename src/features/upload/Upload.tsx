@@ -16,6 +16,7 @@ export function Upload({
   maxKb,
   pdfMb,
   pdfPages,
+  imageMb,
   contractType,
   perspective,
   privacyMode,
@@ -32,6 +33,7 @@ export function Upload({
   maxKb: number;
   pdfMb: number;
   pdfPages: number;
+  imageMb: number;
   contractType: string;
   perspective: Perspective;
   privacyMode: PrivacyMode;
@@ -132,16 +134,16 @@ export function Upload({
           >
             <input
               type="file"
-              accept=".txt,text/plain,.pdf,application/pdf"
+              accept=".txt,.md,.markdown,text/plain,text/markdown,.pdf,application/pdf,.jpg,.jpeg,image/jpeg"
               onChange={(e) => {
                 onFile(e.target.files?.[0]);
                 e.target.value = "";
               }}
             />
-            <strong>Drop a .txt or PDF file here, or choose one</strong>
+            <strong>Drop a text, PDF or JPG file here, or choose one</strong>
             <span>
-              Text up to {maxKb} KB, or a PDF up to {pdfMb} MB and {pdfPages} pages. Scanned pages
-              are read with on-device OCR (English).
+              .txt/.md up to {maxKb} KB, a PDF up to {pdfMb} MB and {pdfPages} pages, or a JPG up to{" "}
+              {imageMb} MB. Scans and photos are read with on-device OCR (English).
             </span>
           </label>
           <div className="upload-foot">

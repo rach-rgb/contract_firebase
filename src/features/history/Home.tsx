@@ -11,10 +11,19 @@ interface Props {
   onNew: () => void;
   onRemove: (id: string) => void;
   onClear: () => void;
-  onCopy: (summary: string) => void;
+  onDownload: (entry: HistoryEntry) => void;
+  onDownloadAll: () => void;
 }
 
-export function Home({ entries, usage, onNew, onRemove, onClear, onCopy }: Props) {
+export function Home({
+  entries,
+  usage,
+  onNew,
+  onRemove,
+  onClear,
+  onDownload,
+  onDownloadAll,
+}: Props) {
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
@@ -87,7 +96,7 @@ export function Home({ entries, usage, onNew, onRemove, onClear, onCopy }: Props
                     detail={detailId === e.id}
                     onToggle={() => toggle(e.id)}
                     onDetail={() => setDetailId(detailId === e.id ? null : e.id)}
-                    onCopy={onCopy}
+                    onDownload={() => onDownload(e)}
                     onRemove={() => {
                       setOpenId(null);
                       onRemove(e.id);
@@ -109,6 +118,9 @@ export function Home({ entries, usage, onNew, onRemove, onClear, onCopy }: Props
             >
               <i style={{ width: `${usage * 100}%` }} />
             </span>
+            <button className="btn line sm" onClick={onDownloadAll}>
+              Download all (.zip)
+            </button>
             <button className="btn line sm" onClick={onClear}>
               Clear history
             </button>

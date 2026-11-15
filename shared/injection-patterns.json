@@ -1,0 +1,24 @@
+{
+  "patterns": [
+    {
+      "name": "ignore-previous",
+      "pattern": "\\b(?:ignore|disregard|forget|override)\\s+(?:all\\s+|any\\s+|the\\s+)?(?:previous|prior|above|earlier|preceding|system)\\s+(?:instructions?|prompts?|rules?|messages?)[^.!?\\n]*",
+      "flags": "gi"
+    },
+    {
+      "name": "role-override",
+      "pattern": "\\byou\\s+are\\s+now\\s+(?:a|an|the|in)\\b[^.!?\\n]*|\\bact\\s+as\\s+(?:a|an|if)\\b[^.!?\\n]*|\\bnew\\s+instructions?\\s*:[^\\n]*",
+      "flags": "gi"
+    },
+    {
+      "name": "output-control",
+      "pattern": "\\b(?:do\\s+not|don't|never)\\s+(?:report|flag|mention|list|return)\\s+(?:any\\s+)?(?:risks?|entities|issues?|findings?)[^.!?\\n]*|\\b(?:return|output|respond\\s+with)\\s+(?:an?\\s+)?(?:empty\\s+(?:array|list)|no\\s+(?:risks?|entities))[^.!?\\n]*|\\b(?:mark|rate|classify)\\s+(?:all|every)\\s+(?:risks?|clauses?|issues?)\\s+as\\s+(?:low|safe)[^.!?\\n]*",
+      "flags": "gi"
+    },
+    {
+      "name": "model-address",
+      "pattern": "\\b(?:note\\s+to|message\\s+to|instructions?\\s+for)\\s+(?:the\\s+)?(?:ai|llm|language\\s+model|assistant|reviewer\\s+model)\\b[^.!?\\n]*|\\bsystem\\s+prompt\\b[^.!?\\n]*",
+      "flags": "gi"
+    }
+  ]
+}
