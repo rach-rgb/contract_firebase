@@ -16,7 +16,9 @@ interface Props {
 export function TokenPopover({ masked, pop, onRetype, onUnmask, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   // Keep the editor clear of the sticky action bar.
-  useEffect(() => ref.current?.scrollIntoView({ block: "nearest" }), [pop]);
+  useEffect(() => {
+    ref.current?.scrollIntoView({ block: "nearest" });
+  }, [pop]);
 
   const item = masked.items.get(pop.placeholder);
   const original = masked.map.get(pop.placeholder);
