@@ -24,7 +24,7 @@ Stack, inference modes, on-device limits, data flow and platform expansion: [doc
 
 ## Repository layout
 
-- `src/` — application source, by role: `app/` (root component, `useWorkflow` stage machine), `features/{setup,upload,masking,analysis,history}/` (screens + their logic), `core/` (shared types, placeholders, chunking, labels), `components/` (shared UI), `infra/` (Firebase, config, model-call port, `debug/`), `styles/`. Import across folders with the `@/` alias.
+- `src/` — application source, by role: `app/` (root component, `useWorkflow` hook + `workflowReducer` stage transitions), `features/{setup,upload,masking,analysis,history}/` (screens + their logic), `core/` (shared types, placeholders, chunking, labels), `components/` (shared UI), `infra/` (Firebase, config, model-call port, `debug/`), `styles/`. Import across folders with the `@/` alias.
 - `shared/` — platform-independent rules, prompts, schemas, budgets.
 - `test/` — Vitest tests mirroring `src/` (e.g. `src/infra/firebase.ts` → `test/infra/…`).
 - `docs/` — design documents. `samples/` — fictional sample NDAs only.
@@ -41,6 +41,11 @@ Stack, inference modes, on-device limits, data flow and platform expansion: [doc
 - Move shared types and constants into common files.
 - Split files by feature. Keep files small by reusing common UI components, validation functions, and parsing functions instead of duplicating them.
 - Manage configuration values through environment variables (`.env`; document each in `.env.example`).
+- Components: keep state and event logic in a `use*` hook and rendering in small prop-driven components; consider splitting a component past ~150 lines.
+- One responsibility per file. Logic used by several screens (e.g. severity sorting) lives in `core/`, not in one feature's file.
+- Multi-step flows that change several states together use `useReducer`: define every transition as a named action in a pure reducer and test it. Hooks only dispatch.
+- Async runs carry a run id; dispatch results through one guard (`send(id, action)`) so abandoned runs are ignored, instead of scattering `id !== run.current` checks.
+- Refactors keep behavior unchanged: split `test/` to mirror the new `src/` files, fix path mentions in `docs/`, then run `npm run verify` and check UI changes (effects, popovers) in the dev server.
 
 ## Testing & formatting
 
