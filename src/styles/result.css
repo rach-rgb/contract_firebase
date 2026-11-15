@@ -113,6 +113,69 @@
   letter-spacing: 0;
 }
 
+.clauses-view {
+  margin-top: 24px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 16px;
+}
+.clauses-view summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.clauses-table-wrap {
+  overflow-x: auto;
+  margin-top: 10px;
+}
+.clauses-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.clauses-table th,
+.clauses-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.clauses-table th {
+  color: var(--muted);
+  font-weight: 600;
+}
+.sev-none {
+  color: var(--muted);
+}
+.cloud-pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 99px;
+  padding: 2px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cloud-pill.is-sent {
+  background: var(--cloud);
+  color: var(--cloud-on);
+}
+.cloud-pill.is-local {
+  background: var(--device-tint);
+  color: var(--device);
+}
+.cloud-pill.is-blocked {
+  background: transparent;
+  color: var(--low);
+  border: 1px solid var(--low);
+}
+.cloud-pill.is-meta,
+.cloud-pill.is-pending,
+.cloud-pill.is-none {
+  background: var(--paper);
+  color: var(--muted);
+  border: 1px solid var(--rule);
+}
+
 .toast {
   position: fixed;
   left: 50%;

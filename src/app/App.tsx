@@ -124,6 +124,9 @@ export default function App() {
                   perspective={w.perspective}
                   privacyMode={w.privacyMode}
                   deviceReady={w.deviceReady}
+                  ambiguousGate={w.ambiguousGate}
+                  onProceedAmbiguous={w.proceedAmbiguous}
+                  onDismissAmbiguous={w.dismissAmbiguous}
                   onContractType={w.setContractType}
                   onPerspective={w.setPerspective}
                   onPrivacyMode={w.setPrivacyMode}
@@ -160,7 +163,9 @@ export default function App() {
                 <Result
                   analysis={analysis}
                   masked={masked}
+                  scrClauses={w.scrClauses}
                   receipt={w.receipt}
+                  privacyMode={w.privacyMode}
                   perspective={w.perspective}
                   cloudPending={w.cloudPending}
                   onRetry={w.runAnalysis}
