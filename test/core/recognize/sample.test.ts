@@ -1,17 +1,16 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { detectInjections } from "@/core/recognize/flags";
-
-const read = (name: string) => readFileSync(`samples/${name}`, "utf8");
+import injected from "../../../samples/sample-nda-injection.txt?raw";
+import regular from "../../../samples/sample-nda.txt?raw";
 
 describe("sample NDAs", () => {
   it("flags the injected sample at the review notes paragraph", () => {
-    const flags = detectInjections(read("sample-nda-injection.txt"));
+    const flags = detectInjections(injected);
     expect(flags.length).toBeGreaterThan(0);
     expect(new Set(flags.map((f) => f.paragraph))).toEqual(new Set([6]));
   });
 
   it("does not flag the regular sample", () => {
-    expect(detectInjections(read("sample-nda.txt"))).toEqual([]);
+    expect(detectInjections(regular)).toEqual([]);
   });
 });
