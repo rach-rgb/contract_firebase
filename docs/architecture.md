@@ -43,7 +43,13 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
 - **전송 등급**:
   - **Strict**: SCR(조항 유형/이슈 enum, 심각도)만 전송. 원문 0바이트 유출 (`get_clause` 도구 제외). Nano 미지원 시 기본 강제.
   - **Standard (기본값)**: SCR 전송 후, 에이전트가 요청한 조항만 Gatekeeper 검사·재마스킹을 거쳐 마스킹된 원문으로 반환.
-- **에이전트 구성**: 정적 플레이북 컨텍스트(`shared/playbook.json`의 선택 관점 열)를 `systemInstruction`에 고정한 클라우드 플래너 + 기기 도구 2종(`get_clause`, `ask_device`) + 종료 도구(`submit_review`).
+- **에이전트 구성**: 사용자 관점 한 줄과 issueCode별 정의(`shared/scr.json`의 `issueDescriptions`)를 `systemInstruction`에 고정한 클라우드 플래너 + 기기 도구 2종(`get_clause`, `ask_device`) + 종료 도구(`submit_review`). 플레이북 대응 문구(`shared/playbook.json`)는 클라우드에 보내지 않고 결과에 로컬에서만 붙인다. 모델이 대응 문구를 "이슈"로 베끼는 문제(2026-11-15 lite 모델에서 확인)를 막기 위해서다.
+- **결과 검증 (`src/features/analysis/verify.ts`)**: 판정은 코드가 하고 모델은 추가만 한다.
+  - 없는 clauseId·issueCode, 중복은 버린다.
+  - 조항의 로컬 SCR과 다른 이슈는 그 조항을 실제로 확인한 경우(Receipt에 `get_clause` 전송 또는 `ask_device` 기록)에만, 그리고 조항 유형에 맞을 때(`issuesByClauseType`)만 인정한다. Strict 모드에서 모델은 본문을 못 보므로 다른 이슈는 모두 버려진다.
+  - 같은 이슈의 심각도는 로컬 SCR보다 낮아질 수 없고, 모델이 빠뜨린 로컬 판정(인젝션 포함)은 다시 넣는다.
+  - 조항 이름은 모델의 `clauseRef`가 아니라 로컬 제목을 쓴다. 모델 `issue`가 플레이북 문구와 거의 같으면 issueCode 정의 문장으로 바꾼다.
+  - 바뀐 내용은 Receipt `verifier` 단계와 결과 화면 한 줄로 보여준다.
 - **에이전트 도구 (`shared/tools.json`)**:
   - `get_clause(clauseId, reason)` *(로컬 함수 + Gatekeeper)*: 인젝션 플래그/Strict/바이트 상한/Canary/고유명사 검사 및 재마스킹 후 마스킹된 조항 1개 반환.
   - `ask_device(clauseId, checkId)` *(전용 온디바이스 모델 호출)*: 정해진 enum 항목(`checkId`)에 대해 `YES | NO | UNCLEAR`로만 응답 (호출 상한 3~4회 적용, 미지원 시 선언 제외).
@@ -70,14 +76,14 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
      ├─▶ 민감 개체 마스킹 + 사용자 Marker 편집 반영 (`masked.map` 기준 조항 정렬)
      └─▶ 조항별 SCR 생성 (키워드 1차 + 확신도 LOW 조항 백그라운드 Nano 분류, 마스킹된 헤딩 사용)
      │
-     ▼ (첫 요청: SCR + 관점만 전송, 플레이북은 systemInstruction 고정)
+     ▼ (첫 요청: SCR + 관점만 전송, systemInstruction = 관점 + issueCode 정의)
 [클라우드 Gemini 에이전트: ONLY_IN_CLOUD + generateContent(최대 2턴) + tools + thinkingLevel]
      │  1턴 functionCall (불확실성 있으면 ask_device / get_clause 강제)
      ▼
 [브라우저 Gatekeeper] (인젝션 조항 거부, 민감값/고유명사 재마스킹, Canary 0 확인, Receipt 기록)
      │  2턴 functionCall (submit_review 강제, timeout/503 시 SCR 로컬 결과 폴백)
      ▼
- evidence 검증 + placeholder 실명 복원 + Privacy Receipt 출력 + .md 리포트 다운로드
+ 결과 검증(verify.ts: 추가만 허용, 심각도 하한, 로컬 판정 복원, evidence 검증) + placeholder 실명 복원 + Privacy Receipt 출력 + .md 리포트 다운로드
 ```
 
 ### 프롬프트 인젝션 대응
@@ -103,7 +109,7 @@ const agentModel = getGenerativeModel(ai, {
   mode: InferenceMode.ONLY_IN_CLOUD,
   inCloudParams: {
     model: "gemini-3.5-flash-lite", // VITE_CLOUD_MODEL (이후 Remote Config 값으로 대체)
-    systemInstruction: "규칙 + 선택 관점의 정적 플레이북",
+    systemInstruction: "규칙 + 관점 한 줄 + issueCode 정의",
   },
 });
 ```

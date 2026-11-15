@@ -8,16 +8,16 @@ import {
 import { generate, type GenerateResult, type Generator } from "@/infra/modelCalls";
 import { askDeviceModel, createAgentModel } from "@/infra/firebase";
 import { askDeviceParams, buildAgentDeclarations, type Perspective } from "@/infra/modelParams";
-import { CLOUD_FALLBACK_MODEL, CLOUD_MODEL, playbook, scr } from "@/infra/config";
-import type { Analysis, CloudFallbackReason, Risk, RiskEvidence, Severity } from "@/core/types";
+import { CLOUD_FALLBACK_MODEL, CLOUD_MODEL, scr } from "@/infra/config";
+import type { Analysis, CloudFallbackReason } from "@/core/types";
 import type { ScrClause } from "@/core/clauses";
 import {
   createCanary,
   guardOutboundText,
   type PrivacyMode,
   type PrivacyReceipt,
-  type PrivacyReceiptEntry,
 } from "@/core/gatekeeper";
+import { verifyReview } from "./verify";
 
 export type { Perspective };
 
@@ -53,7 +53,6 @@ const MAX_GET_CLAUSE = 4;
 const MAX_ASK_DEVICE = 3;
 const REQUEST_TIMEOUT_MS = 15_000;
 const OVERALL_DEADLINE_MS = 60_000;
-const VALID_SEVERITIES = new Set<Severity>(["HIGH", "MEDIUM", "LOW"]);
 
 function byteLen(s: string): number {
   return new TextEncoder().encode(s).byteLength;
@@ -146,87 +145,14 @@ export function shouldForceVerificationTurn(
   return needsVerification ? usable : undefined;
 }
 
-/** Verify claimed evidence against actual executed tool calls in PrivacyReceipt; clamp to "SCR" if unverified. */
-export function verifyEvidenceAgainstReceipt(
-  claimed: unknown,
-  clauseId: string,
-  entries: PrivacyReceiptEntry[],
-): RiskEvidence {
-  const val = String(claimed ?? "SCR");
-  if (val === "ask_device") {
-    const ok = entries.some(
-      (e) => e.step === "ask_device" && e.status === "local-only" && e.clauseId === clauseId,
-    );
-    return ok ? "ask_device" : "SCR";
-  }
-  if (val === "get_clause") {
-    const ok = entries.some(
-      (e) => e.step === "get_clause" && e.status === "sent" && e.clauseId === clauseId,
-    );
-    return ok ? "get_clause" : "SCR";
-  }
-  return "SCR";
-}
-
-function playbookPosition(issueCode: string, perspective: Perspective): string | undefined {
-  const entry = (playbook as Record<string, Record<string, string>>)[issueCode];
-  if (!entry) return undefined;
-  const col = perspective === "MUTUAL" ? "standard" : perspective;
-  return entry[col] ?? entry.standard;
-}
-
-function normalizeSubmittedRisks(
-  rawRisks: unknown,
-  perspective: Perspective,
-  entries: PrivacyReceiptEntry[],
-): Risk[] {
-  if (!Array.isArray(rawRisks)) return [];
-  const out: Risk[] = [];
-  for (const r of rawRisks) {
-    if (!r || typeof r !== "object") continue;
-    const item = r as Record<string, unknown>;
-    const sev = String(item.severity ?? "MEDIUM").toUpperCase() as Severity;
-    if (!VALID_SEVERITIES.has(sev)) continue;
-    const issue = typeof item.issue === "string" ? item.issue.trim() : "";
-    if (!issue) continue;
-    const clauseId = typeof item.clauseId === "string" ? item.clauseId.trim() : "";
-    const issueCode = typeof item.issueCode === "string" ? item.issueCode.trim() : "";
-    const modelSuggestion =
-      typeof item.suggestion === "string" && item.suggestion.trim()
-        ? item.suggestion.trim()
-        : undefined;
-    const suggestion = playbookPosition(issueCode, perspective) ?? modelSuggestion;
-    const evidence = verifyEvidenceAgainstReceipt(item.evidence, clauseId, entries);
-    out.push({
-      clauseRef: typeof item.clauseRef === "string" ? item.clauseRef : clauseId || undefined,
-      severity: sev,
-      issue,
-      suggestion,
-      evidence,
-    });
-  }
-  const rank: Record<Severity, number> = { HIGH: 0, MEDIUM: 1, LOW: 2 };
-  return out.sort((a, b) => rank[a.severity] - rank[b.severity]);
-}
-
 /** Build a fallback Analysis directly from the on-device SCR when cloud agent fails. */
 export function buildScrFallbackAnalysis(
   scrClauses: ScrClause[],
   perspective: Perspective = "MUTUAL",
   fallbackReason?: CloudFallbackReason,
 ): Analysis {
-  const risks: Risk[] = scrClauses
-    .filter((c) => c.severity !== "NONE" && c.issueCode !== "NONE")
-    .map((c) => ({
-      clauseRef: c.heading,
-      severity: c.severity as Severity,
-      issue: `${c.issueCode.replace(/_/g, " ")} detected in ${c.clauseType} clause.`,
-      suggestion: playbookPosition(c.issueCode, perspective),
-      evidence: "SCR",
-    }));
-
-  const rank: Record<Severity, number> = { HIGH: 0, MEDIUM: 1, LOW: 2 };
-  risks.sort((a, b) => rank[a.severity] - rank[b.severity]);
+  // With no cloud claims, the verifier returns exactly the on-device findings, sorted.
+  const { risks } = verifyReview([], { scrClauses, perspective, entries: [] });
 
   const issueLabel = risks.length === 1 ? "potential issue" : "potential issues";
   return {
@@ -315,6 +241,34 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   const noToolsAvailable = !allowAskDevice && !allowGetClause;
   const fallbackModel = opts.fallbackModel ?? CLOUD_FALLBACK_MODEL;
 
+  /** Check the cloud's claims against the on-device SCR before anything is shown. */
+  function finish(rawRisks: unknown, summary: string): AgentResult {
+    const check = verifyReview(rawRisks, {
+      scrClauses: opts.scrClauses,
+      perspective: opts.perspective,
+      entries: receipt.entries,
+    });
+    if (check.rejected > 0 || check.restored > 0) {
+      receipt.entries.push({
+        step: "verifier",
+        bytesSent: 0,
+        canaryHits: 0,
+        status: "local-only",
+        note: `${check.rejected} cloud claim(s) rejected, ${check.restored} on-device finding(s) restored`,
+      });
+      opts.onReceipt?.({ ...receipt, entries: [...receipt.entries] });
+    }
+    return {
+      analysis: {
+        source: "cloud",
+        summary,
+        risks: check.risks,
+        verifier: { rejected: check.rejected, restored: check.restored },
+      },
+      receipt,
+    };
+  }
+
   async function runWithModel(activeModel: string): Promise<AgentResult | null> {
     const model = factory({
       allowGetClause,
@@ -390,15 +344,10 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
           }
           rawRisks = parsed.risks;
         }
-        const risks = normalizeSubmittedRisks(rawRisks, opts.perspective, receipt.entries);
-        return {
-          analysis: {
-            source: "cloud",
-            summary: `Hybrid agent reviewed ${opts.scrClauses.length} clauses via SCR (${receipt.totalBytesSent} bytes sent).`,
-            risks,
-          },
-          receipt,
-        };
+        return finish(
+          rawRisks,
+          `Hybrid agent reviewed ${opts.scrClauses.length} clauses via SCR (${receipt.totalBytesSent} bytes sent).`,
+        );
       }
 
       const forcedFirstTurn = shouldForceVerificationTurn(
@@ -419,14 +368,14 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
         if (calls.length === 0) break;
 
         const responseParts: Part[] = [];
-        let submittedRisks: Risk[] | null = null;
+        let submittedRisks: unknown[] | null = null;
 
         for (const call of calls) {
           const args = (call.args ?? {}) as Record<string, unknown>;
           let toolOut: Record<string, unknown>;
 
           if (call.name === "submit_review") {
-            submittedRisks = normalizeSubmittedRisks(args.risks, opts.perspective, receipt.entries);
+            submittedRisks = Array.isArray(args.risks) ? args.risks : [];
             toolOut = { status: "accepted", count: submittedRisks.length };
           } else if (call.name === "get_clause") {
             const clauseId = String(args.clauseId ?? "");
@@ -529,14 +478,10 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
         }
 
         if (submittedRisks !== null) {
-          return {
-            analysis: {
-              source: "cloud",
-              summary: `Hybrid agent reviewed ${opts.scrClauses.length} clauses (${receipt.clausesSent} masked clauses inspected in cloud, ${byteLen(initialGuard.safeText) > 0 ? receipt.totalBytesSent : 0} bytes sent).`,
-              risks: submittedRisks,
-            },
-            receipt,
-          };
+          return finish(
+            submittedRisks,
+            `Hybrid agent reviewed ${opts.scrClauses.length} clauses (${receipt.clausesSent} masked clauses inspected in cloud, ${byteLen(initialGuard.safeText) > 0 ? receipt.totalBytesSent : 0} bytes sent).`,
+          );
         }
 
         if (turn === MAX_TURNS - 2) {

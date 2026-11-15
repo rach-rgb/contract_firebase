@@ -38,6 +38,9 @@ export type Severity = "HIGH" | "MEDIUM" | "LOW";
 export type RiskEvidence = "SCR" | "ask_device" | "get_clause";
 
 export interface Risk {
+  /** SCR clause and issue this risk belongs to; set for agent results. */
+  clauseId?: string;
+  issueCode?: string;
   clauseRef?: string;
   severity: Severity;
   issue: string;
@@ -52,6 +55,8 @@ export interface Analysis {
   summary: string;
   risks: Risk[];
   fallbackReason?: CloudFallbackReason;
+  /** What the local verifier changed in the cloud review. */
+  verifier?: { rejected: number; restored: number };
 }
 
 // ---- contract types ----

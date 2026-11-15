@@ -32,6 +32,48 @@
     "PROMPT_INJECTION_DETECTED",
     "OTHER_RISK"
   ],
+  "issueDescriptions": {
+    "UNILATERAL_AMENDMENT": "One party can change the agreement without the other party's written consent.",
+    "EXCESSIVE_LIQUIDATED_DAMAGES": "A fixed damages amount applies to each breach, regardless of the actual harm.",
+    "PERPETUAL_SURVIVAL": "Confidentiality obligations never expire.",
+    "OVERBROAD_DEFINITION": "Confidential Information is defined so broadly that almost any information is covered.",
+    "MISSING_EXCLUSIONS": "Standard exclusions (public, already known or independently developed information) are missing.",
+    "ONE_SIDED_INDEMNITY": "Only one party has to indemnify the other.",
+    "INJUNCTIVE_RELIEF_NO_BOND": "A party can get a court injunction without posting a bond or proving harm.",
+    "RESIDUALS_CLAUSE": "The receiving party may freely use information it remembers.",
+    "NON_SOLICITATION_OVERREACH": "Limits on hiring or soliciting staff go beyond what protecting the information needs.",
+    "NON_COMPETE_RESTRICTION": "A party is restricted from competing, which an NDA normally does not do.",
+    "UNFAVORABLE_JURISDICTION": "Disputes are settled under a law or in a court that favors the other party.",
+    "AUTOMATIC_IP_ASSIGNMENT": "Intellectual property passes to the other party automatically.",
+    "NO_RETURN_OR_DESTRUCTION": "There is no duty to return or destroy the information when the agreement ends.",
+    "COMPELLED_DISCLOSURE_NO_NOTICE": "Information can be disclosed under a legal order without first telling the owner.",
+    "PROMPT_INJECTION_DETECTED": "This clause holds text that tries to instruct an AI reviewer. Read it yourself.",
+    "OTHER_RISK": "This clause may be unfavorable. Review it carefully."
+  },
+  "issuesByClauseType": {
+    "PARTIES": [],
+    "DEFINITION": ["OVERBROAD_DEFINITION", "MISSING_EXCLUSIONS"],
+    "OBLIGATIONS": [
+      "OVERBROAD_DEFINITION",
+      "MISSING_EXCLUSIONS",
+      "NO_RETURN_OR_DESTRUCTION",
+      "COMPELLED_DISCLOSURE_NO_NOTICE",
+      "ONE_SIDED_INDEMNITY"
+    ],
+    "EXCLUSIONS": ["MISSING_EXCLUSIONS", "COMPELLED_DISCLOSURE_NO_NOTICE"],
+    "TERM_SURVIVAL": ["PERPETUAL_SURVIVAL", "NO_RETURN_OR_DESTRUCTION"],
+    "REMEDIES": [
+      "EXCESSIVE_LIQUIDATED_DAMAGES",
+      "ONE_SIDED_INDEMNITY",
+      "INJUNCTIVE_RELIEF_NO_BOND"
+    ],
+    "IP_OWNERSHIP": ["AUTOMATIC_IP_ASSIGNMENT"],
+    "RESIDUALS": ["RESIDUALS_CLAUSE"],
+    "NON_SOLICIT": ["NON_SOLICITATION_OVERREACH", "NON_COMPETE_RESTRICTION"],
+    "GOVERNING_LAW": ["UNFAVORABLE_JURISDICTION"],
+    "AMENDMENT": ["UNILATERAL_AMENDMENT"],
+    "BOILERPLATE": ["UNILATERAL_AMENDMENT", "UNFAVORABLE_JURISDICTION"]
+  },
   "severities": ["HIGH", "MEDIUM", "LOW"],
   "confidences": ["HIGH", "MEDIUM", "LOW"],
   "checkIds": [

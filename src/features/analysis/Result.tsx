@@ -10,6 +10,7 @@ import { contractTypes } from "@/infra/config";
 import type { Perspective } from "./agent";
 import { deriveClauseCloudStatus } from "./clauseView";
 import type { Report } from "./exportReport";
+import { VerifierNote } from "./VerifierNote";
 
 interface Props {
   analysis: Analysis;
@@ -117,6 +118,7 @@ export function Result({
         })()}
 
       <p className="summary">{view(analysis.summary)}</p>
+      {!cloudPending && <VerifierNote check={analysis.verifier} />}
 
       <p className="sevtxt">
         {count === 0
