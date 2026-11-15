@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Analysis, HistoryEntry, MaskResult } from "@/core/types";
-import { bySeverity } from "@/core/history";
+import { bySeverity } from "@/core/severity";
 import { restore, splitPlaceholders } from "@/core/placeholders";
 import { Callout } from "@/components/Callout";
 import { SeverityMark } from "@/components/Severity";
