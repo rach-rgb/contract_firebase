@@ -124,7 +124,7 @@ export function Result({
           );
         })()}
 
-      <p className="summary">{view(analysis.summary)}</p>
+      {analysis.summary && <p className="summary">{view(analysis.summary)}</p>}
       {!cloudPending && <VerifierNote check={analysis.verifier} />}
 
       <p className="sevtxt">
@@ -208,10 +208,6 @@ export function Result({
             Analyze another file
           </button>
         </div>
-        <p>
-          The downloaded report contains real names; keep the file private. Results disappear when
-          you close or refresh the page.
-        </p>
       </div>
     </div>
   );

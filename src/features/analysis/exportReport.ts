@@ -51,10 +51,7 @@ export function buildReport(report: Report): string {
     `- Date: ${report.date}`,
     `- Analyzed by: ${report.source === "cloud" ? "Gemini" : "On-device quick analysis"}`,
     "",
-    "## Summary",
-    "",
-    report.summary,
-    "",
+    ...(report.summary ? ["## Summary", "", report.summary, ""] : []),
     `## Findings (${findings.length})`,
     "",
   ];

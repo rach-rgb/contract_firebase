@@ -54,10 +54,6 @@ const MAX_ASK_DEVICE = 3;
 const REQUEST_TIMEOUT_MS = 15_000;
 const OVERALL_DEADLINE_MS = 60_000;
 
-function byteLen(s: string): number {
-  return new TextEncoder().encode(s).byteLength;
-}
-
 /** Parse structured or plain-text ask_device output without substring false-positives (e.g. "NONE"). */
 export function parseAskDeviceResponse(raw: string): "YES" | "NO" | "UNCLEAR" {
   const trimmed = raw.trim();
@@ -245,7 +241,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   const fallbackModel = opts.fallbackModel ?? CLOUD_FALLBACK_MODEL;
 
   /** Check the cloud's claims against the on-device SCR before anything is shown. */
-  function finish(rawRisks: unknown, summary: string): AgentResult {
+  function finish(rawRisks: unknown): AgentResult {
     const check = verifyReview(rawRisks, {
       scrClauses: opts.scrClauses,
       perspective: opts.perspective,
@@ -264,7 +260,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
     return {
       analysis: {
         source: "cloud",
-        summary,
+        summary: "",
         risks: check.risks,
         verifier: { rejected: check.rejected, restored: check.restored },
       },
@@ -347,10 +343,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
           }
           rawRisks = parsed.risks;
         }
-        return finish(
-          rawRisks,
-          `Hybrid agent reviewed ${clauseCount} clauses via SCR (${receipt.totalBytesSent} bytes sent).`,
-        );
+        return finish(rawRisks);
       }
 
       const forcedFirstTurn = shouldForceVerificationTurn(
@@ -481,10 +474,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
         }
 
         if (submittedRisks !== null) {
-          return finish(
-            submittedRisks,
-            `Hybrid agent reviewed ${clauseCount} clauses (${receipt.clausesSent} masked clauses inspected in cloud, ${byteLen(initialGuard.safeText) > 0 ? receipt.totalBytesSent : 0} bytes sent).`,
-          );
+          return finish(submittedRisks);
         }
 
         if (turn === MAX_TURNS - 2) {

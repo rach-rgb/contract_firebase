@@ -28,7 +28,6 @@ import {
 } from "@/features/analysis/exportReport";
 
 const typeLabel = (id: string) => contractTypes.types.find((t) => t.id === id)?.label ?? "";
-const kbOf = (text: string) => (new Blob([text]).size / 1024).toFixed(1);
 
 export default function App() {
   const realEnv = useMemo(checkEnvironment, []);
@@ -52,7 +51,6 @@ export default function App() {
   const maxKb = budgets.upload.maxBytes / 1024;
   const pdfMb = budgets.upload.pdf.maxBytes / 1024 / 1024;
   const imageMb = budgets.upload.image.maxBytes / 1024 / 1024;
-  const maskedKb = masked ? kbOf(masked.maskedText) : null;
 
   /** Leaving mid-analysis erases the originals held in this tab, so ask first. */
   const guarded = (go: () => void) => () => {
@@ -159,7 +157,6 @@ export default function App() {
               {stage === "review" && masked && (
                 <Review
                   masked={masked}
-                  kb={maskedKb ?? "0"}
                   onChange={w.setMasked}
                   onSend={w.runAnalysis}
                   onCancel={w.reset}
