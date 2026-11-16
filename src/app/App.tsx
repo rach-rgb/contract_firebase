@@ -77,14 +77,7 @@ export default function App() {
     );
   }
 
-  const rail =
-    stage === "home" ? null : (
-      <Rail
-        stage={stage}
-        fallingBack={analysis?.source === "on-device" || fallingBack}
-        source={analysis?.source ?? null}
-      />
-    );
+  const rail = stage === "home" ? null : <Rail stage={stage} />;
 
   return (
     <>

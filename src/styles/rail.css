@@ -7,23 +7,6 @@
 .rail-dots {
   display: none;
 }
-.zone {
-  border-left: 3px solid var(--device);
-  padding: 2px 0 2px 16px;
-  margin-bottom: 14px;
-}
-.zone.cloud {
-  border-left-color: var(--cloud);
-}
-.zone-cap {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--device);
-  margin-bottom: 8px;
-}
-.zone.cloud .zone-cap {
-  color: var(--cloud);
-}
 .steps {
   list-style: none;
   margin: 0;
@@ -63,11 +46,6 @@
   border-color: var(--device);
   color: var(--paper);
 }
-.zone.cloud .step.done .node {
-  background: var(--cloud);
-  border-color: var(--cloud);
-  color: var(--cloud-on);
-}
 .step.active {
   color: var(--ink);
 }
@@ -78,9 +56,4 @@
   border-color: var(--device);
   color: var(--device);
   box-shadow: 0 0 0 4px var(--device-tint);
-}
-.zone.cloud .step.active .node {
-  border-color: var(--cloud);
-  color: var(--cloud);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--cloud) 18%, transparent);
 }

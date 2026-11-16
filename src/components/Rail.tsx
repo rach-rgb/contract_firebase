@@ -12,9 +12,6 @@ const CURRENT: Record<Stage, number> = {
 
 interface Props {
   stage: Stage;
-  /** True while analyzing on the device because the cloud call failed. */
-  fallingBack: boolean;
-  source: "cloud" | "on-device" | null;
 }
 
 const Check = () => (
@@ -23,11 +20,8 @@ const Check = () => (
   </svg>
 );
 
-export function Rail({ stage, fallingBack, source }: Props) {
+export function Rail({ stage }: Props) {
   const cur = CURRENT[stage];
-  const device =
-    (stage === "analyzing" && fallingBack) || (stage === "result" && source === "on-device");
-
   const steps = ["Set up", "Add a contract", "Review masking", "Analyze", "Results"];
 
   const item = (i: number) => {
@@ -50,25 +44,10 @@ export function Rail({ stage, fallingBack, source }: Props) {
     <aside className="rail" aria-label="Progress">
       <div className="rail-dots" aria-hidden="true">
         {[0, 1, 2, 3, 4].map((i) => (
-          <i key={i} className={`${i <= cur ? "on" : ""} ${i === 3 && !device ? "cloud" : ""}`} />
+          <i key={i} className={i <= cur ? "on" : ""} />
         ))}
       </div>
-      <div className="zone">
-        <div className="zone-cap">On this device</div>
-        <ol className="steps">{[0, 1, 2].map(item)}</ol>
-      </div>
-      <div className={`zone ${device ? "" : "cloud"}`}>
-        <div className="zone-cap">{device ? "On this device, as a fallback" : "In the cloud"}</div>
-        <ol className="steps" start={4}>
-          {item(3)}
-        </ol>
-      </div>
-      <div className="zone">
-        <div className="zone-cap">On this device</div>
-        <ol className="steps" start={5}>
-          {item(4)}
-        </ol>
-      </div>
+      <ol className="steps">{steps.map((_, i) => item(i))}</ol>
     </aside>
   );
 }

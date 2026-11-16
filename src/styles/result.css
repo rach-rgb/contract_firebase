@@ -193,15 +193,6 @@
   .rail {
     position: static;
   }
-  .zone {
-    border-left: 0;
-    padding: 0;
-    margin: 0;
-    display: contents;
-  }
-  .zone-cap {
-    display: none;
-  }
   .steps {
     display: contents;
   }
@@ -224,9 +215,6 @@
   }
   .rail-dots i.on {
     background: var(--device);
-  }
-  .rail-dots i.on.cloud {
-    background: var(--cloud);
   }
   .sheet {
     padding: 26px 20px;
