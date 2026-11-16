@@ -1,0 +1,34 @@
+{
+  "task": "nda-gate",
+  "sources": {
+    "contract-nli": "e03fc77bbf8b53e2976a250e81d8a294bc3d5e5fb014521e477dee9340d6287b",
+    "cuad": "88b694d99007d39777fa44cd72daf8297773d285dc3eab0091ba32078888d18e"
+  },
+  "nda": {
+    "documents": 607,
+    "pass": 595,
+    "ambiguous": 12,
+    "block": 0
+  },
+  "otherContracts": {
+    "documents": 510,
+    "pass": 120,
+    "ambiguous": 225,
+    "block": 165
+  },
+  "blockedNdas": [],
+  "ambiguousNdas": [
+    "contract-nli:234",
+    "contract-nli:235",
+    "contract-nli:295",
+    "contract-nli:398",
+    "contract-nli:399",
+    "contract-nli:400",
+    "contract-nli:409",
+    "contract-nli:427",
+    "contract-nli:446",
+    "contract-nli:523",
+    "contract-nli:597",
+    "contract-nli:623"
+  ]
+}

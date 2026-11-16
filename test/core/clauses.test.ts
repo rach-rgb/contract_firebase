@@ -186,6 +186,37 @@ Between Disclosing Party and Receiving Party.
     expect(assessNdaDocument(titledWithPrivacy).status).not.toBe("block");
   });
 
+  // Title and wording variants of real NDAs (ContractNLI) the gate used to block.
+  it.each([
+    ["en dash", "Non–Disclosure Agreement"],
+    ["U+2010 hyphen", "Focus Group Non‐Disclosure Agreement"],
+    ["spaced dash", "NON – DISCLOSURE AGREEMENT"],
+    ["space", "Non Disclosure Agreement"],
+    ["combined title", "NON-DISCLOSURE AND NON-CIRCUMVENT AGREEMENT"],
+    ["slash title", "TRADE SECRET/NON-DISCLOSURE AGREEMENT"],
+  ])("recognizes an NDA title with %s", (_, title) => {
+    const nda = `${title}\nThe Discloser shares Confidential Information with the Recipient.`;
+    expect(assessNdaDocument(nda).reasons).toContain("NDA title detected (+3)");
+    expect(assessNdaDocument(nda).status).toBe("pass");
+  });
+
+  it("does not block an M&A confidentiality letter about Evaluation Materials", () => {
+    const letter = `April 25, 1997
+Dear Mr. Smith: In connection with your evaluation of a possible transaction, you agree as follows.
+You will treat the Evaluation Materials as confidential and return or destroy them on request.`;
+    expect(assessNdaDocument(letter).status).not.toBe("block");
+  });
+
+  it("does not pass another contract type that only has a confidentiality clause", () => {
+    const distributor = `EXCLUSIVE DISTRIBUTOR AGREEMENT
+1. Appointment. Supplier appoints Distributor for the Territory.
+2. Confidentiality. Each Receiving Party shall protect Confidential Information of the Disclosing Party and return or destroy it on termination.
+3. Term. This Agreement lasts three years.`;
+    const result = assessNdaDocument(distributor, splitClauses(distributor).length);
+    expect(result.status).toBe("ambiguous");
+    expect(result.warnings.join(" ")).toMatch(/distributor agreement/i);
+  });
+
   it("blocks privacy policy, resume, and receipt", () => {
     const privacyPolicy =
       "Privacy Policy. We use cookies and act as data controller under GDPR. Contact us for confidentiality.";
