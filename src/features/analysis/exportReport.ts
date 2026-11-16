@@ -4,7 +4,11 @@ import { buildZip } from "@/core/zip";
 
 export const REPORT_DISCLAIMER =
   "Not legal advice. This is an automated review; have a lawyer check the contract.";
-const SEVERITY_LABEL: Record<Severity, string> = { HIGH: "High", MEDIUM: "Medium", LOW: "Low" };
+export const SEVERITY_LABEL: Record<Severity, string> = {
+  HIGH: "High",
+  MEDIUM: "Medium",
+  LOW: "Low",
+};
 const FILE_NAME_MAX = 60;
 
 export interface Report {
@@ -16,6 +20,16 @@ export interface Report {
   source: HistoryEntry["source"];
   summary: string;
   findings: HistoryEntry["findings"];
+  /** Every clause that was analyzed, including those with no issue. */
+  clauses?: ReportClause[];
+}
+
+export interface ReportClause {
+  heading: string;
+  topic: string;
+  finding: string;
+  /** "None" when the clause raised no issue. */
+  risk: string;
 }
 
 export const reportOf = (entry: HistoryEntry, contractType: string): Report => ({
@@ -50,6 +64,18 @@ export function buildReport(report: Report): string {
     lines.push(f.issue, "");
     if (f.suggestion) lines.push(`**Suggested change:** ${f.suggestion}`, "");
   });
+  const clauses = report.clauses ?? [];
+  if (clauses.length > 0) {
+    const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
+    lines.push(`## Clauses reviewed (${clauses.length})`, "");
+    lines.push("| # | Clause | Topic | Finding | Risk level |", "|---|---|---|---|---|");
+    clauses.forEach((c, i) =>
+      lines.push(
+        `| ${i + 1} | ${cell(c.heading)} | ${cell(c.topic)} | ${cell(c.finding)} | ${cell(c.risk)} |`,
+      ),
+    );
+    lines.push("");
+  }
   lines.push("---", "", `_${REPORT_DISCLAIMER}_`, "");
   return lines.join("\n");
 }

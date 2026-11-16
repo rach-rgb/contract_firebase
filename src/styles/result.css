@@ -146,35 +146,6 @@
 .sev-none {
   color: var(--muted);
 }
-.cloud-pill {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 99px;
-  padding: 2px 10px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.cloud-pill.is-sent {
-  background: var(--cloud);
-  color: var(--cloud-on);
-}
-.cloud-pill.is-local {
-  background: var(--device-tint);
-  color: var(--device);
-}
-.cloud-pill.is-blocked {
-  background: transparent;
-  color: var(--low);
-  border: 1px solid var(--low);
-}
-.cloud-pill.is-meta,
-.cloud-pill.is-pending,
-.cloud-pill.is-none {
-  background: var(--paper);
-  color: var(--muted);
-  border: 1px solid var(--rule);
-}
 
 .toast {
   position: fixed;
@@ -310,19 +281,4 @@
   margin: 2px 0 0;
   font-weight: 600;
   font-size: 0.95rem;
-}
-.receipt-log {
-  margin-top: 12px;
-  font-size: 0.86rem;
-  color: var(--muted);
-}
-.receipt-log summary {
-  cursor: pointer;
-  font-weight: 600;
-}
-.receipt-log ul {
-  margin: 8px 0 0;
-  padding-left: 18px;
-  display: grid;
-  gap: 4px;
 }
