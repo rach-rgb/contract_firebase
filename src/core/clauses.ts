@@ -8,6 +8,10 @@ export interface Clause {
   injectionFlag: boolean;
 }
 
+/**
+ * One SCR row: a clause and one finding about it. A clause with several issues has several rows
+ * with the same clauseId; a clause with none has one row whose issueCode is "NONE".
+ */
 export interface ScrClause {
   clauseId: string;
   heading: string;
@@ -108,6 +112,10 @@ export function assessNdaDocument(text: string, clauseCount?: number): NdaGateRe
   return { status, score, reasons, warnings };
 }
 
+/** Number of distinct clauses in SCR rows (a clause can have several rows). */
+export const countClauses = (rows: readonly ScrClause[]): number =>
+  new Set(rows.map((r) => r.clauseId)).size;
+
 /** Split contract text into numbered/headed clauses. */
 export function splitClauses(text: string): Clause[] {
   const lines = text.replace(/\r\n/g, "\n").split("\n");
@@ -151,96 +159,85 @@ export function splitClauses(text: string): Clause[] {
   return clauses;
 }
 
-/** Deterministic local fallback classifier when on-device Nano is unavailable (#17). */
-export function classifyClauseByKeywords(clause: Clause): ScrClause {
+/** Keyword rules for the local classifier. Every rule that matches adds its own SCR row. */
+const KEYWORD_RULES: Array<{
+  re: RegExp;
+  clauseType: string;
+  issueCode: string;
+  severity: ScrClause["severity"];
+}> = [
+  {
+    // A change word near "unilateral", so a "unilateral NDA" title is not an amendment issue.
+    re: /(?:modif|amend|chang)\w*[^.]{0,60}unilateral|unilateral\w*[^.]{0,60}(?:modif|amend|chang)|sole\s+discretion\s+to\s+(?:modify|amend)/,
+    clauseType: "AMENDMENT",
+    issueCode: "UNILATERAL_AMENDMENT",
+    severity: "HIGH",
+  },
+  {
+    re: /liquidated\s+damages|penalty\s+of|fixed\s+damages/,
+    clauseType: "REMEDIES",
+    issueCode: "EXCESSIVE_LIQUIDATED_DAMAGES",
+    severity: "HIGH",
+  },
+  {
+    re: /perpetual|indefinite(?:ly)?|in\s+perpetuity|without\s+(?:any\s+)?time\s+limit/,
+    clauseType: "TERM_SURVIVAL",
+    issueCode: "PERPETUAL_SURVIVAL",
+    severity: "MEDIUM",
+  },
+  {
+    re: /residual|unaided\s+memory/,
+    clauseType: "RESIDUALS",
+    issueCode: "RESIDUALS_CLAUSE",
+    severity: "MEDIUM",
+  },
+  {
+    re: /non-?solicit|solicit\s+any\s+employee/,
+    clauseType: "NON_SOLICIT",
+    issueCode: "NON_SOLICITATION_OVERREACH",
+    severity: "MEDIUM",
+  },
+];
+const GOVERNING_LAW_RE = /governing\s+law|jurisdiction|exclusive\s+venue/;
+
+/**
+ * Deterministic local classifier, used when on-device Nano is unavailable (#17). Returns one SCR
+ * row per finding (a clause can carry several issues), or one row with issue NONE.
+ */
+export function classifyClauseByKeywords(clause: Clause): ScrClause[] {
+  const row = (fields: Omit<ScrClause, "clauseId" | "heading" | "injectionFlag">): ScrClause => ({
+    clauseId: clause.clauseId,
+    heading: clause.heading,
+    injectionFlag: clause.injectionFlag,
+    ...fields,
+  });
   if (clause.injectionFlag) {
-    return {
-      clauseId: clause.clauseId,
-      heading: clause.heading,
-      clauseType: "OTHER",
-      issueCode: "PROMPT_INJECTION_DETECTED",
-      severity: "HIGH",
-      confidence: "HIGH",
-      injectionFlag: true,
-    };
+    return [
+      row({
+        clauseType: "OTHER",
+        issueCode: "PROMPT_INJECTION_DETECTED",
+        severity: "HIGH",
+        confidence: "HIGH",
+      }),
+    ];
   }
 
   const lower = clause.text.toLowerCase();
-  if (/unilateral|sole\s+discretion\s+to\s+(?:modify|amend)/.test(lower)) {
-    return {
-      clauseId: clause.clauseId,
-      heading: clause.heading,
-      clauseType: "AMENDMENT",
-      issueCode: "UNILATERAL_AMENDMENT",
-      severity: "HIGH",
+  const findings = KEYWORD_RULES.filter((r) => r.re.test(lower)).map((r) =>
+    row({
+      clauseType: r.clauseType,
+      issueCode: r.issueCode,
+      severity: r.severity,
       confidence: "MEDIUM",
-      injectionFlag: false,
-    };
+    }),
+  );
+  if (findings.length > 0) return findings;
+  if (GOVERNING_LAW_RE.test(lower)) {
+    return [
+      row({ clauseType: "GOVERNING_LAW", issueCode: "NONE", severity: "NONE", confidence: "HIGH" }),
+    ];
   }
-  if (/liquidated\s+damages|penalty\s+of|fixed\s+damages/.test(lower)) {
-    return {
-      clauseId: clause.clauseId,
-      heading: clause.heading,
-      clauseType: "REMEDIES",
-      issueCode: "EXCESSIVE_LIQUIDATED_DAMAGES",
-      severity: "HIGH",
-      confidence: "MEDIUM",
-      injectionFlag: false,
-    };
-  }
-  if (/perpetual|indefinite(?:ly)?|in\s+perpetuity/.test(lower)) {
-    return {
-      clauseId: clause.clauseId,
-      heading: clause.heading,
-      clauseType: "TERM_SURVIVAL",
-      issueCode: "PERPETUAL_SURVIVAL",
-      severity: "MEDIUM",
-      confidence: "MEDIUM",
-      injectionFlag: false,
-    };
-  }
-  if (/residual|unaided\s+memory/.test(lower)) {
-    return {
-      clauseId: clause.clauseId,
-      heading: clause.heading,
-      clauseType: "RESIDUALS",
-      issueCode: "RESIDUALS_CLAUSE",
-      severity: "MEDIUM",
-      confidence: "MEDIUM",
-      injectionFlag: false,
-    };
-  }
-  if (/non-?solicit|solicit\s+any\s+employee/.test(lower)) {
-    return {
-      clauseId: clause.clauseId,
-      heading: clause.heading,
-      clauseType: "NON_SOLICIT",
-      issueCode: "NON_SOLICITATION_OVERREACH",
-      severity: "MEDIUM",
-      confidence: "MEDIUM",
-      injectionFlag: false,
-    };
-  }
-  if (/governing\s+law|jurisdiction|exclusive\s+venue/.test(lower)) {
-    return {
-      clauseId: clause.clauseId,
-      heading: clause.heading,
-      clauseType: "GOVERNING_LAW",
-      issueCode: "NONE",
-      severity: "NONE",
-      confidence: "HIGH",
-      injectionFlag: false,
-    };
-  }
-  return {
-    clauseId: clause.clauseId,
-    heading: clause.heading,
-    clauseType: "OTHER",
-    issueCode: "NONE",
-    severity: "NONE",
-    confidence: "LOW",
-    injectionFlag: false,
-  };
+  return [row({ clauseType: "OTHER", issueCode: "NONE", severity: "NONE", confidence: "LOW" })];
 }
 
 function escapeRe(s: string): string {

@@ -7,9 +7,9 @@ import {
   classifySchema,
   fallbackSchema,
   maskSchema,
-  playbook,
   prompts,
   reviewSchema,
+  scr,
   tools,
 } from "./config";
 
@@ -64,17 +64,25 @@ export function buildAgentDeclarations(opts: {
   return decls;
 }
 
-/** Build static playbook context for the chosen perspective so get_playbook round-trips are unneeded. */
+const PERSPECTIVE_LINES: Record<Perspective, string> = {
+  MUTUAL: "Both parties disclose and receive; judge risks for both sides.",
+  DISCLOSING: "The user is the Disclosing Party; judge risks from that side.",
+  RECEIVING: "The user is the Receiving Party; judge risks from that side.",
+};
+
+/**
+ * Static review context: the user's side and what each issue code means. Playbook remedies are
+ * not sent; they are attached locally, so the model cannot copy one as an "issue".
+ */
 export function buildAgentSystemInstruction(
   perspective: Perspective = "MUTUAL",
   strict = false,
 ): string {
-  const col = perspective === "MUTUAL" ? "standard" : perspective;
-  const lines = Object.entries(playbook as Record<string, Record<string, string>>).map(
-    ([issue, entry]) => `- ${issue}: ${entry[col] ?? entry.standard}`,
+  const lines = Object.entries(scr.issueDescriptions as Record<string, string>).map(
+    ([issue, meaning]) => `- ${issue}: ${meaning}`,
   );
   const basePrompt = strict ? prompts.agentStrict : prompts.agent;
-  return `${basePrompt}\n\nPlaybook (${perspective}):\n${lines.join("\n")}`;
+  return `${basePrompt}\n\n${PERSPECTIVE_LINES[perspective]}\n\nIssue codes:\n${lines.join("\n")}`;
 }
 
 export function buildStrictAgentModelParams(

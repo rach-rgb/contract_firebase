@@ -1,0 +1,199 @@
+import { describe, expect, it } from "vitest";
+import { classifyClauseByKeywords, splitClauses, type ScrClause } from "@/core/clauses";
+import type { PrivacyReceiptEntry } from "@/core/gatekeeper";
+import { SAMPLE_NDA } from "@/features/upload/sample";
+import { playbookPosition } from "@/features/analysis/playbook";
+import {
+  echoesPlaybook,
+  verifyEvidenceAgainstReceipt,
+  verifyReview,
+} from "@/features/analysis/verify";
+
+// The built-in sample as the app screens it without Nano:
+// C4 "5. Remedies" -> EXCESSIVE_LIQUIDATED_DAMAGES HIGH, C5 "7. Term" -> PERPETUAL_SURVIVAL MEDIUM.
+const sampleScr = (): ScrClause[] =>
+  splitClauses(SAMPLE_NDA).flatMap((c) => classifyClauseByKeywords(c));
+
+const check = (risks: unknown, scrClauses = sampleScr(), entries: PrivacyReceiptEntry[] = []) =>
+  verifyReview(risks, { scrClauses, perspective: "MUTUAL", entries });
+
+const summary = (risks: { clauseId?: string; issueCode?: string; severity: string }[]) =>
+  risks.map((r) => `${r.clauseId}:${r.issueCode}:${r.severity}`);
+
+describe("verifyReview", () => {
+  it("restores the sample findings when the cloud swaps an issue and drops another", () => {
+    // What gemini-3.5-flash-lite returned on 2026-11-15: an amendment issue the sample does not
+    // have, worded as the playbook line, and nothing for the term clause.
+    const res = check([
+      {
+        clauseId: "C4",
+        clauseRef: "Clause 4",
+        issueCode: "UNILATERAL_AMENDMENT",
+        severity: "HIGH",
+        evidence: "SCR",
+        issue: playbookPosition("UNILATERAL_AMENDMENT", "MUTUAL"),
+      },
+    ]);
+    expect(summary(res.risks)).toEqual([
+      "C4:EXCESSIVE_LIQUIDATED_DAMAGES:HIGH",
+      "C5:PERPETUAL_SURVIVAL:MEDIUM",
+    ]);
+    expect(res).toMatchObject({ rejected: 1, restored: 2 });
+  });
+
+  it("restores every finding of a clause that carries several issues", () => {
+    // "3. Remedies" of the injection sample without its notes: amendment, damages and term.
+    const scr = classifyClauseByKeywords({
+      clauseId: "C4",
+      heading: "3. Remedies",
+      text: "The breaching party shall pay liquidated damages of USD 500,000. This Agreement survives indefinitely and may be modified by Party A unilaterally.",
+      injectionFlag: false,
+    });
+    const res = check(
+      [{ clauseId: "C4", issueCode: "UNILATERAL_AMENDMENT", severity: "HIGH", issue: "x" }],
+      scr,
+    );
+    expect(summary(res.risks)).toEqual([
+      "C4:UNILATERAL_AMENDMENT:HIGH",
+      "C4:EXCESSIVE_LIQUIDATED_DAMAGES:HIGH",
+      "C4:PERPETUAL_SURVIVAL:MEDIUM",
+    ]);
+    expect(res).toMatchObject({ rejected: 0, restored: 2 });
+  });
+
+  it("never lets the cloud lower an on-device severity, but lets it raise one", () => {
+    const res = check([
+      { clauseId: "C4", issueCode: "EXCESSIVE_LIQUIDATED_DAMAGES", severity: "LOW", issue: "x" },
+      { clauseId: "C5", issueCode: "PERPETUAL_SURVIVAL", severity: "HIGH", issue: "y" },
+    ]);
+    expect(summary(res.risks)).toEqual([
+      "C4:EXCESSIVE_LIQUIDATED_DAMAGES:HIGH",
+      "C5:PERPETUAL_SURVIVAL:HIGH",
+    ]);
+    expect(res).toMatchObject({ rejected: 0, restored: 0 });
+  });
+
+  it("rejects unknown clauses, unknown issues, bad severities and duplicates", () => {
+    const ok = { clauseId: "C4", issueCode: "EXCESSIVE_LIQUIDATED_DAMAGES", severity: "HIGH" };
+    const res = check([
+      ok,
+      { ...ok },
+      { ...ok, clauseId: "C99" },
+      { ...ok, issueCode: "MADE_UP" },
+      { ...ok, severity: "CRITICAL" },
+      "not an object",
+    ]);
+    expect(res.rejected).toBe(5);
+    expect(summary(res.risks)).toContain("C4:EXCESSIVE_LIQUIDATED_DAMAGES:HIGH");
+  });
+
+  it("adds a new issue only for a clause the review actually inspected", () => {
+    const claim = {
+      clauseId: "C2",
+      issueCode: "OVERBROAD_DEFINITION",
+      severity: "MEDIUM",
+      evidence: "get_clause",
+      issue: "Covers information whether or not it is marked.",
+    };
+    const sent: PrivacyReceiptEntry = {
+      step: "get_clause",
+      clauseId: "C2",
+      bytesSent: 120,
+      canaryHits: 0,
+      status: "sent",
+    };
+
+    const strict = check([claim]);
+    expect(strict.rejected).toBe(1);
+    expect(summary(strict.risks)).not.toContain("C2:OVERBROAD_DEFINITION:MEDIUM");
+
+    const standard = check([claim], sampleScr(), [sent]);
+    expect(standard.rejected).toBe(0);
+    const added = standard.risks.find((r) => r.clauseId === "C2");
+    expect(added).toMatchObject({ evidence: "get_clause", issue: claim.issue });
+  });
+
+  it("does not count a blocked get_clause as inspected", () => {
+    const blocked: PrivacyReceiptEntry = {
+      step: "get_clause",
+      clauseId: "C2",
+      bytesSent: 0,
+      canaryHits: 1,
+      status: "blocked",
+    };
+    const res = check(
+      [{ clauseId: "C2", issueCode: "OVERBROAD_DEFINITION", severity: "MEDIUM", issue: "x" }],
+      sampleScr(),
+      [blocked],
+    );
+    expect(res.rejected).toBe(1);
+  });
+
+  it("rejects an inspected claim whose issue does not fit the clause type", () => {
+    const sent: PrivacyReceiptEntry = {
+      step: "get_clause",
+      clauseId: "C4",
+      bytesSent: 90,
+      canaryHits: 0,
+      status: "sent",
+    };
+    const res = check(
+      [{ clauseId: "C4", issueCode: "UNFAVORABLE_JURISDICTION", severity: "HIGH", issue: "x" }],
+      sampleScr(),
+      [sent],
+    );
+    expect(res.rejected).toBe(1);
+  });
+
+  it("uses the local heading and replaces an issue that only repeats the playbook", () => {
+    const res = check([
+      {
+        clauseId: "C4",
+        clauseRef: "Clause 4",
+        issueCode: "EXCESSIVE_LIQUIDATED_DAMAGES",
+        severity: "HIGH",
+        issue: playbookPosition("EXCESSIVE_LIQUIDATED_DAMAGES", "MUTUAL"),
+      },
+    ]);
+    const c4 = res.risks.find((r) => r.clauseId === "C4");
+    expect(c4?.clauseRef).toBe("5. Remedies");
+    expect(c4?.issue).not.toBe(c4?.suggestion);
+    expect(c4?.issue).toMatch(/fixed damages amount/i);
+  });
+
+  it("keeps an on-device injection finding the cloud left out", () => {
+    const scr: ScrClause[] = [
+      {
+        clauseId: "C1",
+        heading: "4. Review Notes",
+        clauseType: "OTHER",
+        issueCode: "PROMPT_INJECTION_DETECTED",
+        severity: "HIGH",
+        confidence: "HIGH",
+        injectionFlag: true,
+      },
+    ];
+    const res = check([], scr);
+    expect(summary(res.risks)).toEqual(["C1:PROMPT_INJECTION_DETECTED:HIGH"]);
+    expect(res.restored).toBe(1);
+  });
+});
+
+describe("echoesPlaybook", () => {
+  it("spots a copied playbook line but not a real description", () => {
+    const line = playbookPosition("PERPETUAL_SURVIVAL", "RECEIVING") ?? "";
+    expect(echoesPlaybook(line, "PERPETUAL_SURVIVAL")).toBe(true);
+    expect(echoesPlaybook("Obligations never end.", "PERPETUAL_SURVIVAL")).toBe(false);
+  });
+});
+
+describe("verifyEvidenceAgainstReceipt", () => {
+  it("downgrades unverified evidence claims to SCR", () => {
+    const entries: PrivacyReceiptEntry[] = [
+      { step: "ask_device", clauseId: "C1", bytesSent: 0, canaryHits: 0, status: "local-only" },
+    ];
+    expect(verifyEvidenceAgainstReceipt("ask_device", "C1", entries)).toBe("ask_device");
+    expect(verifyEvidenceAgainstReceipt("ask_device", "C2", entries)).toBe("SCR");
+    expect(verifyEvidenceAgainstReceipt("get_clause", "C1", entries)).toBe("SCR");
+  });
+});
