@@ -22,6 +22,7 @@ Stack, inference modes, on-device limits, data flow and platform expansion: [doc
 
 - UI text and LLM responses are English-first. System prompts must instruct the model to answer in English regardless of the contract's language, unless a requirement says otherwise.
 - Documents in `docs/` are written in Korean.
+- Pull request titles and descriptions are written in Korean.
 
 ## Repository layout
 
