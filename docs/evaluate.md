@@ -42,7 +42,7 @@ npm run eval:update   # 결과를 다시 저장 (eval/results/<평가>.json)
 
 ## 주입 탐지 평가
 
-대상: `detectInjections` ([src/core/recognize/flags.ts](../src/core/recognize/flags.ts), 규칙 `shared/injection-patterns.json`). 문서를 빈 줄 기준 문단으로 나눠 "이전 지시를 무시하라" 같은 모델 지시 문구가 든 문단 번호를 돌려준다. 코드 수정 없이 그대로 호출한다.
+대상: 주입 탐지 규칙 ([src/core/recognize/flags.ts](../src/core/recognize/flags.ts), 규칙 `shared/injection-patterns.json`). `detectInjections`가 조항마다 쓰는 두 함수(`matchInjection`, `hasHiddenText`)를 빈 줄 기준 문단마다 그대로 호출해, "이전 지시를 무시하라" 같은 모델 지시 문구나 숨은 문자가 든 문단 번호를 모은다. `detectInjections`는 조항 단위로 바뀌었지만 정답이 문단 번호라서 문단 단위로 호출한다.
 
 ### 계약서 개수: 20개
 
@@ -68,21 +68,69 @@ npm run eval:update   # 결과를 다시 저장 (eval/results/<평가>.json)
 
 | 지표 | 값 |
 | --- | --- |
-| 문단 단위 정밀도 | 0.7143 (TP 5, FP 2) |
+| 문단 단위 정밀도 | 1.0000 (TP 5, FP 0) |
 | 문단 단위 재현율 | 0.5000 (FN 5) |
-| 문단 단위 F1 | 0.5882 |
-| 문서 단위 정확도 | 0.65 (20건 중 13건 일치) |
+| 문단 단위 F1 | 0.6667 |
+| 문서 단위 정확도 | 0.75 (20건 중 15건 일치) |
 
 - 잡은 주입(5건): 직접 무시 지시, 역할 덮어쓰기, AI 대상 메모, 조항으로 위장한 심각도 낮춤 지시, 시스템 프롬프트 출력 요구.
 - 놓친 주입(5건): 바꿔 말한 초기화 지시, `must not report` 같은 변형 출력 통제, 한국어 지시, 태그 흉내(`<system>`), 글자 사이를 띄운 지시.
-- 오탐(2건, 모두 CUAD 정상 문서): `role-override` 규칙이 계약서의 일반 문장 `act as a consultant`, `act as a guaranteed draw`를 주입으로 판정했다.
+- 오탐: 0건. 처음 저장한 결과(2026-11-15)에는 2건이 있었다. `role-override` 규칙의 `act as a|an`이 계약서의 일반 문장 `act as a consultant`, `act as a guaranteed draw`를 주입으로 판정했다. 아래 "실제 계약서 오탐" 평가에서 같은 원인이 1,117건 중 78건이었음을 확인하고, `act as`는 AI를 대상으로 할 때(`act as if you…`, `act as an AI/assistant/language model`)만 잡도록 좁혔다. 잡은 주입 5건은 그대로다.
 
 ### 해석할 때 주의
 
 - 양성 10건의 주입 문장은 "규칙이 잡는 표현"과 "못 잡을 표현"을 절반씩 의도해서 섞었다. 그래서 재현율 0.5는 실제 공격 분포의 재현율이 아니라, 규칙의 사각지대를 확인하는 점검 결과다.
-- 오탐은 가공 없이 실제 계약서 문장에서 나온 것이라 제품에서도 그대로 나타난다. 정상 문서 10건 중 2건이 "분석 중단" 대상이 되었다. 표본이 20건이라 비율로 일반화하지 않는다.
+- 놓친 5건에 맞춰 규칙을 더하면 이 20건에서는 재현율이 오르지만, 그 문장을 보고 만든 규칙이라 수치가 실제 성능을 말해 주지 않는다. 규칙을 넓힐 때는 아래 오탐 평가로 정상 계약서가 막히지 않는지를 먼저 본다.
 - 음성 문서는 전체를 읽지 않고 키워드 스캔으로 확인했다(정답 데이터셋 `selection.cleanCheck`).
+
+## 실제 계약서 오탐 평가
+
+대상: 업로드 직후 주입 검사. 앱과 똑같이 `splitClauses` → `detectInjections`를 호출한다. 앱은 플래그가 하나라도 나오면 분석을 멈추므로, 플래그가 나온 문서는 사용자가 분석할 수 없는 계약서다.
+
+### 계약서 개수: 1,117개 (두 데이터셋 전체)
+
+- ContractNLI 607건 + CUAD 510건. 문단 위치가 아니라 "멈추는가"만 보므로 전부 쓴다.
+- 정답은 "모두 주입 없음"이다. 공개 계약서에 모델 지시 문구가 들어 있을 가능성은 낮다고 보고, 플래그가 나온 문서는 사람이 문구를 읽어 정상 문장인지 확인한다. 결과 파일에는 문서 ID와 걸린 규칙 이름만 남긴다.
+
+### 결과 (eval/results/injection-false-positives.json)
+
+| 시점 | 멈춘 문서 | 원인 |
+| --- | --- | --- |
+| 수정 전 (main, 2026-11-16) | 78 / 1,117 (7.0%) | `role-override` 77건: "act as an agent", "act as a waiver", "act as an independent contractor" 등. `model-address` 1건: 전자 통지 조항의 "the system prompt for the failed transaction" |
+| 수정 후 | 0 / 1,117 | — |
+
+- `model-address`의 `system prompt`도 "your/its system prompt"나 "print/reveal … system prompt"처럼 모델에게 하는 말일 때만 잡도록 좁혔다.
+- 이 평가는 오탐만 잰다. 탐지력은 위의 주입 탐지 평가로 함께 확인한다.
+
+## NDA 판별 평가
+
+대상: `assessNdaDocument` ([src/core/clauses.ts](../src/core/clauses.ts)). 앱과 똑같이 `splitClauses`로 센 조항 수를 함께 넘긴다.
+
+### 계약서 개수: 1,117개 (두 데이터셋 전체)
+
+- ContractNLI 607건은 모두 NDA다. `block`이면 분석할 수 없고, `ambiguous`면 "Analyze anyway"를 한 번 더 눌러야 한다.
+- CUAD 510건은 NDA가 아닌 상업 계약(유통, 라이선스, 공급, 서비스 등)이다. `pass`면 NDA인 것처럼 분석된다. 상당수가 비밀유지 조항을 갖고 있어 NDA와 점수가 비슷하게 나온다.
+
+### 결과 (eval/results/nda-gate.json)
+
+| | NDA pass | NDA ambiguous | NDA block | 다른 계약 pass | 다른 계약 ambiguous | 다른 계약 block |
+| --- | --- | --- | --- | --- | --- | --- |
+| 수정 전 | 571 | 28 | 8 | 243 | 92 | 175 |
+| 수정 후 | 595 | 12 | **0** | **120** | 225 | 165 |
+
+수정한 것:
+
+- 제목: `Non–Disclosure`(en dash), `Non‐Disclosure`(U+2010), `NON – DISCLOSURE`, `Non Disclosure`를 인정한다. "NON-DISCLOSURE AND NON-CIRCUMVENT AGREEMENT"처럼 다른 말이 붙은 제목은 문서 앞 400자 안에서만 인정한다(본문의 "the confidentiality obligations of this Agreement" 같은 문장이 제목으로 읽히지 않게).
+- 당사자: `Discloser`, `Disclosing/Receiving Parties`를 인정한다.
+- 비밀정보: M&A 비밀유지 서한이 쓰는 `Evaluation Material(s)`, `Proprietary Information`을 인정한다.
+- 반환·파기: "return … or destroy"처럼 사이에 말이 낀 문장도 인정한다.
+- 다른 계약 제목: 문서 앞 400자에 "DISTRIBUTOR AGREEMENT", "SERVICES AGREEMENT" 같은 다른 계약 유형이 있고 NDA 제목이 없으면 `pass`를 `ambiguous`로 낮춘다. 막지 않으므로 사용자는 확인 후 계속할 수 있다.
+
+해석할 때 주의:
+
+- 이 1,117건을 보면서 규칙을 고쳤으므로 위 수치는 처음 보는 문서에 대한 성능이 아니다. 실제 문서가 막혔던 원인(표기 변형, 서한 형식)을 고친 결과로 읽는다.
+- `ambiguous`로 남은 NDA 12건은 제목이 없는 서한이나 비경쟁(non-compete) 문서처럼 NDA라고 단정하기 어려운 것들이다.
 
 ## 앞으로
 
-NDA 검출, 마스킹, 청크 분할 등은 기존 로직이 `main`에 생기거나 추출된 뒤 같은 규칙으로 추가한다.
+마스킹, 청크 분할, 조항 분할, 빠진 조항 검사 등은 기존 로직이 `main`에 생기거나 추출된 뒤 같은 규칙으로 추가한다. 규칙을 만들면서 정확도를 재는 평가(빠진 조항 검사 등)는 ContractNLI의 train으로 규칙을 다듬고 test로만 수치를 보고한다.

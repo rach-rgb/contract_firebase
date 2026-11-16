@@ -84,7 +84,11 @@ function inspectedClauses(entries: PrivacyReceiptEntry[]): Set<string> {
   return new Set(ids);
 }
 
-function fitsClause(clause: ScrClause, issueCode: string): boolean {
+/** Whether a clause of this type (and injection flag) can carry `issueCode`. */
+export function fitsClause(
+  clause: Pick<ScrClause, "clauseType" | "injectionFlag">,
+  issueCode: string,
+): boolean {
   if (issueCode === ANY_CLAUSE_ISSUE) return true;
   if (issueCode === INJECTION_ISSUE) return clause.injectionFlag;
   const allowed = ISSUES_BY_TYPE[clause.clauseType];

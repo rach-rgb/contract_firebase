@@ -34,13 +34,32 @@ export interface NdaGateResult {
   warnings: string[];
 }
 
-const NDA_TITLE_RE =
-  /\b(?:non-?disclosure|confidentiality)\s+agreement\b|비밀유지\s*(?:계약|약정)/i;
-const PARTIES_RE = /\b(?:disclosing|receiving)\s+party\b|정보\s*(?:제공자|수령자)|수령\s*당사자/i;
-const CONF_INFO_RE = /\bconfidential\s+information\b|비밀\s*정보/i;
+// "Non-Disclosure", "Non–Disclosure" (en dash), "Non‐Disclosure" (U+2010), "NON – DISCLOSURE".
+const NON_DISCLOSURE = String.raw`non\s*[-‐-―]?\s*disclosure`;
+// The exact title anywhere in the text.
+const NDA_TITLE_RE = new RegExp(
+  String.raw`\b(?:${NON_DISCLOSURE}|confidentiality|secrecy)\s+(?:agreement|undertaking)\b|비밀유지\s*(?:계약|약정)`,
+  "i",
+);
+// A combined title such as "NON-DISCLOSURE AND NON-CIRCUMVENT AGREEMENT", only where a title sits.
+const NDA_COMBINED_TITLE_RE = new RegExp(
+  String.raw`\b(?:${NON_DISCLOSURE}|confidentiality|confidential\s+information\s+disclosure)\b[^.\n]{0,60}?\b(?:agreement|undertaking)\b`,
+  "i",
+);
+const TITLE_ZONE_CHARS = 400;
+// Another contract type named where the title sits ("DISTRIBUTOR AGREEMENT"). Such a contract
+// often has a confidentiality clause, so it scores like an NDA.
+const OTHER_CONTRACT_TITLE_RE =
+  /\b(?:agency|affiliate|co-?branding|collaboration|consulting|cooperation|development|distribut(?:ion|or)|employment|endorsement|franchise|hosting|joint\s+venture|lease|licen[cs]e|loan|maintenance|manufacturing|marketing|outsourcing|promotion|purchase|reseller|services?|sponsorship|strategic\s+alliance|supply|transportation)\s+agreement\b/i;
+const PARTIES_RE =
+  /\b(?:disclosing|receiving)\s+part(?:y|ies)\b|\bdiscloser\b|정보\s*(?:제공자|수령자)|수령\s*당사자/i;
+// M&A confidentiality letters say "Evaluation Material" instead of "Confidential Information".
+const CONF_INFO_RE =
+  /\b(?:confidential|proprietary)\s+information\b|\bevaluation\s+materials?\b|비밀\s*정보/i;
 const EXCLUSIONS_RE =
   /\b(?:publicly\s+available|public\s+domain|prior\s+possession|independently\s+developed)\b|공지된\s*정보|이미\s*보유/i;
-const RETURN_DESTROY_RE = /\breturn\s+(?:or|and)\s+destroy\b|반환\s*(?:또는|및)\s*파기|파기하여야/i;
+const RETURN_DESTROY_RE =
+  /\breturn\b[^.]{0,80}\bdestr(?:oy|uction)\b|\bdestr(?:oy|uction)\b[^.]{0,80}\breturn\b|반환\s*(?:또는|및)\s*파기|파기하여야/i;
 
 const NEGATIVE_SIGNALS: Array<{ re: RegExp; reason: string }> = [
   {
@@ -62,7 +81,8 @@ export function assessNdaDocument(text: string, clauseCount?: number): NdaGateRe
   let score = 0;
   const reasons: string[] = [];
   const warnings: string[] = [];
-  const hasTitle = NDA_TITLE_RE.test(text);
+  const hasTitle =
+    NDA_TITLE_RE.test(text) || NDA_COMBINED_TITLE_RE.test(text.slice(0, TITLE_ZONE_CHARS));
 
   if (hasTitle) {
     score += 3;
@@ -107,6 +127,16 @@ export function assessNdaDocument(text: string, clauseCount?: number): NdaGateRe
     status = "ambiguous";
   } else {
     status = "block";
+  }
+
+  const otherTitle = hasTitle
+    ? null
+    : OTHER_CONTRACT_TITLE_RE.exec(text.slice(0, TITLE_ZONE_CHARS));
+  if (otherTitle && status === "pass") {
+    const reason = `Its title names another contract type (“${otherTitle[0]}”).`;
+    reasons.push(reason);
+    warnings.push(reason);
+    status = "ambiguous";
   }
 
   return { status, score, reasons, warnings };
