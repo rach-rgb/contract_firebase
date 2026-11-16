@@ -28,33 +28,7 @@ export function Rail({ stage, fallingBack, source }: Props) {
   const device =
     (stage === "analyzing" && fallingBack) || (stage === "result" && source === "on-device");
 
-  const steps: { label: string; note: (state: string) => string }[] = [
-    { label: "Prepare the model", note: (s) => (s === "done" ? "Ready" : "") },
-    { label: "Upload a file", note: (s) => (s === "done" ? "Read in this tab" : "") },
-    {
-      label: "Mask and review",
-      note: (s) =>
-        stage === "masking"
-          ? "Masking…"
-          : stage === "review"
-            ? "Your turn"
-            : s === "done"
-              ? "Done"
-              : "",
-    },
-    {
-      label: device ? "Analyze on this device" : "Analyze with Gemini",
-      note: (s) =>
-        stage === "analyzing"
-          ? fallingBack
-            ? "Cloud unavailable"
-            : "In progress"
-          : s === "done"
-            ? "Done"
-            : "",
-    },
-    { label: "Results", note: (s) => (s === "active" ? "Names restored" : "") },
-  ];
+  const steps = ["Set up", "Add a contract", "Review masking", "Analyze", "Results"];
 
   const item = (i: number) => {
     const state = cur > i ? "done" : cur === i ? "active" : "";
@@ -66,8 +40,7 @@ export function Rail({ stage, fallingBack, source }: Props) {
       >
         <span className="node">{state === "done" ? <Check /> : i + 1}</span>
         <span>
-          <b>{steps[i].label}</b>
-          <small>{steps[i].note(state)}</small>
+          <b>{steps[i]}</b>
         </span>
       </li>
     );

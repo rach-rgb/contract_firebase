@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { ScrClause } from "@/core/clauses";
 import type { PrivacyMode, PrivacyReceipt } from "@/core/gatekeeper";
 import type { Analysis, HistoryEntry, MaskResult } from "@/core/types";
@@ -41,21 +40,13 @@ export function Result({
   meta,
   onDownload,
 }: Props) {
-  const [raw, setRaw] = useState(false);
   const onDevice = analysis.source === "on-device";
 
   const view = (text: string) =>
     splitPlaceholders(text).map((seg, i) => {
       if (typeof seg === "string") return seg;
       const original = masked.map.get(seg.placeholder);
-      if (raw || original === undefined)
-        return raw ? (
-          <span key={i} className="tok static">
-            {seg.placeholder}
-          </span>
-        ) : (
-          seg.placeholder
-        );
+      if (original === undefined) return seg.placeholder;
       return (
         <span key={i} className="rest" title={`Restored on this device from ${seg.placeholder}`}>
           {original}
@@ -142,14 +133,6 @@ export function Result({
 
       <div className="toolbar">
         <h2>Risks to review</h2>
-        <div className="seg" role="group" aria-label="Name display">
-          <button className="is-dev" aria-pressed={!raw} onClick={() => setRaw(false)}>
-            Real names
-          </button>
-          <button className="is-cloud" aria-pressed={raw} onClick={() => setRaw(true)}>
-            As Gemini wrote it
-          </button>
-        </div>
       </div>
 
       <ul className="risks">
@@ -161,7 +144,7 @@ export function Result({
               <p>{view(r.issue)}</p>
               {r.suggestion && (
                 <p className="sugg">
-                  <b>Playbook position</b> {view(r.suggestion)}
+                  <b>Suggested change</b> {view(r.suggestion)}
                 </p>
               )}
             </div>
@@ -182,17 +165,17 @@ export function Result({
           <h2>Privacy summary</h2>
           <dl className="receipt-stats">
             <div>
-              <dt>Privacy mode</dt>
-              <dd>{receipt.mode === "strict" ? "Strict (summary only)" : "Standard"}</dd>
+              <dt>Sharing mode</dt>
+              <dd>{receipt.mode === "strict" ? "Tags only" : "Tags + masked text"}</dd>
             </div>
             <div>
-              <dt>Data sent to cloud</dt>
+              <dt>Total sent to Gemini</dt>
               <dd>{receipt.totalBytesSent} B</dd>
             </div>
             <div>
-              <dt>Clauses with text shared</dt>
+              <dt>Clause text shared</dt>
               <dd>
-                {receipt.clausesSent} / {receipt.totalClauses}
+                {receipt.clausesSent} of {receipt.totalClauses}
               </dd>
             </div>
           </dl>
