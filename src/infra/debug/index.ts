@@ -27,6 +27,7 @@ export {
   type MockMode,
 } from "./store";
 export { tracedGenerate, tracedInit } from "./trace";
+export { runLatencyProbe, type ProbeResult } from "./probe";
 
 /** Route model calls through tracing/mocking. A no-op off localhost. Idempotent. */
 export function installDebug() {

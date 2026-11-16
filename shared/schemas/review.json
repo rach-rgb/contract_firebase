@@ -1,0 +1,39 @@
+{
+  "type": "object",
+  "properties": {
+    "risks": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "properties": {
+          "clauseId": {
+            "type": "string",
+            "description": "Clause ID from the SCR list (e.g. 'C3')"
+          },
+          "clauseRef": {
+            "type": "string",
+            "description": "Clause heading or reference (e.g. 'Clause 3')"
+          },
+          "issueCode": { "type": "string" },
+          "severity": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+          "evidence": {
+            "type": "string",
+            "enum": ["SCR"],
+            "description": "Must be 'SCR' in Strict mode"
+          },
+          "issue": {
+            "type": "string",
+            "description": "Concise 1-sentence English explanation of the risk (max 30 words)"
+          },
+          "suggestion": {
+            "type": "string",
+            "description": "Optional short note only when issueCode is OTHER_RISK or PROMPT_INJECTION_DETECTED"
+          }
+        },
+        "required": ["clauseId", "clauseRef", "issueCode", "severity", "evidence", "issue"]
+      }
+    }
+  },
+  "required": ["risks"]
+}

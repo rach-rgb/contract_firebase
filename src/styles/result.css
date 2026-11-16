@@ -113,6 +113,69 @@
   letter-spacing: 0;
 }
 
+.clauses-view {
+  margin-top: 24px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 16px;
+}
+.clauses-view summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.clauses-table-wrap {
+  overflow-x: auto;
+  margin-top: 10px;
+}
+.clauses-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.clauses-table th,
+.clauses-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.clauses-table th {
+  color: var(--muted);
+  font-weight: 600;
+}
+.sev-none {
+  color: var(--muted);
+}
+.cloud-pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 99px;
+  padding: 2px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cloud-pill.is-sent {
+  background: var(--cloud);
+  color: var(--cloud-on);
+}
+.cloud-pill.is-local {
+  background: var(--device-tint);
+  color: var(--device);
+}
+.cloud-pill.is-blocked {
+  background: transparent;
+  color: var(--low);
+  border: 1px solid var(--low);
+}
+.cloud-pill.is-meta,
+.cloud-pill.is-pending,
+.cloud-pill.is-none {
+  background: var(--paper);
+  color: var(--muted);
+  border: 1px solid var(--rule);
+}
+
 .toast {
   position: fixed;
   left: 50%;
@@ -201,4 +264,65 @@
     grid-template-columns: 1fr;
     gap: 6px;
   }
+}
+
+.upload-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 28px;
+  margin: 16px 0 20px;
+  align-items: flex-start;
+}
+.opt-label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.opt-hint {
+  margin: 6px 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.receipt {
+  margin-top: 26px;
+  padding: 18px 20px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--surface, #fafaf8);
+}
+.receipt h2 {
+  margin: 0 0 12px;
+  font-size: 1.05rem;
+}
+.receipt-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+}
+.receipt-stats dt {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.receipt-stats dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.receipt-log {
+  margin-top: 12px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+.receipt-log summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.receipt-log ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
 }

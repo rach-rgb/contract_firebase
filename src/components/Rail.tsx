@@ -1,3 +1,5 @@
+import type { PrivacyMode, PrivacyReceipt } from "@/core/gatekeeper";
+
 export type Stage = "setup" | "home" | "upload" | "masking" | "review" | "analyzing" | "result";
 
 const CURRENT: Record<Stage, number> = {
@@ -16,6 +18,8 @@ interface Props {
   fallingBack: boolean;
   source: "cloud" | "on-device" | null;
   maskedKb: string | null;
+  receipt?: PrivacyReceipt | null;
+  privacyMode?: PrivacyMode;
 }
 
 const Check = () => (
@@ -24,7 +28,7 @@ const Check = () => (
   </svg>
 );
 
-export function Rail({ stage, fallingBack, source, maskedKb }: Props) {
+export function Rail({ stage, fallingBack, source, maskedKb, receipt, privacyMode }: Props) {
   const cur = CURRENT[stage];
   const device =
     (stage === "analyzing" && fallingBack) || (stage === "result" && source === "on-device");
@@ -49,10 +53,12 @@ export function Rail({ stage, fallingBack, source, maskedKb }: Props) {
         stage === "analyzing"
           ? fallingBack
             ? "Cloud didn’t reply"
-            : "Masked text only"
+            : privacyMode === "strict"
+              ? "SCR only"
+              : "SCR + gated tools"
           : s === "done"
             ? source === "on-device"
-              ? "Quick analysis"
+              ? "Local rules"
               : "Done"
             : "",
     },
@@ -124,7 +130,13 @@ export function Rail({ stage, fallingBack, source, maskedKb }: Props) {
             <dt>Sent to the cloud</dt>
             <dd>
               <span className={`dot ${sent ? "sent" : ""}`} />
-              {sent && maskedKb ? `Masked text, ${maskedKb} KB` : "Nothing"}
+              {sent
+                ? receipt
+                  ? `${receipt.totalBytesSent} B (${receipt.mode === "strict" ? "SCR only" : `${receipt.clausesSent} clauses`})`
+                  : maskedKb
+                    ? `SCR (${maskedKb} KB local)`
+                    : "SCR metadata"
+                : "Nothing"}
             </dd>
           </div>
         </dl>

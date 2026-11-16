@@ -1,0 +1,64 @@
+{
+  "type": "object",
+  "properties": {
+    "clauses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "clauseId": { "type": "string" },
+          "clauseType": {
+            "type": "string",
+            "enum": [
+              "PARTIES",
+              "DEFINITION",
+              "OBLIGATIONS",
+              "EXCLUSIONS",
+              "TERM_SURVIVAL",
+              "REMEDIES",
+              "IP_OWNERSHIP",
+              "RESIDUALS",
+              "NON_SOLICIT",
+              "GOVERNING_LAW",
+              "AMENDMENT",
+              "BOILERPLATE",
+              "OTHER"
+            ]
+          },
+          "issueCode": {
+            "type": "string",
+            "enum": [
+              "UNILATERAL_AMENDMENT",
+              "EXCESSIVE_LIQUIDATED_DAMAGES",
+              "PERPETUAL_SURVIVAL",
+              "OVERBROAD_DEFINITION",
+              "MISSING_EXCLUSIONS",
+              "ONE_SIDED_INDEMNITY",
+              "INJUNCTIVE_RELIEF_NO_BOND",
+              "RESIDUALS_CLAUSE",
+              "NON_SOLICITATION_OVERREACH",
+              "NON_COMPETE_RESTRICTION",
+              "UNFAVORABLE_JURISDICTION",
+              "AUTOMATIC_IP_ASSIGNMENT",
+              "NO_RETURN_OR_DESTRUCTION",
+              "COMPELLED_DISCLOSURE_NO_NOTICE",
+              "PROMPT_INJECTION_DETECTED",
+              "OTHER_RISK",
+              "NONE"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": ["HIGH", "MEDIUM", "LOW", "NONE"]
+          },
+          "confidence": {
+            "type": "string",
+            "enum": ["HIGH", "MEDIUM", "LOW"]
+          }
+        },
+        "required": ["clauseId", "clauseType", "issueCode", "severity", "confidence"]
+      }
+    }
+  },
+  "required": ["clauses"]
+}

@@ -3,10 +3,12 @@ import {
   clearTraces,
   getDebugSnapshot,
   isLocalDebug,
+  runLatencyProbe,
   setFlags,
   subscribeDebug,
   type CallTrace,
   type MockMode,
+  type ProbeResult,
 } from "@/infra/debug";
 import type { CallLabel } from "@/infra/modelCalls";
 
@@ -64,9 +66,16 @@ function TraceRow({ t }: { t: CallTrace }) {
           {t.skipped && <span className="dbg-badge">{t.skipped === "mock" ? "MOCK" : "FAIL"}</span>}
         </td>
         <td>{t.modelVersion ? `${t.model} (${t.modelVersion})` : t.model}</td>
-        <td>{t.latencyMs} ms</td>
+        <td>
+          {t.latencyMs} ms
+          {t.firstChunkMs !== undefined ? ` (TTFT ${t.firstChunkMs} ms)` : ""}
+        </td>
         <td>{tok}</td>
-        <td>{t.error ? `error: ${t.error}` : (t.inferenceSource ?? "ok")}</td>
+        <td>
+          {t.error
+            ? `error: ${t.error}`
+            : `${t.inferenceSource ?? "ok"}${t.finishReason ? ` (${t.finishReason})` : ""}`}
+        </td>
       </tr>
       {open && (
         <tr>
@@ -108,10 +117,23 @@ function TraceRow({ t }: { t: CallTrace }) {
 /** Developer diagnostics. Renders only on localhost. */
 export function DebugPanel() {
   const snap = useSyncExternalStore(subscribeDebug, getDebugSnapshot);
+  const [probeRunning, setProbeRunning] = useState(false);
+  const [probeResults, setProbeResults] = useState<ProbeResult[]>([]);
   if (!isLocalDebug) return null;
   const { traces, downloads, flags } = snap;
   const total = traces.reduce((n, t) => n + t.latencyMs, 0);
   const anyMock = LABELS.some((l) => flags.mock[l] !== "off");
+
+  async function handleRunProbe() {
+    if (probeRunning) return;
+    setProbeRunning(true);
+    setProbeResults([]);
+    try {
+      await runLatencyProbe(setProbeResults);
+    } finally {
+      setProbeRunning(false);
+    }
+  }
 
   return (
     <details className="debug-panel">
@@ -162,6 +184,55 @@ export function DebugPanel() {
               </p>
             );
           })
+        )}
+
+        <h4>
+          Latency probe (P1–P4, 120s streaming){" "}
+          <button onClick={handleRunProbe} disabled={probeRunning}>
+            {probeRunning ? "Running probe..." : "Run probe (4 requests)"}
+          </button>
+        </h4>
+        {probeResults.length > 0 && (
+          <table>
+            <thead>
+              <tr>
+                <th>id</th>
+                <th>model</th>
+                <th>TTFT</th>
+                <th>total</th>
+                <th>finishReason</th>
+                <th>tokens</th>
+                <th>parse / risks</th>
+                <th>chars / tail</th>
+              </tr>
+            </thead>
+            <tbody>
+              {probeResults.map((p) => (
+                <tr key={p.id}>
+                  <td>{p.id}</td>
+                  <td>{p.model}</td>
+                  <td>{p.firstChunkMs !== undefined ? `${p.firstChunkMs} ms` : "-"}</td>
+                  <td>{p.latencyMs !== undefined ? `${p.latencyMs} ms` : p.status}</td>
+                  <td>{p.error ? `error: ${p.error}` : (p.finishReason ?? "-")}</td>
+                  <td>
+                    {p.outputTokens !== undefined || p.thoughtsTokens !== undefined
+                      ? `${p.outputTokens ?? "?"} out / ${p.thoughtsTokens ?? 0} thoughts`
+                      : "-"}
+                  </td>
+                  <td>
+                    {p.parseOk === undefined
+                      ? "-"
+                      : p.parseOk
+                        ? `OK · ${p.riskCount ?? 0} risks (${p.invalidIdCount ?? 0} bad ID)`
+                        : "JSON err"}
+                  </td>
+                  <td>
+                    {p.outputChars} chars{p.tail ? ` · ${JSON.stringify(p.tail)}` : ""}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         )}
 
         <h4>

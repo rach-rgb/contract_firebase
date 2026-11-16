@@ -1,28 +1,48 @@
+import type { PrivacyReceipt } from "@/core/gatekeeper";
+
 export function Analyzing({
   fallback,
   done,
   total,
+  receipt,
 }: {
   fallback: boolean;
   done: number;
   total: number;
+  receipt?: PrivacyReceipt | null;
 }) {
   if (!fallback) {
+    const lastEntry = receipt?.entries[receipt.entries.length - 1];
+    const statusText = lastEntry
+      ? `${lastEntry.step}${lastEntry.clauseId ? ` (${lastEntry.clauseId})` : ""} — ${lastEntry.status}`
+      : "Sending SCR metadata to Gemini";
     return (
       <>
-        <h1>Analyzing the masked text</h1>
+        <h1>Running hybrid analysis</h1>
         <p className="lead">
-          Gemini is reading the version you approved. It sees placeholders, never the real names or
-          numbers.
+          Gemini starts from structured clause metadata (SCR) only. Sensitive values never leave
+          this tab unmasked.
         </p>
         <div className="dl">
           <div className="dl-top">
-            <span role="status">Waiting for Gemini</span>
+            <span role="status">{statusText}</span>
+            {receipt && <span>{receipt.totalBytesSent} B sent</span>}
           </div>
           <div className="track cloud ind">
             <i />
           </div>
         </div>
+        {receipt && receipt.entries.length > 0 && (
+          <ul className="receipt-live">
+            {receipt.entries.map((e, i) => (
+              <li key={i}>
+                <strong>{e.step}</strong>
+                {e.clauseId ? ` (${e.clauseId})` : ""}: {e.status}, {e.bytesSent} B
+                {e.note ? ` · ${e.note}` : ""}
+              </li>
+            ))}
+          </ul>
+        )}
       </>
     );
   }

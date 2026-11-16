@@ -4,14 +4,15 @@ Guidance for Claude Code (claude.ai/code) when working in this repository.
 
 ## Project
 
-NDA contract-analysis web app that calls Gemini directly from the client through Firebase AI Logic hybrid inference (no custom backend). An on-device model masks sensitive information, cloud Gemini analyzes the masked text, and a reduced on-device analysis is the fallback when the cloud fails.
+NDA contract-analysis web app that runs a hybrid agent directly from the client through Firebase AI Logic (no custom backend). On-device rules and Gemini Nano split clauses, mask sensitive entities, and produce a Structured Clause Representation (SCR); Cloud Gemini runs a multi-turn function-calling loop over the SCR and calls browser-local tools guarded by a Gatekeeper.
 
 Stack, inference modes, on-device limits, data flow and platform expansion: [docs/architecture.md](docs/architecture.md). Requirements and MVP scope: [docs/requirements.md](docs/requirements.md). Index of all design documents: [docs/README.md](docs/README.md). Record new design decisions in `docs/` before building on them.
 
 ## Hard rules
 
 - Masking must run in on-device-only mode. Never use a mode that can fall back to the cloud — it would send the raw contract off the device.
-- Raw text and the placeholder↔original mapping stay in browser memory only; never send them to Gemini Cloud, Firestore, or Storage.
+- Regex-only masked text must never be sent to the cloud without on-device model masking or explicit user Marker review. When the on-device model is unavailable, enforce Strict mode (SCR-only).
+- Raw text and the placeholder↔original mapping stay in browser memory only; never send them to Gemini Cloud, Firestore, or Storage. All outbound cloud requests and tool responses must pass through the local Gatekeeper.
 - Size on-device requests to the cross-platform budget, not the Web limit ([docs/architecture.md](docs/architecture.md#플랫폼-확장-android--ios)). Say "on-device model" in requirements, not a specific model name.
 - Masking rules, entity types, prompts, schemas, and token budgets live in `shared/` as the single source for all platforms. Model names belong in Remote Config (a constant in the Web MVP).
 - Contracts are sensitive: never commit real contract documents or `.env`.

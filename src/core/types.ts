@@ -17,7 +17,9 @@ export interface MaskItem {
 
 /** Instruction-like text aimed at a model, found locally. Holds no contract text. */
 export interface InjectionFlag {
-  paragraph: number;
+  clauseId: string;
+  /** Where to look, for the user: a section heading or a fallback such as "the opening text". */
+  section: string;
   pattern: string;
 }
 
@@ -33,17 +35,23 @@ export interface MaskResult {
 
 export type Severity = "HIGH" | "MEDIUM" | "LOW";
 
+export type RiskEvidence = "SCR" | "ask_device" | "get_clause";
+
 export interface Risk {
   clauseRef?: string;
   severity: Severity;
   issue: string;
   suggestion?: string;
+  evidence?: RiskEvidence;
 }
+
+export type CloudFallbackReason = "quota" | "timeout" | "error";
 
 export interface Analysis {
   source: "cloud" | "on-device";
   summary: string;
   risks: Risk[];
+  fallbackReason?: CloudFallbackReason;
 }
 
 // ---- contract types ----

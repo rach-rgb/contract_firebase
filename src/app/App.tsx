@@ -37,6 +37,7 @@ export default function App() {
   // Debug (localhost only): allow UI work in browsers without on-device AI.
   const env = skipSetup ? { ok: true } : realEnv;
   const [toast, setToast] = useState("");
+  const [bypassUnsupported, setBypassUnsupported] = useState(false);
   const w = useWorkflow(setToast);
   const { stage, masked, analysis, error, fallingBack } = w;
 
@@ -83,9 +84,11 @@ export default function App() {
     stage === "home" ? null : (
       <Rail
         stage={stage}
-        fallingBack={fallingBack}
+        fallingBack={analysis?.source === "on-device" || fallingBack}
         source={analysis?.source ?? null}
         maskedKb={maskedKb}
+        receipt={w.receipt}
+        privacyMode={w.privacyMode}
       />
     );
 
@@ -95,12 +98,18 @@ export default function App() {
       <div className={`app${stage === "home" ? " solo" : ""}`}>
         {rail}
         <main tabIndex={-1}>
-          {!env.ok ? (
-            <Unsupported reason={env.reason ?? "On-device AI is not available."} />
+          {!env.ok && !bypassUnsupported ? (
+            <Unsupported
+              reason={env.reason ?? "On-device AI is not available."}
+              onContinueStrict={() => {
+                setBypassUnsupported(true);
+                w.bypassSetup();
+              }}
+            />
           ) : (
             <>
               {error && (
-                <Callout kind="err" title={error.title}>
+                <Callout kind="err" title={error.title} onClose={w.dismissError}>
                   {error.hint}
                 </Callout>
               )}
@@ -109,6 +118,7 @@ export default function App() {
                   blockedNote={blockedNote}
                   downloading={w.downloading}
                   onStart={w.startModel}
+                  onContinueStrict={w.bypassSetup}
                 />
               )}
               {stage === "home" && (
@@ -129,7 +139,15 @@ export default function App() {
                   pdfPages={budgets.upload.pdf.maxPages}
                   imageMb={imageMb}
                   contractType={w.contractType}
+                  perspective={w.perspective}
+                  privacyMode={w.privacyMode}
+                  deviceReady={w.deviceReady}
+                  ambiguousGate={w.ambiguousGate}
+                  onProceedAmbiguous={w.proceedAmbiguous}
+                  onDismissAmbiguous={w.dismissAmbiguous}
                   onContractType={w.setContractType}
+                  onPerspective={w.setPerspective}
+                  onPrivacyMode={w.setPrivacyMode}
                   onFile={w.onFile}
                   onSample={() => void w.processSample(SAMPLE_NDA)}
                 />
@@ -156,12 +174,18 @@ export default function App() {
                   fallback={fallingBack}
                   done={w.fallbackProgress.done}
                   total={w.fallbackProgress.total}
+                  receipt={w.receipt}
                 />
               )}
               {stage === "result" && analysis && masked && (
                 <Result
                   analysis={analysis}
                   masked={masked}
+                  scrClauses={w.scrClauses}
+                  receipt={w.receipt}
+                  privacyMode={w.privacyMode}
+                  perspective={w.perspective}
+                  cloudPending={w.cloudPending}
                   onRetry={w.runAnalysis}
                   onReset={w.reset}
                   onDownload={downloadReport}

@@ -1,4 +1,6 @@
 import type { Stage } from "@/components/Rail";
+import type { NdaGateResult, ScrClause } from "@/core/clauses";
+import type { PrivacyReceipt } from "@/core/gatekeeper";
 import type { Analysis, HistoryEntry, MaskResult } from "@/core/types";
 
 export interface Progress {
@@ -24,6 +26,14 @@ export interface FlowState {
   fallingBack: boolean;
   /** Status line while reading a file (PDF pages, OCR). */
   note: string;
+  /** Masked SCR shown in "What Gemini saw". Memory only; never saved to history. */
+  scrClauses: ScrClause[];
+  /** Set when the NDA gate is unsure; the raw text itself stays in a ref, not here. */
+  ambiguousGate: NdaGateResult | null;
+  /** Live Privacy Receipt of the current cloud review. */
+  receipt: PrivacyReceipt | null;
+  /** The on-device SCR result is on screen while the cloud review runs. */
+  cloudPending: boolean;
 }
 
 export type FlowAction =
@@ -41,7 +51,11 @@ export type FlowAction =
   | { type: "analyzeStart" }
   | { type: "fallingBack" }
   | { type: "fallbackProgress"; progress: Progress }
-  | { type: "analyzeDone"; analysis: Analysis; entry: HistoryEntry };
+  | { type: "analyzeDone"; analysis: Analysis; entry: HistoryEntry; receipt?: PrivacyReceipt }
+  | { type: "ambiguous"; gate: NdaGateResult }
+  | { type: "ambiguousClear" }
+  | { type: "scrReady"; scrClauses: ScrClause[]; analysis: Analysis }
+  | { type: "receipt"; receipt: PrivacyReceipt };
 
 export const NO_PROGRESS: Progress = { done: 0, total: 0 };
 
@@ -55,6 +69,10 @@ export const initialFlow: FlowState = {
   fallbackProgress: NO_PROGRESS,
   fallingBack: false,
   note: "",
+  scrClauses: [],
+  ambiguousGate: null,
+  receipt: null,
+  cloudPending: false,
 };
 
 /** Every stage transition of the upload -> mask -> review -> analyze flow. */
@@ -72,11 +90,15 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
         analysis: null,
         fallingBack: false,
         error: null,
+        scrClauses: [],
+        ambiguousGate: null,
+        receipt: null,
+        cloudPending: false,
       };
     case "invalid":
       return { ...state, error: action.error };
     case "fail":
-      return { ...state, stage: action.stage, error: action.error };
+      return { ...state, stage: action.stage, error: action.error, cloudPending: false };
     case "readStart":
       return {
         ...state,
@@ -88,7 +110,14 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
     case "note":
       return { ...state, note: action.note };
     case "maskStart":
-      return { ...state, stage: "masking", error: null, maskProgress: NO_PROGRESS, note: "" };
+      return {
+        ...state,
+        stage: "masking",
+        error: null,
+        maskProgress: NO_PROGRESS,
+        note: "",
+        ambiguousGate: null,
+      };
     case "maskProgress":
       return { ...state, maskProgress: action.progress };
     case "maskDone":
@@ -102,12 +131,36 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
         error: null,
         fallingBack: false,
         fallbackProgress: NO_PROGRESS,
+        scrClauses: [],
+        receipt: null,
+        cloudPending: false,
       };
     case "fallingBack":
       return { ...state, fallingBack: true };
     case "fallbackProgress":
       return { ...state, fallbackProgress: action.progress };
     case "analyzeDone":
-      return { ...state, stage: "result", analysis: action.analysis, current: action.entry };
+      return {
+        ...state,
+        stage: "result",
+        analysis: action.analysis,
+        current: action.entry,
+        receipt: action.receipt ?? state.receipt,
+        cloudPending: false,
+      };
+    case "ambiguous":
+      return { ...state, stage: "upload", error: null, ambiguousGate: action.gate };
+    case "ambiguousClear":
+      return { ...state, ambiguousGate: null };
+    case "scrReady":
+      return {
+        ...state,
+        stage: "result",
+        scrClauses: action.scrClauses,
+        analysis: action.analysis,
+        cloudPending: true,
+      };
+    case "receipt":
+      return { ...state, receipt: action.receipt };
   }
 }

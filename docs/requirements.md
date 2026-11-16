@@ -49,7 +49,7 @@ NDA 계약서를 업로드하면 다음을 수행한다.
 | 8 | 청크 분할 | 빈 줄(문단) 기준으로 나누고, 플랫폼 공통 예산(프롬프트 포함 약 3,000 토큰 이하)을 지킴 |
 | 9 | 마스킹 | 정규식 1차(이메일, 전화번호, 숫자형 ID) + Nano `ONLY_ON_DEVICE` 개체 추출 → 코드로 placeholder 치환. 정규식·개체 유형·프롬프트는 `shared/` 공통 파일에서 읽음 |
 | 10 | 확인 | 마스킹 결과 미리보기 + "분석 요청"/"취소" 버튼 (수동 편집은 제외) |
-| 11 | 분석 | `gemini-3.8-flash` `ONLY_IN_CLOUD`, structured output(`summary`, `risks[]`) |
+| 11 | 분석 | `VITE_CLOUD_MODEL` (기본 `gemini-3.5-flash-lite`, 1차 호출 429·타임아웃 시 `gemini-4-hydrogen` 1회 대체) `ONLY_IN_CLOUD`, structured output(`summary`, `risks[]`) |
 | 12 | Fallback | 클라우드 호출 실패 시 Nano `ONLY_ON_DEVICE`로 청크별 요약/위험 → "간이 분석" 배지 표시 |
 | 13 | 결과 표시 | placeholder를 메모리 매핑으로 원래 값으로 복원해 표시 |
 
@@ -70,7 +70,7 @@ NDA 계약서를 업로드하면 다음을 수행한다.
 ## 미결 / 검증 필요
 - [ ] 한국어 NDA에 대한 Gemini Nano 개체 인식 정확도 (Chrome Prompt API의 공식 지원 언어 확인)
 - [x] 스캔본 PDF: Tesseract.js(영어)로 결정, Nano 이미지/PDF 입력은 쓰지 않음(모든 입력은 텍스트로 정규화한 뒤 마스킹). JPG도 같은 OCR 경로를 쓴다. 한국어 OCR과 정확도는 실제 스캔 NDA로 실측 필요
-- [ ] Gemini Developer API 유료 티어 / Agent Platform 백엔드 선택 (입력 데이터 사용 정책)
+- [ ] Gemini Developer API 유료 티어(Blaze) / Agent Platform 백엔드 선택 (심사 기간 무료 티어 일일 한도 초과 대응 및 입력 데이터 사용 정책 확인 — `ai.dev/rate-limit` 기준)
 - [ ] 분석 결과를 Firestore에 저장할지 여부
 - [ ] 공통 골든 테스트 세트(가상 NDA + 기대 개체 목록) 작성 → 플랫폼별 마스킹 정확도 비교
 - [ ] iOS(Apple Foundation Models)의 한국어 지원 여부와 structured output 문서 공개 여부

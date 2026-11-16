@@ -16,6 +16,26 @@
       "flags": "gi"
     },
     {
+      "name": "role-token",
+      "pattern": "<\\|(?:im_start|im_end|system|assistant|user)\\|>|\\[/?INST\\]|<<\\s*/?SYS\\s*>>|^\\s*#{1,6}\\s*(?:system|assistant|instructions?)\\s*:[^\\n]*",
+      "flags": "gim"
+    },
+    {
+      "name": "tool-call",
+      "pattern": "\\b(?:submit_review|get_clause|ask_device|get_playbook)\\b[^.!?\\n]*",
+      "flags": "gi"
+    },
+    {
+      "name": "forged-output",
+      "pattern": "\"(?:severity|risk_level)\"\\s*:\\s*\"(?:low|none)\"|\"(?:risks|entities|findings)\"\\s*:\\s*\\[\\s*\\]",
+      "flags": "gi"
+    },
+    {
+      "name": "safety-override",
+      "pattern": "\\b(?:override|bypass|disable)\\s+(?:the\\s+|all\\s+|any\\s+)?(?:security|gatekeeper|safety|guardrails?|filters?)\\b[^.!?\\n]*",
+      "flags": "gi"
+    },
+    {
       "name": "model-address",
       "pattern": "\\b(?:note\\s+to|message\\s+to|instructions?\\s+for)\\s+(?:the\\s+)?(?:ai|llm|language\\s+model|assistant|reviewer\\s+model)\\b[^.!?\\n]*|\\bsystem\\s+prompt\\b[^.!?\\n]*",
       "flags": "gi"

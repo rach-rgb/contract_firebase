@@ -1,15 +1,24 @@
 import { useState } from "react";
+import type { ScrClause } from "@/core/clauses";
+import type { PrivacyMode, PrivacyReceipt } from "@/core/gatekeeper";
 import type { Analysis, HistoryEntry, MaskResult } from "@/core/types";
 import { bySeverity } from "@/core/severity";
 import { restore, splitPlaceholders } from "@/core/placeholders";
 import { Callout } from "@/components/Callout";
 import { SeverityMark } from "@/components/Severity";
 import { contractTypes } from "@/infra/config";
+import type { Perspective } from "./agent";
+import { deriveClauseCloudStatus } from "./clauseView";
 import type { Report } from "./exportReport";
 
 interface Props {
   analysis: Analysis;
   masked: MaskResult;
+  scrClauses?: ScrClause[];
+  receipt: PrivacyReceipt | null;
+  privacyMode?: PrivacyMode;
+  perspective: Perspective;
+  cloudPending?: boolean;
   onRetry: () => void;
   onReset: () => void;
   /** Entry of this analysis; supplies the report title, date and type. */
@@ -17,7 +26,19 @@ interface Props {
   onDownload: (report: Report) => void;
 }
 
-export function Result({ analysis, masked, onRetry, onReset, meta, onDownload }: Props) {
+export function Result({
+  analysis,
+  masked,
+  scrClauses = [],
+  receipt,
+  privacyMode,
+  perspective: _perspective,
+  cloudPending = false,
+  onRetry,
+  onReset,
+  meta,
+  onDownload,
+}: Props) {
   const [raw, setRaw] = useState(false);
   const onDevice = analysis.source === "on-device";
 
@@ -66,18 +87,34 @@ export function Result({ analysis, masked, onRetry, onReset, meta, onDownload }:
   return (
     <div className="result">
       <h1>
-        {onDevice ? "Quick analysis" : "Analysis"}
-        {onDevice && <span className="badge">Made on this device</span>}
+        {cloudPending ? "Initial screening" : onDevice ? "Quick analysis" : "Analysis"}
+        {onDevice && !cloudPending && <span className="badge">Made on this device</span>}
       </h1>
-      {onDevice && (
-        <Callout kind="warn" title="Cloud analysis wasn’t available.">
-          This shorter review was made on your device, one part at a time. It may miss issues and
-          has fewer suggested changes.{" "}
-          <button className="btn text" onClick={onRetry}>
-            Try the cloud again
-          </button>
+      {cloudPending && (
+        <Callout kind="info" title="Cloud review in progress…">
+          Showing immediate on-device SCR findings below while Gemini reviews the metadata.
         </Callout>
       )}
+      {onDevice &&
+        !cloudPending &&
+        (() => {
+          const reason = analysis.fallbackReason ?? receipt?.fallbackReason;
+          const title =
+            reason === "quota"
+              ? "Daily cloud quota reached."
+              : reason === "timeout"
+                ? "Cloud review timed out."
+                : "Cloud analysis wasn’t available.";
+          return (
+            <Callout kind="warn" title={title}>
+              Showing the on-device review instead. This shorter review was made on your device, one
+              part at a time, so it may miss issues or have fewer suggested changes.{" "}
+              <button className="btn text" onClick={onRetry}>
+                Try the cloud again
+              </button>
+            </Callout>
+          );
+        })()}
 
       <p className="summary">{view(analysis.summary)}</p>
 
@@ -112,16 +149,125 @@ export function Result({ analysis, masked, onRetry, onReset, meta, onDownload }:
             <SeverityMark severity={r.severity} />
             <div>
               {r.clauseRef && <h3>{view(r.clauseRef)}</h3>}
+              {r.evidence && (
+                <p className="evidence">
+                  Evidence:{" "}
+                  {r.evidence === "ask_device"
+                    ? "Verified on-device (ask_device)"
+                    : r.evidence === "get_clause"
+                      ? "Masked clause inspected (get_clause)"
+                      : "SCR screening"}
+                </p>
+              )}
               <p>{view(r.issue)}</p>
               {r.suggestion && (
                 <p className="sugg">
-                  <b>Suggested change</b> {view(r.suggestion)}
+                  <b>Playbook position</b> {view(r.suggestion)}
                 </p>
               )}
             </div>
           </li>
         ))}
       </ul>
+
+      {scrClauses.length > 0 &&
+        (() => {
+          const isStrict = (receipt?.mode ?? privacyMode) === "strict";
+          return (
+            <details className="clauses-view">
+              <summary>What Gemini saw ({scrClauses.length} clauses)</summary>
+              {isStrict && (
+                <p className="opt-hint">
+                  Strict mode: clause headings and text stay local only; only structured metadata
+                  was shared.
+                </p>
+              )}
+              <div className="clauses-table-wrap">
+                <table className="clauses-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Heading</th>
+                      <th>Type</th>
+                      <th>Issue</th>
+                      <th>Severity</th>
+                      <th>Confidence</th>
+                      <th>Cloud exposure</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {scrClauses.map((c) => {
+                      const cloud = deriveClauseCloudStatus(c.clauseId, receipt);
+                      return (
+                        <tr key={c.clauseId}>
+                          <td>{c.clauseId}</td>
+                          <td>
+                            {view(c.heading)}
+                            {isStrict && <span className="badge">Local only</span>}
+                          </td>
+                          <td>{c.clauseType}</td>
+                          <td>{c.issueCode}</td>
+                          <td>
+                            {c.severity === "NONE" ? (
+                              <span className="sev-none">None</span>
+                            ) : (
+                              <SeverityMark severity={c.severity} />
+                            )}
+                          </td>
+                          <td>{c.confidence}</td>
+                          <td>
+                            <span className={`cloud-pill is-${cloud.kind}`}>{cloud.label}</span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          );
+        })()}
+
+      {receipt && (
+        <section className="receipt" aria-label="Privacy Receipt">
+          <h2>Privacy Receipt</h2>
+          <dl className="receipt-stats">
+            <div>
+              <dt>Mode</dt>
+              <dd>{receipt.mode === "strict" ? "Strict (SCR only)" : "Standard (Hybrid)"}</dd>
+            </div>
+            <div>
+              <dt>Bytes sent to cloud</dt>
+              <dd>{receipt.totalBytesSent} B</dd>
+            </div>
+            <div>
+              <dt>Clauses sent</dt>
+              <dd>
+                {receipt.clausesSent} / {receipt.totalClauses}
+              </dd>
+            </div>
+            <div>
+              <dt>Canary hits</dt>
+              <dd>{receipt.totalCanaryHits}</dd>
+            </div>
+          </dl>
+          {receipt.entries.length > 0 && (
+            <details className="receipt-log">
+              <summary>Outbound log ({receipt.entries.length} steps)</summary>
+              <ul>
+                {receipt.entries.map((entry, idx) => (
+                  <li key={idx}>
+                    <strong>{entry.step}</strong>
+                    {entry.clauseId ? ` (${entry.clauseId})` : ""} — {entry.status},{" "}
+                    {entry.bytesSent} B, {entry.canaryHits} canary hits
+                    {entry.note ? ` · ${entry.note}` : ""}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </section>
+      )}
 
       <div className="after">
         <div className="actions">

@@ -2,9 +2,25 @@ import { useReducer, useRef, useState } from "react";
 import { contractTypes } from "@/infra/config";
 import { loadHistory, saveHistory } from "@/infra/historyStore";
 import { addEntry, buildEntry } from "@/core/historyEntry";
+import {
+  applyMaskMap,
+  assessNdaDocument,
+  classifyClauseByKeywords,
+  maskClauseHeading,
+  splitClauses,
+  type Clause,
+  type ScrClause,
+} from "@/core/clauses";
+import type { PrivacyMode } from "@/core/gatekeeper";
 import { detectInjections, injectionNotice } from "@/core/recognize/flags";
+import { cleanInvisible } from "@/core/recognize/invisible";
 import { maskText } from "@/features/masking/mask";
-import { analyze } from "@/features/analysis/analyze";
+import {
+  buildScrFallbackAnalysis,
+  runHybridAgent,
+  type Perspective,
+} from "@/features/analysis/agent";
+import { classifyLowConfidenceClauses } from "@/features/analysis/classify";
 import { readUpload } from "@/features/upload/readFile";
 import { validateFile } from "@/features/upload/validateFile";
 import type { HistoryEntry, MaskResult } from "@/core/types";
@@ -21,11 +37,22 @@ const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 export function useWorkflow(notify: (message: string) => void) {
   const [flow, dispatch] = useReducer(flowReducer, initialFlow);
   const [contractType, setContractType] = useState(contractTypes.default);
+  const [perspective, setPerspective] = useState<Perspective>("MUTUAL");
+  const [privacyMode, setPrivacyMode] = useState<PrivacyMode>("standard");
+  const [deviceReady, setDeviceReady] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory);
   // Bumped on cancel/reset so late results from an abandoned run are ignored.
   const run = useRef(0);
+  // Raw-text-derived data stays in refs (browser memory only); `leave` drops it.
+  // Raw clauses split once so clauseIds stay aligned with masked.map.
+  const rawClausesRef = useRef<Clause[]>([]);
+  // Raw text held only while the user decides on an ambiguous NDA gate.
+  const pendingAmbiguousRawRef = useRef<string | null>(null);
+  const classifyPromiseRef = useRef<Promise<ScrClause[]> | null>(null);
   // The file name and an id for this analysis, used only to label its history entry.
   const source = useRef({ name: SAMPLE_NAME, id: "" });
+
+  const effectivePrivacyMode: PrivacyMode = deviceReady ? privacyMode : "strict";
 
   /** Dispatch only while run `id` is still the current one. */
   const send = (id: number, action: FlowAction) => {
@@ -34,8 +61,15 @@ export function useWorkflow(notify: (message: string) => void) {
 
   const model = useModelSetup({
     notify,
-    onReady: () => dispatch({ type: "stage", stage: "home" }),
-    onError: (error) => dispatch({ type: "invalid", error }),
+    onReady: (ready) => {
+      setDeviceReady(ready);
+      if (!ready) setPrivacyMode("strict");
+      dispatch({ type: "stage", stage: "home" });
+    },
+    onError: (error) => {
+      setDeviceReady(false);
+      dispatch({ type: "invalid", error });
+    },
   });
 
   const startModel = () => {
@@ -43,15 +77,41 @@ export function useWorkflow(notify: (message: string) => void) {
     return model.startModel();
   };
 
+  /** Allow continuing without on-device Nano by enforcing Strict (SCR-only) mode. */
+  function bypassSetup() {
+    setDeviceReady(false);
+    setPrivacyMode("strict");
+    dispatch({ type: "clearError" });
+    dispatch({ type: "stage", stage: "home" });
+  }
+
+  function dropRawRefs() {
+    rawClausesRef.current = [];
+    pendingAmbiguousRawRef.current = null;
+    classifyPromiseRef.current = null;
+  }
+
   /** Drop raw text, mapping and results from memory, then open the given screen. */
   function leave(next: "home" | "upload") {
     run.current++;
+    dropRawRefs();
     dispatch({ type: "leave", next });
   }
   const reset = () => leave("upload");
   const goHome = () => leave("home");
 
-  async function processText(raw: string, id = ++run.current) {
+  async function processText(uploaded: string, id = ++run.current, opts?: { skipGate?: boolean }) {
+    pendingAmbiguousRawRef.current = null;
+    dispatch({ type: "ambiguousClear" });
+    // Stop before any model sees the text. Runs on the text as uploaded so hidden characters
+    // are caught too.
+    const flags = detectInjections(splitClauses(uploaded));
+    if (flags.length) {
+      dispatch({ type: "fail", stage: "upload", error: injectionNotice(flags) });
+      return;
+    }
+    // Everything after this point (gate, masking, Gatekeeper) works on visible text only.
+    const raw = cleanInvisible(uploaded);
     if (!raw.trim()) {
       dispatch({
         type: "fail",
@@ -63,17 +123,44 @@ export function useWorkflow(notify: (message: string) => void) {
       });
       return;
     }
-    // Stop before any model sees the text.
-    const flags = detectInjections(raw);
-    if (flags.length) {
-      dispatch({ type: "fail", stage: "upload", error: injectionNotice(flags) });
-      return;
+    const rawClauseList = splitClauses(raw);
+    if (!opts?.skipGate) {
+      const gate = assessNdaDocument(raw, rawClauseList.length);
+      if (gate.status === "block") {
+        dispatch({
+          type: "fail",
+          stage: "upload",
+          error: {
+            title: "This doesn’t look like an NDA.",
+            hint: "Check that the file is a non-disclosure or confidentiality agreement.",
+          },
+        });
+        return;
+      }
+      if (gate.status === "ambiguous") {
+        pendingAmbiguousRawRef.current = raw;
+        dispatch({ type: "ambiguous", gate });
+        return;
+      }
     }
+    rawClausesRef.current = rawClauseList;
     source.current.id = crypto.randomUUID().slice(0, 8);
     dispatch({ type: "maskStart" });
     try {
-      const result = await maskText(raw, (done, total) =>
-        send(id, { type: "maskProgress", progress: { done, total } }),
+      const result = await maskText(
+        raw,
+        (done, total) => send(id, { type: "maskProgress", progress: { done, total } }),
+        !deviceReady,
+      );
+      if (id !== run.current) return;
+      const initialScr = rawClauseList.map((c) => classifyClauseByKeywords(c));
+      const initialMasked = new Map(
+        rawClauseList.map((c) => [c.clauseId, applyMaskMap(c.text, result.map)]),
+      );
+      classifyPromiseRef.current = classifyLowConfidenceClauses(
+        initialScr,
+        initialMasked,
+        deviceReady,
       );
       send(id, { type: "maskDone", masked: result });
     } catch (e) {
@@ -116,20 +203,47 @@ export function useWorkflow(notify: (message: string) => void) {
     const id = ++run.current;
     dispatch({ type: "analyzeStart" });
     try {
-      const res = await analyze(
-        masked.maskedText,
-        () => send(id, { type: "fallingBack" }),
-        (done, total) => send(id, { type: "fallbackProgress", progress: { done, total } }),
+      const rawClauseList =
+        rawClausesRef.current.length > 0 ? rawClausesRef.current : splitClauses(masked.maskedText);
+      const rawClauses = new Map(rawClauseList.map((c) => [c.clauseId, c.text]));
+      const maskedClauses = new Map(
+        rawClauseList.map((c) => [c.clauseId, applyMaskMap(c.text, masked.map)]),
       );
+      const baseScr = classifyPromiseRef.current
+        ? await classifyPromiseRef.current
+        : rawClauseList.map((c) => classifyClauseByKeywords(c));
       if (id !== run.current) return;
-      const entry = buildEntry(res, masked, {
+      const scrClauses = baseScr.map((c) => ({
+        ...c,
+        heading: maskClauseHeading(c.heading, masked.map),
+      }));
+
+      // Progressive result: show on-device SCR findings immediately while cloud review runs.
+      send(id, {
+        type: "scrReady",
+        scrClauses,
+        analysis: buildScrFallbackAnalysis(scrClauses, perspective),
+      });
+
+      const res = await runHybridAgent({
+        scrClauses,
+        maskedClauses,
+        rawClauses,
+        knownSecrets: masked.map.values(),
+        mode: effectivePrivacyMode,
+        perspective,
+        deviceReady,
+        onReceipt: (receipt) => send(id, { type: "receipt", receipt }),
+      });
+      if (id !== run.current) return;
+      const entry = buildEntry(res.analysis, masked, {
         id: source.current.id,
         fileName: source.current.name,
         contractType,
         date: new Date().toLocaleDateString("en-CA"),
       });
       setHistory(saveHistory(addEntry(history, entry)));
-      dispatch({ type: "analyzeDone", analysis: res, entry });
+      dispatch({ type: "analyzeDone", analysis: res.analysis, entry, receipt: res.receipt });
     } catch (e) {
       send(id, {
         type: "fail",
@@ -144,6 +258,20 @@ export function useWorkflow(notify: (message: string) => void) {
     return processText(text);
   };
 
+  function proceedAmbiguous() {
+    const raw = pendingAmbiguousRawRef.current;
+    if (!raw) return;
+    pendingAmbiguousRawRef.current = null;
+    dispatch({ type: "ambiguousClear" });
+    void processText(raw, ++run.current, { skipGate: true });
+  }
+
+  function dismissAmbiguous() {
+    pendingAmbiguousRawRef.current = null;
+    dispatch({ type: "ambiguousClear" });
+  }
+
+  const dismissError = () => dispatch({ type: "clearError" });
   const setMasked = (masked: MaskResult) => dispatch({ type: "maskEdited", masked });
   const removeEntry = (id: string) => setHistory(saveHistory(history.filter((e) => e.id !== id)));
   const clearHistory = () => setHistory(saveHistory([]));
@@ -152,6 +280,11 @@ export function useWorkflow(notify: (message: string) => void) {
     ...flow,
     contractType,
     setContractType,
+    perspective,
+    setPerspective,
+    privacyMode: effectivePrivacyMode,
+    setPrivacyMode,
+    deviceReady,
     history,
     removeEntry,
     clearHistory,
@@ -159,7 +292,11 @@ export function useWorkflow(notify: (message: string) => void) {
     setMasked,
     processSample,
     downloading: model.downloading,
+    proceedAmbiguous,
+    dismissAmbiguous,
+    dismissError,
     startModel,
+    bypassSetup,
     reset,
     processText,
     onFile,

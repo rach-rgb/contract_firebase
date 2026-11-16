@@ -1,0 +1,87 @@
+{
+  "get_clause": {
+    "name": "get_clause",
+    "description": "Request the masked text of a specific contract clause when SCR metadata is insufficient to verify a high or uncertain risk. Guarded by the local Gatekeeper.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "clauseId": {
+          "type": "string",
+          "description": "The clause ID from the SCR list (e.g. 'C3')"
+        },
+        "reason": { "type": "string", "description": "Short reason why the masked text is needed" }
+      },
+      "required": ["clauseId", "reason"]
+    }
+  },
+  "ask_device": {
+    "name": "ask_device",
+    "description": "Ask the on-device model to verify a specific legal property on a clause without sending any raw text to the cloud. Returns YES, NO, or UNCLEAR.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "clauseId": {
+          "type": "string",
+          "description": "The clause ID from the SCR list (e.g. 'C3')"
+        },
+        "checkId": {
+          "type": "string",
+          "enum": [
+            "HAS_RESIDUALS_EXCEPTION",
+            "IS_MUTUAL_OBLIGATION",
+            "ALLOWS_LEGAL_COMPULSION_NOTICE",
+            "HAS_FIXED_PENALTY_AMOUNT",
+            "ALLOWS_UNILATERAL_CHANGE",
+            "SURVIVES_INDEFINITELY",
+            "REQUIRES_WRITTEN_MARKING",
+            "GRANTS_IP_LICENSE"
+          ],
+          "description": "Enum check identifier"
+        }
+      },
+      "required": ["clauseId", "checkId"]
+    }
+  },
+  "submit_review": {
+    "name": "submit_review",
+    "description": "Submit the final structured contract risk review and terminate the agent loop.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "risks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "clauseId": {
+                "type": "string",
+                "description": "Clause ID from the SCR list (e.g. 'C3')"
+              },
+              "clauseRef": {
+                "type": "string",
+                "description": "Clause heading or reference (e.g. 'Clause 3')"
+              },
+              "issueCode": { "type": "string" },
+              "severity": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+              "evidence": {
+                "type": "string",
+                "enum": ["SCR", "ask_device", "get_clause"],
+                "description": "How this finding was verified"
+              },
+              "issue": {
+                "type": "string",
+                "description": "Concise 1-sentence English explanation of the risk"
+              },
+              "suggestion": {
+                "type": "string",
+                "description": "Optional short note only when issueCode is OTHER_RISK or PROMPT_INJECTION_DETECTED"
+              }
+            },
+            "required": ["clauseId", "clauseRef", "issueCode", "severity", "evidence", "issue"]
+          }
+        }
+      },
+      "required": ["risks"]
+    }
+  }
+}

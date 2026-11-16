@@ -192,3 +192,97 @@ describe("installDebug", () => {
     expect(d.getDebugSnapshot().traces).toEqual([]);
   });
 });
+
+describe("finishReason and runLatencyProbe", () => {
+  it("records finishReason on real tracedGenerate calls", async () => {
+    const d = await load("localhost");
+    const model = {
+      generateContent: vi.fn(async () => ({
+        response: {
+          text: () => '{"risks":[]}',
+          candidates: [
+            { content: { role: "model" as const, parts: [] }, finishReason: "MAX_TOKENS" },
+          ],
+          usageMetadata: {
+            promptTokenCount: 10,
+            candidatesTokenCount: 4096,
+            thoughtsTokenCount: 120,
+          },
+          inferenceSource: "in_cloud",
+        },
+      })),
+    };
+    await d.tracedGenerate("agent", model, "scr");
+    expect(d.getDebugSnapshot().traces[0]).toMatchObject({
+      finishReason: "MAX_TOKENS",
+      usage: { prompt: 10, output: 4096, thoughts: 120, estimated: false },
+    });
+  });
+
+  it("runs P1-P4 sequentially with 120s timeout and records TTFT, finishReason, tokens, and tail", async () => {
+    const d = await load("localhost");
+    const seenTimeouts: number[] = [];
+    const seenIds: string[] = [];
+    const results = await d.runLatencyProbe(undefined, async (spec, opts) => {
+      seenIds.push(spec.id);
+      seenTimeouts.push(opts.timeout ?? 0);
+      if (spec.id === "P2") {
+        throw new Error("Simulated P2 failure");
+      }
+      return {
+        stream: (async function* () {
+          yield { text: () => '{"risks":' };
+          yield {
+            text: () =>
+              '[{"clauseId":"C2","issueCode":"PERPETUAL_SURVIVAL","severity":"MEDIUM","evidence":"SCR","issue":"Perpetual."}]}',
+            usageMetadata: {
+              promptTokenCount: 50,
+              candidatesTokenCount: 12,
+              thoughtsTokenCount: 8,
+              totalTokenCount: 70,
+            },
+          };
+        })(),
+        response: Promise.resolve({
+          text: () =>
+            '{"risks":[{"clauseId":"C2","issueCode":"PERPETUAL_SURVIVAL","severity":"MEDIUM","evidence":"SCR","issue":"Perpetual."}]}',
+          candidates: [{ finishReason: "STOP" }],
+        }),
+      };
+    });
+
+    expect(seenIds).toEqual(["P1", "P2", "P3", "P4"]);
+    expect(seenTimeouts).toEqual([120_000, 120_000, 120_000, 120_000]);
+    expect(results).toHaveLength(4);
+    expect(results[0]).toMatchObject({
+      id: "P1",
+      model: "gemini-3.5-flash-lite",
+      status: "ok",
+      finishReason: "STOP",
+      outputTokens: 12,
+      thoughtsTokens: 8,
+    });
+    expect(results[0].firstChunkMs).toBeGreaterThanOrEqual(0);
+    expect(results[1]).toMatchObject({
+      id: "P2",
+      status: "error",
+      error: "Simulated P2 failure",
+    });
+    expect(results[2]).toMatchObject({
+      id: "P3",
+      status: "ok",
+      parseOk: true,
+      riskCount: 1,
+      invalidIdCount: 0,
+    });
+    expect(results[3]).toMatchObject({
+      id: "P4",
+      model: "gemini-4-hydrogen",
+      status: "ok",
+      parseOk: true,
+      riskCount: 1,
+      invalidIdCount: 0,
+    });
+    expect(d.getDebugSnapshot().traces).toHaveLength(4);
+  });
+});

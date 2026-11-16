@@ -6,6 +6,8 @@ import {
   type FlowAction,
   type FlowState,
 } from "@/app/workflowReducer";
+import type { NdaGateResult, ScrClause } from "@/core/clauses";
+import type { PrivacyReceipt } from "@/core/gatekeeper";
 import type { Analysis, HistoryEntry, MaskResult } from "@/core/types";
 
 const masked = { maskedText: "x" } as unknown as MaskResult;
@@ -59,6 +61,49 @@ describe("flowReducer", () => {
       { type: "leave", next: "home" },
     ]);
     expect(state).toMatchObject({ stage: "home", masked: null, analysis: null, error: null });
+  });
+
+  it("shows the SCR result while the cloud review runs, then finishes it", () => {
+    const scrClauses = [{ clauseId: "C1" }] as unknown as ScrClause[];
+    const receipt = { mode: "strict", entries: [] } as unknown as PrivacyReceipt;
+    const pending = run([
+      { type: "maskDone", masked },
+      { type: "analyzeStart" },
+      { type: "scrReady", scrClauses, analysis },
+      { type: "receipt", receipt },
+    ]);
+    expect(pending).toMatchObject({ stage: "result", scrClauses, receipt, cloudPending: true });
+    const done = run([{ type: "analyzeDone", analysis, entry, receipt }], pending);
+    expect(done).toMatchObject({ stage: "result", scrClauses, receipt, cloudPending: false });
+  });
+
+  it("stops the pending cloud review when analysis fails", () => {
+    const state = run([
+      { type: "analyzeStart" },
+      { type: "scrReady", scrClauses: [], analysis },
+      { type: "fail", stage: "review", error: { title: "Analysis failed." } },
+    ]);
+    expect(state).toMatchObject({ stage: "review", cloudPending: false });
+  });
+
+  it("clears SCR, receipt and the ambiguous gate when a new run starts or the user leaves", () => {
+    const gate: NdaGateResult = { status: "ambiguous", score: 2, reasons: [], warnings: [] };
+    const asked = run([{ type: "ambiguous", gate }]);
+    expect(asked).toMatchObject({ stage: "upload", ambiguousGate: gate });
+    expect(run([{ type: "ambiguousClear" }], asked).ambiguousGate).toBeNull();
+    expect(run([{ type: "maskStart" }], asked).ambiguousGate).toBeNull();
+
+    const shown = run([
+      { type: "scrReady", scrClauses: [{ clauseId: "C1" }] as unknown as ScrClause[], analysis },
+      { type: "receipt", receipt: { entries: [] } as unknown as PrivacyReceipt },
+    ]);
+    for (const next of [{ type: "analyzeStart" }, { type: "leave", next: "home" }] as const) {
+      expect(run([next], shown)).toMatchObject({
+        scrClauses: [],
+        receipt: null,
+        cloudPending: false,
+      });
+    }
   });
 
   it("keeps the stage when only an error is reported", () => {

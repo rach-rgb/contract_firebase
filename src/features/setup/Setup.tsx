@@ -4,10 +4,12 @@ export function Setup({
   blockedNote,
   downloading,
   onStart,
+  onContinueStrict,
 }: {
   blockedNote: string | null;
   downloading: number | null;
   onStart: () => void;
+  onContinueStrict?: () => void;
 }) {
   return (
     <>
@@ -27,6 +29,11 @@ export function Setup({
           <button className="btn" disabled={!!blockedNote} onClick={onStart}>
             Download model
           </button>
+          {onContinueStrict && (
+            <button className="btn line" onClick={onContinueStrict}>
+              Continue in Strict mode (SCR only)
+            </button>
+          )}
         </div>
       ) : (
         <div className="dl" role="group" aria-label="Download progress">
