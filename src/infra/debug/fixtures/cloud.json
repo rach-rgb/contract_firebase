@@ -10,12 +10,12 @@
     "serviceTier": "standard"
   },
   "output": {
-    "summary": "Although titled as a Mutual Non-Disclosure Agreement, this agreement between [PARTY_1] (Discloser) and Northwind Analytics Inc. (Recipient) is unilateral in practice. It binds the Recipient to indefinite confidentiality obligations regarding information shared under Project Heron and imposes steep liquidated damages of KRW 300,000,000 per breach, while omitting standard exceptions.",
+    "summary": "Although titled as a Mutual Non-Disclosure Agreement, this agreement between [PARTY_1] (Discloser) and [PARTY_2] (Recipient) is unilateral in practice. It binds the Recipient to indefinite confidentiality obligations regarding information shared under [PROJECT_1] and imposes steep liquidated damages of [AMOUNT_1] per breach, while omitting standard exceptions.",
     "risks": [
       {
         "clauseRef": "Title and Preamble",
         "severity": "MEDIUM",
-        "issue": "The agreement is titled 'Mutual' but is structured unilaterally, placing confidentiality burdens solely on Northwind Analytics Inc.",
+        "issue": "The agreement is titled 'Mutual' but is structured unilaterally, placing confidentiality burdens solely on [PARTY_2].",
         "suggestion": "Revise the terms to be truly bilateral if both parties will be sharing proprietary information."
       },
       {
@@ -27,7 +27,7 @@
       {
         "clauseRef": "Clause 5",
         "severity": "HIGH",
-        "issue": "Imposes a rigid and potentially punitive liquidated damages penalty of KRW 300,000,000 for each breach on top of all other available remedies.",
+        "issue": "Imposes a rigid and potentially punitive liquidated damages penalty of [AMOUNT_1] for each breach on top of all other available remedies.",
         "suggestion": "Remove the liquidated damages provision or cap liability to actual direct damages proven in court."
       },
       {

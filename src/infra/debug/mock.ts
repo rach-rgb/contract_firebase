@@ -1,4 +1,6 @@
 import type { CallLabel } from "@/infra/modelCalls";
+import agent from "./fixtures/agent.json";
+import classify from "./fixtures/classify.json";
 import cloud from "./fixtures/cloud.json";
 import fallback from "./fixtures/fallback.json";
 import mask from "./fixtures/mask.json";
@@ -18,17 +20,9 @@ interface Fixture {
 
 const FIXTURES: Record<CallLabel, Fixture> = {
   mask,
-  classify: { output: { clauses: [] }, inferenceSource: "ON_DEVICE" },
+  classify,
   ask_device: { output: { answer: "UNCLEAR" }, inferenceSource: "ON_DEVICE" },
-  agent: {
-    output: {
-      functionCall: {
-        name: "submit_review",
-        args: { risks: cloud.output.risks },
-      },
-    },
-    inferenceSource: "IN_CLOUD",
-  },
+  agent,
   cloud,
   fallback,
 };
