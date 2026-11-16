@@ -9,7 +9,8 @@ import {
   verifyReview,
 } from "@/features/analysis/verify";
 
-// The built-in sample as the app screens it without Nano:
+// The built-in sample as the app screens it without Nano (clause rows only):
+// C2 "2. Definition" -> OVERBROAD_DEFINITION MEDIUM ("whether or not marked"),
 // C4 "5. Remedies" -> EXCESSIVE_LIQUIDATED_DAMAGES HIGH, C5 "7. Term" -> PERPETUAL_SURVIVAL MEDIUM.
 const sampleScr = (): ScrClause[] =>
   splitClauses(SAMPLE_NDA).flatMap((c) => classifyClauseByKeywords(c));
@@ -36,9 +37,10 @@ describe("verifyReview", () => {
     ]);
     expect(summary(res.risks)).toEqual([
       "C4:EXCESSIVE_LIQUIDATED_DAMAGES:HIGH",
+      "C2:OVERBROAD_DEFINITION:MEDIUM",
       "C5:PERPETUAL_SURVIVAL:MEDIUM",
     ]);
-    expect(res).toMatchObject({ rejected: 1, restored: 2 });
+    expect(res).toMatchObject({ rejected: 1, restored: 3 });
   });
 
   it("restores every finding of a clause that carries several issues", () => {
@@ -69,8 +71,9 @@ describe("verifyReview", () => {
     expect(summary(res.risks)).toEqual([
       "C4:EXCESSIVE_LIQUIDATED_DAMAGES:HIGH",
       "C5:PERPETUAL_SURVIVAL:HIGH",
+      "C2:OVERBROAD_DEFINITION:MEDIUM",
     ]);
-    expect(res).toMatchObject({ rejected: 0, restored: 0 });
+    expect(res).toMatchObject({ rejected: 0, restored: 1 });
   });
 
   it("rejects unknown clauses, unknown issues, bad severities and duplicates", () => {
@@ -88,12 +91,13 @@ describe("verifyReview", () => {
   });
 
   it("adds a new issue only for a clause the review actually inspected", () => {
+    // An issue the on-device rules did not find in C2, and one a definition clause can carry.
     const claim = {
       clauseId: "C2",
-      issueCode: "OVERBROAD_DEFINITION",
+      issueCode: "MISSING_EXCLUSIONS",
       severity: "MEDIUM",
       evidence: "get_clause",
-      issue: "Covers information whether or not it is marked.",
+      issue: "Public or already known information is not carved out.",
     };
     const sent: PrivacyReceiptEntry = {
       step: "get_clause",
@@ -105,11 +109,13 @@ describe("verifyReview", () => {
 
     const strict = check([claim]);
     expect(strict.rejected).toBe(1);
-    expect(summary(strict.risks)).not.toContain("C2:OVERBROAD_DEFINITION:MEDIUM");
+    expect(summary(strict.risks)).not.toContain("C2:MISSING_EXCLUSIONS:MEDIUM");
 
     const standard = check([claim], sampleScr(), [sent]);
     expect(standard.rejected).toBe(0);
-    const added = standard.risks.find((r) => r.clauseId === "C2");
+    const added = standard.risks.find(
+      (r) => r.clauseId === "C2" && r.issueCode === "MISSING_EXCLUSIONS",
+    );
     expect(added).toMatchObject({ evidence: "get_clause", issue: claim.issue });
   });
 
@@ -122,7 +128,7 @@ describe("verifyReview", () => {
       status: "blocked",
     };
     const res = check(
-      [{ clauseId: "C2", issueCode: "OVERBROAD_DEFINITION", severity: "MEDIUM", issue: "x" }],
+      [{ clauseId: "C2", issueCode: "MISSING_EXCLUSIONS", severity: "MEDIUM", issue: "x" }],
       sampleScr(),
       [blocked],
     );

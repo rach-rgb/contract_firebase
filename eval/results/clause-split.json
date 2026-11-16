@@ -15,9 +15,9 @@
   "documentsWithOneClauseOver60Percent": 19,
   "documentsWithTwoOrFewerClauses": 20,
   "scrPayloadBytes": {
-    "p50": 3020,
-    "p90": 6281,
-    "max": 13977
+    "p50": 3142,
+    "p90": 6302,
+    "max": 14003
   },
   "documentsOverScrPayloadLimit": 0,
   "rates": {

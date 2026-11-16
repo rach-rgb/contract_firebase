@@ -75,6 +75,7 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
  Gemini Nano [ONLY_ON_DEVICE] (미지원 시 Strict 강제, 로컬 키워드 규칙 사용)
      ├─▶ 민감 개체 마스킹 + 사용자 Marker 편집 반영 (`masked.map` 기준 조항 정렬)
      ├─▶ 긴 조항 나누기 (`splitLongClauses`): 3,000바이트를 넘는 조항을 줄바꿈·문장 끝에서 part로 나눈다. 마스킹 원문 안에서는 자르지 않는다(조항별 `applyMaskMap`이 반쪽 값을 못 가리므로). 분석 직전 최종 마스크로 다시 나누고, 결과가 다르면 Nano 분류 대신 키워드 SCR을 쓴다
+     ├─▶ 빠진 보호 조항 검사 (`missingProtections.ts`, 코드만): 반환·파기 의무, 표준 예외, 강제 공개 시 통지가 계약서 어디에도 없으면 clauseId `DOC`(clauseType `DOCUMENT`) 행으로 SCR에 추가. 영어 계약서만. 조항 수에는 세지 않고, 클라우드는 enum만 받으며 새 문서 단위 발견을 추가할 수 없다(Verifier)
      └─▶ SCR 생성: 발견 사항마다 1행(한 조항에 위험이 여럿이면 같은 clauseId로 여러 행), 키워드 1차 + 확신도 LOW 조항 백그라운드 Nano 분류, 마스킹된 헤딩 사용
      │
      ▼ (첫 요청: SCR + 관점만 전송, systemInstruction = 관점 + issueCode 정의. 16,384바이트를 넘으면 발견 없는 조항은 clauseId·clauseType만 보냄)

@@ -47,6 +47,31 @@ export function allDocumentIds(): string[] {
   return [...nli, ...cuad];
 }
 
+export interface LabeledNda {
+  id: string;
+  text: string;
+  /** ContractNLI hypothesis id ("nda-16") -> "Entailment" | "Contradiction" | "NotMentioned". */
+  labels: Record<string, string>;
+}
+
+/** ContractNLI documents of one split with their labels (first annotation set). */
+export function contractNliSplit(split: "train" | "dev" | "test"): LabeledNda[] {
+  const file: {
+    documents: {
+      id: number;
+      text: string;
+      annotation_sets: { annotations: Record<string, { choice: string }> }[];
+    }[];
+  } = JSON.parse(readFileSync(join(datasetDir(NLI_ID), `${split}.json`), "utf8"));
+  return file.documents.map((d) => ({
+    id: `${NLI_ID}:${d.id}`,
+    text: d.text,
+    labels: Object.fromEntries(
+      Object.entries(d.annotation_sets[0].annotations).map(([k, v]) => [k, v.choice]),
+    ),
+  }));
+}
+
 /** Pinned archive checksums of the datasets the documents come from. */
 export const sourceChecksums = () => ({
   [NLI_ID]: datasetSha256(NLI_ID),

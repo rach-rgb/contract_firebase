@@ -153,7 +153,7 @@ npm run eval:update   # 결과를 다시 저장 (eval/results/<평가>.json)
 | get_clause 한도를 넘는 조항이 있는 문서 | **147 (24.2%)** | **4 (0.7%)** |
 | 조항 하나가 본문 60% 이상인 문서 | 87 | 19 |
 | 조항 2개 이하인 문서 | 74 | 20 |
-| 첫 턴 payload 최대 | 16,539바이트 | 13,977바이트 |
+| 첫 턴 payload 최대 | 16,539바이트 | 14,003바이트 |
 | 첫 턴 payload 한도를 넘는 문서 | 1 | 0 |
 
 수정한 것:
@@ -163,6 +163,50 @@ npm run eval:update   # 결과를 다시 저장 (eval/results/<평가>.json)
 - 첫 턴 payload: 한도를 넘을 때만 발견 없는 조항을 `clauseId`·`clauseType`만으로 줄인다. 수정 전에도 1건이 한도를 넘어 리뷰 전체를 잃고 있었다.
 - 수정 전 수치는 이전 코드(`fix/real-contract-accuracy`)로 같은 지표를 한 번 잰 값이다. 결과 파일에는 수정 후 값만 있다.
 
+- payload는 앱과 같이 `buildKeywordScr`(조항별 키워드 행 + 문서 단위 행)로 만든다.
+
+## 온디바이스 SCR 발견 평가
+
+대상: Nano 없이 코드만으로 만드는 SCR (`buildKeywordScr`, [src/core/missingProtections.ts](../src/core/missingProtections.ts)). 조항별 키워드 규칙([src/core/clauses.ts](../src/core/clauses.ts) `KEYWORD_RULES`)과 문서 전체 검사(빠진 보호 조항)를 합친 것이다. 앱과 같이 `splitClauses` → `splitLongClauses` → `buildKeywordScr`로 만든다.
+
+### 계약서 개수: 607개 (ContractNLI 전체, 튜닝 484 + 보고 123)
+
+- ContractNLI가 나눠 둔 split을 그대로 쓴다. 규칙은 **train+dev(484건)만 보면서** 다듬었고, 보고 수치는 **test(123건)**에서만 낸다. 규칙을 다듬는 동안 test 문서의 문장을 읽거나 test 수치를 보며 고치지 않았다. (작업 전 탐색에서 단순 정규식의 607건 전체 집계를 한 번 본 적은 있다.)
+- 정답은 ContractNLI의 가설 라벨(Koreeda & Manning 2021)이다. 이 세션에서 만든 정답은 없다.
+
+### 라벨 대응
+
+| 발견 (issueCode) | 정답 (ContractNLI) | 뜻 |
+| --- | --- | --- |
+| `NO_RETURN_OR_DESTRUCTION` (문서 단위) | nda-16이 Entailment가 아님 | 종료 시 반환·파기 의무가 없다 |
+| `MISSING_EXCLUSIONS` (문서 단위) | nda-12, nda-13 모두 Entailment가 아님 | 독자 개발·제3자 취득 예외가 없다 |
+| `COMPELLED_DISCLOSURE_NO_NOTICE` (문서 단위) | nda-8이 Entailment가 아님 | 법적 공개 요구 시 사전 통지 의무가 없다 |
+| `NON_SOLICITATION_OVERREACH` (조항) | nda-18이 Entailment | 상대방 인력 유인 금지가 있다 |
+| `OVERBROAD_DEFINITION` (조항) | nda-1이 Contradiction | 표시하지 않은 정보도 비밀정보다 |
+
+문서 단위 발견은 "빠졌다"는 주장이라, 틀리면 있는 조항을 없다고 말하게 된다. 그래서 **정밀도를 먼저** 맞췄다(train+dev에서 0.9 이상이 되도록 표현을 넓히고, 재현율은 그다음).
+
+### 결과 (eval/results/scr-findings.json, test 123건)
+
+| 발견 | 정밀도 | 재현율 | F1 |
+| --- | --- | --- | --- |
+| 반환·파기 없음 | 1.000 | 0.163 | 0.280 |
+| 예외 조항 없음 | 0.947 | 0.692 | 0.800 |
+| 강제 공개 통지 없음 | 0.844 | 0.826 | 0.835 |
+| 비유인 | 1.000 | 0.929 | 0.963 |
+| 과도한 정의 | 1.000 | 0.222 | 0.364 |
+
+| | 수정 전 | 수정 후 |
+| --- | --- | --- |
+| 발견이 하나도 없는 NDA (test) | 91 / 123 (74%) | **35 / 123 (28%)** |
+| 비유인 재현율 (test) | 0.43 | **0.93** |
+
+- 수정 전 수치는 이전 코드(`fix/long-clauses`)로 test에서 한 번 잰 값이다.
+- 반환·파기의 재현율이 낮은 이유: 라벨은 "종료 시" 반환·파기인데, 검사는 "요청 시 반환"처럼 다른 때의 반환 의무도 있음으로 본다. 반환 의무가 아예 없을 때만 "없음"이라고 말하므로 틀리는 일은 드물다.
+- 강제 공개 통지: 법적 요구 문구(subpoena, required by law, court order 등) 앞뒤 600자 안에 통지 단어(notify, notice, inform, advise)가 있으면 "있음"으로 본다. 처음에는 `inform`이 "information"에도 걸려 통지 검사가 사실상 동작하지 않았는데, 단위 테스트에서 발견해 고쳤다.
+- `INJUNCTIVE_RELIEF_NO_BOND`(담보 없는 금지명령)는 ContractNLI에 라벨이 없어 정확도를 재지 못한다. test에서 13건(11%)에 나왔고, train+dev에서 걸린 문장 9개를 읽어 모두 담보 면제 문장임을 확인했다.
+- 문서 단위 검사는 영어 문구만 보므로, 글자의 80% 이상이 라틴 문자인 계약서에만 실행한다. 한국어 계약서에서는 세 항목이 모두 "없음"으로 잘못 나오기 때문이다.
+
 ## 앞으로
 
-마스킹, 청크 분할, 빠진 조항 검사 등은 기존 로직이 `main`에 생기거나 추출된 뒤 같은 규칙으로 추가한다. 규칙을 만들면서 정확도를 재는 평가(빠진 조항 검사 등)는 ContractNLI의 train으로 규칙을 다듬고 test로만 수치를 보고한다.
+마스킹, 청크 분할 등은 기존 로직이 `main`에 생기거나 추출된 뒤 같은 규칙으로 추가한다. 규칙을 만들면서 정확도를 재는 평가(빠진 조항 검사 등)는 ContractNLI의 train으로 규칙을 다듬고 test로만 수치를 보고한다.

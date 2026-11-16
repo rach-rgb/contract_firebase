@@ -5,7 +5,8 @@ import { classifyParams } from "@/infra/modelParams";
 import type { ScrClause } from "@/core/clauses";
 import { fitsClause } from "./verify";
 
-const VALID_TYPES = new Set(scr.clauseTypes);
+// DOCUMENT is for whole-document rows made by code, never a type of a single clause.
+const VALID_TYPES = new Set(scr.clauseTypes.filter((t) => t !== "DOCUMENT"));
 // Injection is decided by the upload rules, never by a model reading the clause.
 const VALID_ISSUES = new Set(
   [...scr.issueCodes, "NONE"].filter((c) => c !== "PROMPT_INJECTION_DETECTED"),
