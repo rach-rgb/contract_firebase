@@ -33,7 +33,7 @@ export function Header({ stage, onHome, onNew }: Props) {
         </div>
         <nav aria-label="Main">
           <button aria-current={onHomeScreen ? "page" : undefined} onClick={onHome}>
-            Analyses
+            Past analyses
           </button>
           {!setup && (
             <button aria-current={onHomeScreen ? undefined : "page"} onClick={onNew}>

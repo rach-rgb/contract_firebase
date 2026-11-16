@@ -221,6 +221,18 @@
   color: var(--muted);
   margin: 4px 0 16px;
 }
+.meter {
+  width: 160px;
+  height: 6px;
+  background: var(--rule);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.meter i {
+  display: block;
+  height: 100%;
+  background: var(--device);
+}
 .hnone {
   color: var(--muted);
   margin: 20px 0;

@@ -18,6 +18,7 @@ import { Masking } from "@/features/masking/Masking";
 import { Analyzing } from "@/features/analysis/Analyzing";
 import { Review } from "@/features/masking/Review";
 import { Result } from "@/features/analysis/Result";
+import { historyUsage } from "@/infra/historyStore";
 import { downloadFile, downloadMarkdown } from "@/infra/download";
 import {
   buildReport,
@@ -111,6 +112,7 @@ export default function App() {
               {stage === "home" && (
                 <Home
                   entries={w.history}
+                  usage={historyUsage(w.history)}
                   onNew={w.reset}
                   onRemove={w.removeEntry}
                   onClear={w.clearHistory}

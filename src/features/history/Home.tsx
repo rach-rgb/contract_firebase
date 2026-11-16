@@ -5,6 +5,8 @@ import { monthLabel } from "./format";
 
 interface Props {
   entries: HistoryEntry[];
+  /** Share of the cookie in use, 0 to 1. */
+  usage: number;
   onNew: () => void;
   onRemove: (id: string) => void;
   onClear: () => void;
@@ -12,7 +14,15 @@ interface Props {
   onDownloadAll: () => void;
 }
 
-export function Home({ entries, onNew, onRemove, onClear, onDownload, onDownloadAll }: Props) {
+export function Home({
+  entries,
+  usage,
+  onNew,
+  onRemove,
+  onClear,
+  onDownload,
+  onDownloadAll,
+}: Props) {
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
@@ -42,7 +52,7 @@ export function Home({ entries, onNew, onRemove, onClear, onDownload, onDownload
     <>
       <div className="pagehead">
         <div>
-          <h1>Analyses</h1>
+          <h1>Past analyses</h1>
         </div>
         <button className="btn" onClick={onNew}>
           New analysis
@@ -95,6 +105,14 @@ export function Home({ entries, onNew, onRemove, onClear, onDownload, onDownload
             </section>
           ))}
           <div className="hstore">
+            <span
+              className="meter"
+              role="img"
+              aria-label={`${Math.round((1 - usage) * 100)} percent of history storage is left`}
+            >
+              <i style={{ width: `${usage * 100}%` }} />
+            </span>
+            <span>{Math.round((1 - usage) * 100)}% storage left</span>
             <button className="btn line sm" onClick={onDownloadAll}>
               Download all (.zip)
             </button>
