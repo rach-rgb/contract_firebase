@@ -26,14 +26,6 @@
 .sevbar i {
   display: block;
 }
-.summary + .verifier-note {
-  margin-top: -18px;
-}
-.verifier-note {
-  margin: 0 0 24px;
-  color: var(--muted);
-  font-size: 0.92rem;
-}
 .sevtxt {
   margin: 0 0 6px;
   font-weight: 600;
@@ -259,18 +251,6 @@
   margin: 0 0 12px;
   font-size: 1.05rem;
 }
-.receipt-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 10px 16px;
+.receipt p {
   margin: 0;
-}
-.receipt-stats dt {
-  font-size: 0.78rem;
-  color: var(--muted);
-}
-.receipt-stats dd {
-  margin: 2px 0 0;
-  font-weight: 600;
-  font-size: 0.95rem;
 }
