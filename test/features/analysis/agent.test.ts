@@ -5,7 +5,6 @@ import {
   parseAskDeviceResponse,
   runHybridAgent,
   shouldForceVerificationTurn,
-  verifyEvidenceAgainstReceipt,
 } from "@/features/analysis/agent";
 import type { ScrClause } from "@/core/clauses";
 import type { GenerateResult, Generator } from "@/infra/modelCalls";
@@ -105,8 +104,17 @@ describe("runHybridAgent", () => {
     });
 
     expect(analysis.source).toBe("cloud");
-    expect(analysis.risks).toHaveLength(1);
-    expect(analysis.risks[0].severity).toBe("HIGH");
+    // The model left out the injection finding on C2; the verifier puts it back.
+    expect(analysis.risks.map((r) => `${r.clauseId}:${r.issueCode}:${r.severity}`)).toEqual([
+      "C1:UNILATERAL_AMENDMENT:HIGH",
+      "C2:PROMPT_INJECTION_DETECTED:HIGH",
+    ]);
+    expect(analysis.risks[0]).toMatchObject({
+      evidence: "ask_device",
+      issue: "Party A may amend unilaterally.",
+    });
+    expect(analysis.verifier).toEqual({ rejected: 0, restored: 1 });
+    expect(receipt.entries.some((e) => e.step === "verifier")).toBe(true);
     expect(askDeviceFn).toHaveBeenCalledOnce();
     expect(receipt.clausesSent).toBe(1);
     expect(receipt.totalCanaryHits).toBe(0);
@@ -283,23 +291,6 @@ describe("shouldForceVerificationTurn", () => {
   });
 });
 
-describe("verifyEvidenceAgainstReceipt", () => {
-  it("downgrades unverified evidence claims to SCR", () => {
-    const entries = [
-      {
-        step: "ask_device",
-        clauseId: "C1",
-        bytesSent: 0,
-        canaryHits: 0,
-        status: "local-only" as const,
-      },
-    ];
-    expect(verifyEvidenceAgainstReceipt("ask_device", "C1", entries)).toBe("ask_device");
-    expect(verifyEvidenceAgainstReceipt("ask_device", "C2", entries)).toBe("SCR");
-    expect(verifyEvidenceAgainstReceipt("get_clause", "C1", entries)).toBe("SCR");
-  });
-});
-
 describe("Strict mode schema, prompt, and MAX_TOKENS handling", () => {
   it("uses Strict-only schema with maxItems: 10 and maxOutputTokens: 4096 without polluting tools.json", () => {
     const params = buildStrictAgentModelParams("MUTUAL");
@@ -377,8 +368,8 @@ describe("429 / timeout fallback model switching and fallbackReason", () => {
                   JSON.stringify({
                     risks: [
                       {
-                        clauseId: "C2",
-                        clauseRef: "2. Amendment",
+                        clauseId: "C1",
+                        clauseRef: "1. Amendment",
                         issueCode: "UNILATERAL_AMENDMENT",
                         severity: "HIGH",
                         evidence: "SCR",
@@ -397,7 +388,9 @@ describe("429 / timeout fallback model switching and fallbackReason", () => {
     expect(timeouts[0]).toBeLessThanOrEqual(15_000);
     expect(timeouts[1]).toBeGreaterThan(40_000);
     expect(analysis.source).toBe("cloud");
-    expect(analysis.risks).toHaveLength(1);
+    // The fallback model's C1 finding is kept; the injection finding on C2 is restored.
+    expect(analysis.risks.map((r) => r.clauseId)).toEqual(["C1", "C2"]);
+    expect(analysis.verifier).toEqual({ rejected: 0, restored: 1 });
     expect(receipt.entries.some((e) => e.step === "cloud_model_switch")).toBe(true);
     expect(receipt.fallbackReason).toBeUndefined();
   });

@@ -9,7 +9,9 @@ import { Callout } from "@/components/Callout";
 import { SeverityMark } from "@/components/Severity";
 import { contractTypes } from "@/infra/config";
 import type { Perspective } from "./agent";
+import { ClauseTable } from "./ClauseTable";
 import { SEVERITY_LABEL, type Report } from "./exportReport";
+import { VerifierNote } from "./VerifierNote";
 
 interface Props {
   analysis: Analysis;
@@ -123,6 +125,7 @@ export function Result({
         })()}
 
       <p className="summary">{view(analysis.summary)}</p>
+      {!cloudPending && <VerifierNote check={analysis.verifier} />}
 
       <p className="sevtxt">
         {count === 0
@@ -166,49 +169,13 @@ export function Result({
         ))}
       </ul>
 
-      {scrClauses.length > 0 &&
-        (() => {
-          const isStrict = (receipt?.mode ?? privacyMode) === "strict";
-          return (
-            <details className="clauses-view">
-              <summary>Clauses reviewed ({scrClauses.length})</summary>
-              {isStrict && (
-                <p className="opt-hint">
-                  Strict mode: clause headings and text stay on your device; only a summary of each
-                  clause was shared.
-                </p>
-              )}
-              <div className="clauses-table-wrap">
-                <table className="clauses-table">
-                  <thead>
-                    <tr>
-                      <th>Clause</th>
-                      <th>Topic</th>
-                      <th>Finding</th>
-                      <th>Risk level</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {scrClauses.map((c) => (
-                      <tr key={c.clauseId}>
-                        <td>{view(c.heading)}</td>
-                        <td>{typeLabel(c.clauseType)}</td>
-                        <td>{issueLabel(c.issueCode)}</td>
-                        <td>
-                          {c.severity === "NONE" ? (
-                            <span className="sev-none">None</span>
-                          ) : (
-                            <SeverityMark severity={c.severity} />
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </details>
-          );
-        })()}
+      {scrClauses.length > 0 && (
+        <ClauseTable
+          scrClauses={scrClauses}
+          strict={(receipt?.mode ?? privacyMode) === "strict"}
+          view={view}
+        />
+      )}
 
       {receipt && (
         <section className="receipt" aria-label="Privacy summary">

@@ -1,0 +1,196 @@
+import { scr } from "@/infra/config";
+import type { Perspective } from "@/infra/modelParams";
+import type { ScrClause } from "@/core/clauses";
+import type { PrivacyReceiptEntry } from "@/core/gatekeeper";
+import type { Risk, RiskEvidence, Severity } from "@/core/types";
+import { issueDescription, playbookPosition, playbookTexts } from "./playbook";
+
+const ISSUE_CODES = new Set<string>(scr.issueCodes);
+const SEVERITIES = new Set<string>(scr.severities);
+const SEVERITY_RANK: Record<Severity, number> = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+// Issues a clause of each type can carry. A type that is not listed (OTHER) accepts any issue.
+const ISSUES_BY_TYPE = scr.issuesByClauseType as Record<string, string[]>;
+const ANY_CLAUSE_ISSUE = "OTHER_RISK";
+const INJECTION_ISSUE = "PROMPT_INJECTION_DETECTED";
+// A model "issue" sharing this much of its wording with a playbook line is treated as a copy.
+const ECHO_OVERLAP = 0.8;
+
+export interface ReviewCheck {
+  risks: Risk[];
+  /** Cloud claims dropped: unknown clause or issue, duplicate, or an issue it could not see. */
+  rejected: number;
+  /** On-device findings the cloud left out or replaced, added back. */
+  restored: number;
+}
+
+interface Claim {
+  clauseId: string;
+  issueCode: string;
+  severity: Severity;
+  issue: string;
+  suggestion?: string;
+  evidence?: unknown;
+}
+
+const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+
+function parseClaim(raw: unknown): Claim | null {
+  if (!raw || typeof raw !== "object") return null;
+  const item = raw as Record<string, unknown>;
+  const severity = str(item.severity).toUpperCase();
+  if (!SEVERITIES.has(severity)) return null;
+  return {
+    clauseId: str(item.clauseId),
+    issueCode: str(item.issueCode),
+    severity: severity as Severity,
+    issue: str(item.issue),
+    suggestion: str(item.suggestion) || undefined,
+    evidence: item.evidence,
+  };
+}
+
+/** Verify claimed evidence against tool calls actually logged in the receipt; else "SCR". */
+export function verifyEvidenceAgainstReceipt(
+  claimed: unknown,
+  clauseId: string,
+  entries: PrivacyReceiptEntry[],
+): RiskEvidence {
+  const val = String(claimed ?? "SCR");
+  if (val === "ask_device") {
+    const ok = entries.some(
+      (e) => e.step === "ask_device" && e.status === "local-only" && e.clauseId === clauseId,
+    );
+    return ok ? "ask_device" : "SCR";
+  }
+  if (val === "get_clause") {
+    const ok = entries.some(
+      (e) => e.step === "get_clause" && e.status === "sent" && e.clauseId === clauseId,
+    );
+    return ok ? "get_clause" : "SCR";
+  }
+  return "SCR";
+}
+
+/** Clauses whose content the review actually looked at: masked text sent, or checked on-device. */
+function inspectedClauses(entries: PrivacyReceiptEntry[]): Set<string> {
+  const ids = entries
+    .filter(
+      (e) =>
+        (e.step === "get_clause" && e.status === "sent") ||
+        (e.step === "ask_device" && e.status === "local-only"),
+    )
+    .map((e) => e.clauseId)
+    .filter((id): id is string => Boolean(id));
+  return new Set(ids);
+}
+
+function fitsClause(clause: ScrClause, issueCode: string): boolean {
+  if (issueCode === ANY_CLAUSE_ISSUE) return true;
+  if (issueCode === INJECTION_ISSUE) return clause.injectionFlag;
+  const allowed = ISSUES_BY_TYPE[clause.clauseType];
+  return !allowed || allowed.includes(issueCode);
+}
+
+const hasFinding = (c: ScrClause) => c.severity !== "NONE" && c.issueCode !== "NONE";
+
+const words = (s: string) =>
+  new Set(
+    s
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .split(" ")
+      .filter(Boolean),
+  );
+
+/** True when the text is (nearly) a playbook line for the issue: a remedy, not a description. */
+export function echoesPlaybook(issue: string, issueCode: string): boolean {
+  const a = words(issue);
+  return playbookTexts(issueCode).some((line) => {
+    const b = words(line);
+    const shared = [...a].filter((w) => b.has(w)).length;
+    return shared / Math.max(a.size, b.size, 1) >= ECHO_OVERLAP;
+  });
+}
+
+/** The on-device finding of a clause as a risk, worded from shared/scr.json and the playbook. */
+export function localRisk(clause: ScrClause, perspective: Perspective): Risk {
+  return {
+    clauseId: clause.clauseId,
+    issueCode: clause.issueCode,
+    clauseRef: clause.heading,
+    severity: clause.severity as Severity,
+    issue: issueDescription(clause.issueCode),
+    suggestion: playbookPosition(clause.issueCode, perspective),
+    evidence: "SCR",
+  };
+}
+
+/**
+ * Check a cloud review against the on-device SCR. Code decides, the model only adds:
+ * - a claim on an unknown clause or issue, or a duplicate, is rejected;
+ * - a claim that differs from the clause's on-device issue is kept only when that clause was
+ *   actually inspected (masked text sent or checked on-device) and the issue fits its type;
+ * - severity never drops below the on-device finding, and findings the model left out come back;
+ * - clause names come from the local heading, never from the model.
+ */
+export function verifyReview(
+  rawRisks: unknown,
+  ctx: { scrClauses: ScrClause[]; perspective: Perspective; entries: PrivacyReceiptEntry[] },
+): ReviewCheck {
+  // A clause can have several SCR rows (one per finding).
+  const rowsByClause = new Map<string, ScrClause[]>();
+  for (const row of ctx.scrClauses) {
+    rowsByClause.set(row.clauseId, [...(rowsByClause.get(row.clauseId) ?? []), row]);
+  }
+  const order = new Map([...rowsByClause.keys()].map((id, i) => [id, i]));
+  const inspected = inspectedClauses(ctx.entries);
+  const kept = new Map<string, Risk>();
+  let rejected = 0;
+
+  for (const raw of Array.isArray(rawRisks) ? rawRisks : []) {
+    const claim = parseClaim(raw);
+    const rows = claim ? rowsByClause.get(claim.clauseId) : undefined;
+    const key = claim ? `${claim.clauseId}|${claim.issueCode}` : "";
+    if (!claim || !rows || !ISSUE_CODES.has(claim.issueCode) || kept.has(key)) {
+      rejected++;
+      continue;
+    }
+    const local = rows.find((r) => hasFinding(r) && r.issueCode === claim.issueCode);
+    const canAdd =
+      inspected.has(claim.clauseId) && rows.some((r) => fitsClause(r, claim.issueCode));
+    if (!local && !canAdd) {
+      rejected++;
+      continue;
+    }
+    const floor = local ? (local.severity as Severity) : claim.severity;
+    const severity = SEVERITY_RANK[claim.severity] <= SEVERITY_RANK[floor] ? claim.severity : floor;
+    kept.set(key, {
+      clauseId: claim.clauseId,
+      issueCode: claim.issueCode,
+      clauseRef: rows[0].heading,
+      severity,
+      issue:
+        claim.issue && !echoesPlaybook(claim.issue, claim.issueCode)
+          ? claim.issue
+          : issueDescription(claim.issueCode),
+      suggestion: playbookPosition(claim.issueCode, ctx.perspective) ?? claim.suggestion,
+      evidence: verifyEvidenceAgainstReceipt(claim.evidence, claim.clauseId, ctx.entries),
+    });
+  }
+
+  let restored = 0;
+  for (const clause of ctx.scrClauses) {
+    const key = `${clause.clauseId}|${clause.issueCode}`;
+    if (hasFinding(clause) && !kept.has(key)) {
+      kept.set(key, localRisk(clause, ctx.perspective));
+      restored++;
+    }
+  }
+
+  const risks = [...kept.values()].sort(
+    (a, b) =>
+      SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] ||
+      (order.get(a.clauseId ?? "") ?? 0) - (order.get(b.clauseId ?? "") ?? 0),
+  );
+  return { risks, rejected, restored };
+}

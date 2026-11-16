@@ -153,7 +153,7 @@ export function useWorkflow(notify: (message: string) => void) {
         !deviceReady,
       );
       if (id !== run.current) return;
-      const initialScr = rawClauseList.map((c) => classifyClauseByKeywords(c));
+      const initialScr = rawClauseList.flatMap((c) => classifyClauseByKeywords(c));
       const initialMasked = new Map(
         rawClauseList.map((c) => [c.clauseId, applyMaskMap(c.text, result.map)]),
       );
@@ -211,7 +211,7 @@ export function useWorkflow(notify: (message: string) => void) {
       );
       const baseScr = classifyPromiseRef.current
         ? await classifyPromiseRef.current
-        : rawClauseList.map((c) => classifyClauseByKeywords(c));
+        : rawClauseList.flatMap((c) => classifyClauseByKeywords(c));
       if (id !== run.current) return;
       const scrClauses = baseScr.map((c) => ({
         ...c,
