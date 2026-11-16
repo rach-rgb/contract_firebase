@@ -55,7 +55,7 @@ export function Upload({
   const type = contractTypes.types.find((t) => t.id === contractType) ?? contractTypes.types[0];
   return (
     <>
-      <h1>What kind of contract are you checking?</h1>
+      <h1>Check a contract</h1>
       {ambiguousGate && (
         <Callout kind="warn" title="This document might not be a standard NDA.">
           {ambiguousGate.warnings.length > 0
@@ -70,8 +70,8 @@ export function Upload({
         </Callout>
       )}
       <p className="lead">
-        Pick the matching tab, then add the file. It is read inside this tab. Before anything is
-        sent, you’ll see exactly what the cloud will receive.
+        Choose the contract type and add your file. You can review what will be sent before the
+        analysis.
       </p>
       <ContractTabs value={contractType} onChange={onContractType} />
       <div className="upload-opts">
@@ -97,11 +97,7 @@ export function Upload({
               type="button"
               aria-pressed={privacyMode === "standard"}
               disabled={!deviceReady}
-              title={
-                deviceReady
-                  ? "Send SCR + flagged masked clauses on request"
-                  : "Requires on-device AI for entity masking"
-              }
+              title={deviceReady ? "Shares masked clause text when needed" : "Needs on-device AI"}
               onClick={() => onPrivacyMode("standard")}
             >
               Standard
@@ -111,13 +107,11 @@ export function Upload({
               aria-pressed={privacyMode === "strict"}
               onClick={() => onPrivacyMode("strict")}
             >
-              Strict (SCR only)
+              Strict
             </button>
           </div>
           {!deviceReady && (
-            <p className="opt-hint">
-              On-device AI unavailable — Strict mode enforced (no clause text leaves this tab).
-            </p>
+            <p className="opt-hint">Strict mode is on because on-device AI is unavailable.</p>
           )}
         </div>
       </div>
@@ -140,10 +134,10 @@ export function Upload({
                 e.target.value = "";
               }}
             />
-            <strong>Drop a text, PDF or JPG file here, or choose one</strong>
+            <strong>Drop a file here or choose one</strong>
             <span>
-              .txt/.md up to {maxKb} KB, a PDF up to {pdfMb} MB and {pdfPages} pages, or a JPG up to{" "}
-              {imageMb} MB. Scans and photos are read with on-device OCR (English).
+              Text up to {maxKb} KB, PDF up to {pdfMb} MB ({pdfPages} pages) or JPG up to {imageMb}{" "}
+              MB. Scans and photos are read on this device (English only).
             </span>
           </label>
           <div className="upload-foot">
@@ -154,13 +148,12 @@ export function Upload({
           </div>
         </div>
         <aside className="covers" aria-label={`What the ${type.label} check covers`}>
-          <h2>What the {type.label} check covers</h2>
+          <h2>What we check</h2>
           <ul>
             {type.checklist.map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ul>
-          <p>Other contract types are coming. Until then, their tabs stay locked.</p>
         </aside>
       </div>
     </>

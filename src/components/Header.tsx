@@ -39,7 +39,6 @@ export function Header({ stage, onHome, onNew }: Props) {
             </button>
           </nav>
         )}
-        <span className="topbar-note">Contract text stays in this tab</span>
       </div>
     </header>
   );

@@ -1,4 +1,4 @@
-import type { PrivacyMode, PrivacyReceipt } from "@/core/gatekeeper";
+import type { PrivacyMode } from "@/core/gatekeeper";
 
 export type Stage = "setup" | "home" | "upload" | "masking" | "review" | "analyzing" | "result";
 
@@ -17,8 +17,6 @@ interface Props {
   /** True while analyzing on the device because the cloud call failed. */
   fallingBack: boolean;
   source: "cloud" | "on-device" | null;
-  maskedKb: string | null;
-  receipt?: PrivacyReceipt | null;
   privacyMode?: PrivacyMode;
 }
 
@@ -28,7 +26,7 @@ const Check = () => (
   </svg>
 );
 
-export function Rail({ stage, fallingBack, source, maskedKb, receipt, privacyMode }: Props) {
+export function Rail({ stage, fallingBack, source, privacyMode }: Props) {
   const cur = CURRENT[stage];
   const device =
     (stage === "analyzing" && fallingBack) || (stage === "result" && source === "on-device");
@@ -82,9 +80,6 @@ export function Rail({ stage, fallingBack, source, maskedKb, receipt, privacyMod
     );
   };
 
-  const mapReady = stage === "review" || stage === "analyzing" || stage === "result";
-  const sent = stage === "analyzing" || stage === "result";
-
   return (
     <aside className="rail" aria-label="Progress">
       <div className="rail-dots" aria-hidden="true">
@@ -108,39 +103,6 @@ export function Rail({ stage, fallingBack, source, maskedKb, receipt, privacyMod
           {item(4)}
         </ol>
       </div>
-
-      <details className="ledger" open={typeof window !== "undefined" && window.innerWidth > 900}>
-        <summary>Where your data is</summary>
-        <dl>
-          <div>
-            <dt>Original text</dt>
-            <dd>
-              <span className={`dot ${cur >= 2 ? "local" : ""}`} />
-              {cur >= 2 ? "This tab’s memory only" : "Not loaded yet"}
-            </dd>
-          </div>
-          <div>
-            <dt>Placeholder map</dt>
-            <dd>
-              <span className={`dot ${mapReady ? "local" : ""}`} />
-              {mapReady ? "This tab’s memory only" : "Not created yet"}
-            </dd>
-          </div>
-          <div>
-            <dt>Sent to the cloud</dt>
-            <dd>
-              <span className={`dot ${sent ? "sent" : ""}`} />
-              {sent
-                ? receipt
-                  ? `${receipt.totalBytesSent} B (${receipt.mode === "strict" ? "SCR only" : `${receipt.clausesSent} clauses`})`
-                  : maskedKb
-                    ? `SCR (${maskedKb} KB local)`
-                    : "SCR metadata"
-                : "Nothing"}
-            </dd>
-          </div>
-        </dl>
-      </details>
     </aside>
   );
 }

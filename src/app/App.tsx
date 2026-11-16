@@ -85,8 +85,6 @@ export default function App() {
         stage={stage}
         fallingBack={analysis?.source === "on-device" || fallingBack}
         source={analysis?.source ?? null}
-        maskedKb={maskedKb}
-        receipt={w.receipt}
         privacyMode={w.privacyMode}
       />
     );

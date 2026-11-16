@@ -40,20 +40,6 @@
 .topbar :focus-visible {
   outline-color: var(--warn-bg);
 }
-.topbar-note {
-  margin-left: auto;
-  font-size: 0.84rem;
-  color: color-mix(in srgb, var(--paper) 65%, var(--ink));
-}
-.topbar-note::before {
-  content: "";
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--device);
-  margin-right: 8px;
-}
 .app.solo {
   display: block;
   max-width: 1040px;
@@ -442,9 +428,6 @@
   .folder {
     grid-template-columns: 1fr;
     padding: 20px;
-  }
-  .topbar-note {
-    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -225,10 +225,6 @@
   .rail-dots i.on.cloud {
     background: var(--cloud);
   }
-  .ledger {
-    margin-top: 10px;
-    padding-top: 10px;
-  }
   .sheet {
     padding: 26px 20px;
   }
