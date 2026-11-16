@@ -12,4 +12,5 @@ NDA 계약서 분석 Web App (Firebase AI Logic) 설계 문서 모음.
 | [prompts.md](prompts.md) | 마스킹·분석 프롬프트 및 구조화 출력(JSON schema) |
 | [operations.md](operations.md) | 협업자/심사위원 공유 방식, 토큰 소모 방어, 접근 제어 (Spark 플랜 기준) |
 | [ui-ux.md](ui-ux.md) | UI/UX 개선안, 시각 언어, 단계별 개선 (프로토타입: [design/prototype.html](design/prototype.html), 계약서 유형·마스크 편집·사용 기록 시안: [design/proposals/](design/proposals/)) |
+| [evaluate.md](evaluate.md) | 실제 공개 계약서(ContractNLI, CUAD) 다운로드, 평가 스크립트 작성 규칙, 주입 탐지 평가 |
 | [hackathon.md](hackathon.md) | #BuildHybridAI 2026 해커톤 요구사항 / 심사 기준 / 제출 체크리스트 |
