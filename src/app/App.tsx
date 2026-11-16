@@ -106,7 +106,6 @@ export default function App() {
                   downloading={w.downloading}
                   onStart={w.startModel}
                   onContinueStrict={w.bypassSetup}
-                  onOpenAnalyses={w.goHome}
                 />
               )}
               {stage === "home" && (
