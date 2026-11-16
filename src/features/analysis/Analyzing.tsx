@@ -20,8 +20,9 @@ export function Analyzing({
       <>
         <h1>Running hybrid analysis</h1>
         <p className="lead">
-          Gemini starts from structured clause metadata (SCR) only. Sensitive values never leave
-          this tab unmasked.
+          Gemini first sees only clause tags.
+          <br />
+          Sensitive values are always masked.
         </p>
         <div className="dl">
           <div className="dl-top">
@@ -51,8 +52,9 @@ export function Analyzing({
     <>
       <h1>The cloud didn’t reply, so we’re analyzing on your device</h1>
       <p className="lead">
-        This quick analysis is shorter and less thorough. It runs in parts, and{" "}
-        <strong>nothing more is sent.</strong>
+        This quick analysis is shorter and less thorough.
+        <br />
+        <strong>Nothing more is sent.</strong>
       </p>
       <div className="dl">
         <div className="dl-top">

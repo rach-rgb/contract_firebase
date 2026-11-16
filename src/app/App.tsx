@@ -85,7 +85,6 @@ export default function App() {
         stage={stage}
         fallingBack={analysis?.source === "on-device" || fallingBack}
         source={analysis?.source ?? null}
-        privacyMode={w.privacyMode}
       />
     );
 

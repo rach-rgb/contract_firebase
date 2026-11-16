@@ -18,9 +18,11 @@ export function Setup({
     <>
       <h1>Get the on-device model ready</h1>
       <p className="lead">
-        Chrome downloads Gemini Nano once, then keeps it.{" "}
-        <strong>Your contract is never uploaded for this step.</strong> It can take a few minutes on
-        a slow connection.
+        Chrome downloads Gemini Nano once and keeps it.
+        <br />
+        <strong>Your contract is never uploaded for this step.</strong>
+        <br />
+        It can take a few minutes.
       </p>
       {blockedNote && (
         <Callout kind="warn" title="Setup is not finished">

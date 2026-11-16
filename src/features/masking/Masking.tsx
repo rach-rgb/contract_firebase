@@ -28,7 +28,8 @@ export function Masking({
     <>
       <h1>Masking on this device</h1>
       <p className="lead">
-        Names, numbers and amounts are being swapped for placeholders.{" "}
+        Names, numbers and amounts are being swapped for placeholders.
+        <br />
         <strong>Nothing leaves this computer during this step.</strong>
       </p>
       <div className="sweep" aria-hidden="true">

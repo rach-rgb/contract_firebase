@@ -19,9 +19,11 @@ export function ReviewLead({ total, typeCount, kb }: Props) {
             <strong>
               {total} {total === 1 ? "item" : "items"}
             </strong>{" "}
-            across {typeCount} {typeCount === 1 ? "type was" : "types were"} replaced. Only the
-            masked version, about {kb} KB, is sent. Use the marker to hide more, or the eraser to
-            show a value again.
+            across {typeCount} {typeCount === 1 ? "type was" : "types were"} replaced.
+            <br />
+            Only the masked version, about {kb} KB, is sent.
+            <br />
+            Use the marker to hide more or the eraser to show a value again.
           </>
         )}
       </p>

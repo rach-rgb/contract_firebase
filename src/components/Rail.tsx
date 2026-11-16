@@ -1,5 +1,3 @@
-import type { PrivacyMode } from "@/core/gatekeeper";
-
 export type Stage = "setup" | "home" | "upload" | "masking" | "review" | "analyzing" | "result";
 
 const CURRENT: Record<Stage, number> = {
@@ -17,7 +15,6 @@ interface Props {
   /** True while analyzing on the device because the cloud call failed. */
   fallingBack: boolean;
   source: "cloud" | "on-device" | null;
-  privacyMode?: PrivacyMode;
 }
 
 const Check = () => (
@@ -26,7 +23,7 @@ const Check = () => (
   </svg>
 );
 
-export function Rail({ stage, fallingBack, source, privacyMode }: Props) {
+export function Rail({ stage, fallingBack, source }: Props) {
   const cur = CURRENT[stage];
   const device =
     (stage === "analyzing" && fallingBack) || (stage === "result" && source === "on-device");
@@ -40,9 +37,9 @@ export function Rail({ stage, fallingBack, source, privacyMode }: Props) {
         stage === "masking"
           ? "Masking…"
           : stage === "review"
-            ? "Waiting for you"
+            ? "Your turn"
             : s === "done"
-              ? "Approved"
+              ? "Done"
               : "",
     },
     {
@@ -50,17 +47,13 @@ export function Rail({ stage, fallingBack, source, privacyMode }: Props) {
       note: (s) =>
         stage === "analyzing"
           ? fallingBack
-            ? "Cloud didn’t reply"
-            : privacyMode === "strict"
-              ? "SCR only"
-              : "SCR + gated tools"
+            ? "Cloud unavailable"
+            : "In progress"
           : s === "done"
-            ? source === "on-device"
-              ? "Local rules"
-              : "Done"
+            ? "Done"
             : "",
     },
-    { label: "Results", note: (s) => (s === "active" ? "Originals restored here" : "") },
+    { label: "Results", note: (s) => (s === "active" ? "Names restored" : "") },
   ];
 
   const item = (i: number) => {

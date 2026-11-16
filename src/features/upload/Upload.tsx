@@ -70,8 +70,9 @@ export function Upload({
         </Callout>
       )}
       <p className="lead">
-        Choose the contract type and add your file. You can review what will be sent before the
-        analysis.
+        Choose the contract type and add your file.
+        <br />
+        You can review what will be sent before the analysis.
       </p>
       <ContractTabs value={contractType} onChange={onContractType} />
       <div className="upload-opts">
