@@ -1,0 +1,27 @@
+{
+  "task": "clause-split",
+  "sources": {
+    "contract-nli": "e03fc77bbf8b53e2976a250e81d8a294bc3d5e5fb014521e477dee9340d6287b",
+    "cuad": "88b694d99007d39777fa44cd72daf8297773d285dc3eab0091ba32078888d18e"
+  },
+  "documents": 607,
+  "clausesPerDocument": {
+    "p50": 15,
+    "p90": 32,
+    "max": 142
+  },
+  "clausesOverGetClauseLimit": 4,
+  "documentsWithClauseOverGetClauseLimit": 4,
+  "documentsWithOneClauseOver60Percent": 19,
+  "documentsWithTwoOrFewerClauses": 20,
+  "scrPayloadBytes": {
+    "p50": 3020,
+    "p90": 6281,
+    "max": 13977
+  },
+  "documentsOverScrPayloadLimit": 0,
+  "rates": {
+    "clauseOverGetClauseLimit": 0.0066,
+    "overScrPayloadLimit": 0
+  }
+}
