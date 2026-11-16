@@ -24,6 +24,23 @@ export interface ScrClause {
 
 const HEADING_RE =
   /^(?:(?:Article|Section|Clause)\s+\d+(?:\.\d+)*\.?|(?:\d+(?:\.\d+)*|[A-Z])\.)\s+\S+/i;
+// More numbering styles seen in real NDAs: "2.1 The", "1) Proprietary", "(2) The", "1 - As",
+// "II. PURPOSE", "ARTICLE IV". Case-sensitive: the next word must start with a capital, so a
+// wrapped line such as "2.5 million shares" stays body text.
+const NUMBERED_HEADING_RE =
+  /^(?:\d+(?:\.\d+)+|\d{1,2}\)|\(\d{1,2}\)|\d{1,2}\s+[-–]|[IVX]{1,6}\.|(?:ARTICLE|Article|SECTION|Section)\s+[IVX]{1,6}\.?)\s+["“(]?[A-Z]/;
+const isHeading = (line: string) => HEADING_RE.test(line) || NUMBERED_HEADING_RE.test(line);
+
+/**
+ * Longest clause text (UTF-8 bytes) kept in one piece. The Gatekeeper sends at most 4,096 bytes
+ * per clause, and masking can make text a little longer.
+ */
+export const MAX_CLAUSE_BYTES = 3000;
+// Where a long clause may be cut: at a line break, or after a sentence ending in a lowercase word
+// of 3+ letters ("days." but not "St.", "Inc." or "U.S."). The cut goes after the match.
+const CUT_RE = /\n|(?<=\b[a-z]{3,}[.;:]["”]?)[^\S\n]+(?=["“(]?[A-Z])/g;
+const utf8 = new TextEncoder();
+const byteLength = (s: string) => utf8.encode(s).length;
 
 export type NdaGateStatus = "pass" | "ambiguous" | "block";
 
@@ -168,7 +185,7 @@ export function splitClauses(text: string): Clause[] {
   for (const line of lines) {
     // Invisible characters at the line start must not hide a heading.
     const trimmed = line.replace(FORMAT_CHARS, "").trim();
-    if (HEADING_RE.test(trimmed)) {
+    if (isHeading(trimmed)) {
       flush();
       currentHeading = trimmed.slice(0, 80);
       currentLines = [line];
@@ -187,6 +204,77 @@ export function splitClauses(text: string): Clause[] {
     });
   }
   return clauses;
+}
+
+/** Start/end of every occurrence of each string in `text`. */
+function occurrences(text: string, strings: readonly string[]): Array<[number, number]> {
+  const ranges: Array<[number, number]> = [];
+  for (const s of strings) {
+    for (let at = text.indexOf(s); at !== -1; at = text.indexOf(s, at + 1)) {
+      ranges.push([at, at + s.length]);
+    }
+  }
+  return ranges;
+}
+
+/** Cut `text` into pieces of at most `maxBytes` where possible, never inside a kept range. */
+function cutText(text: string, keep: Array<[number, number]>, maxBytes: number): string[] {
+  if (byteLength(text) <= maxBytes) return [text];
+  const cuts = [...text.matchAll(CUT_RE)]
+    .map((m) => m.index + m[0].length)
+    .filter((c) => c < text.length && !keep.some(([s, e]) => s < c && c < e));
+  const parts: string[] = [];
+  let start = 0;
+  let best = -1; // furthest cut so far that keeps text.slice(start, best) within maxBytes
+  for (const c of [...cuts, text.length]) {
+    if (byteLength(text.slice(start, c)) <= maxBytes) {
+      best = c;
+      continue;
+    }
+    if (best > start) {
+      parts.push(text.slice(start, best));
+      start = best;
+    }
+    if (byteLength(text.slice(start, c)) > maxBytes) {
+      // No cut fits: this piece stays longer than maxBytes rather than splitting a sentence.
+      parts.push(text.slice(start, c));
+      start = c;
+      best = -1;
+    } else {
+      best = c;
+    }
+  }
+  if (start < text.length) parts.push(text.slice(start));
+  return parts;
+}
+
+/**
+ * Cut clauses longer than `maxBytes` into parts and renumber all clauses. A cut never falls inside
+ * one of the `keepTogether` strings (the original values of the mask map), because applyMaskMap
+ * masks each part on its own and a split value would leave its halves unmasked.
+ */
+export function splitLongClauses(
+  clauses: readonly Clause[],
+  keepTogether: Iterable<string> = [],
+  maxBytes = MAX_CLAUSE_BYTES,
+): Clause[] {
+  const originals = [...keepTogether].filter((s) => s.trim().length > 0);
+  const out: Clause[] = [];
+  for (const clause of clauses) {
+    const parts = cutText(clause.text, occurrences(clause.text, originals), maxBytes)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    parts.forEach((text, i) => {
+      const whole = parts.length === 1;
+      out.push({
+        clauseId: `C${out.length + 1}`,
+        heading: i === 0 ? clause.heading : `${clause.heading.slice(0, 68)} (part ${i + 1})`,
+        text,
+        injectionFlag: whole ? clause.injectionFlag : isInjected(text),
+      });
+    });
+  }
+  return out;
 }
 
 /** Keyword rules for the local classifier. Every rule that matches adds its own SCR row. */

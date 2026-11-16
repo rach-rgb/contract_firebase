@@ -8,6 +8,7 @@ import {
   classifyClauseByKeywords,
   maskClauseHeading,
   splitClauses,
+  splitLongClauses,
   type Clause,
   type ScrClause,
 } from "@/core/clauses";
@@ -29,6 +30,8 @@ import { flowReducer, initialFlow, type FlowAction } from "./workflowReducer";
 
 const SAMPLE_NAME = "Sample NDA";
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const sameParts = (a: readonly Clause[], b: readonly Clause[]) =>
+  a.length === b.length && a.every((c, i) => c.clauseId === b[i].clauseId && c.text === b[i].text);
 
 /**
  * The whole upload -> mask -> review -> analyze flow. Raw text and the placeholder mapping live
@@ -44,11 +47,13 @@ export function useWorkflow(notify: (message: string) => void) {
   // Bumped on cancel/reset so late results from an abandoned run are ignored.
   const run = useRef(0);
   // Raw-text-derived data stays in refs (browser memory only); `leave` drops it.
-  // Raw clauses split once so clauseIds stay aligned with masked.map.
+  // Raw clauses split at headings once. Long ones are cut into parts only once the mask is known,
+  // so a cut never splits a masked value.
   const rawClausesRef = useRef<Clause[]>([]);
   // Raw text held only while the user decides on an ambiguous NDA gate.
   const pendingAmbiguousRawRef = useRef<string | null>(null);
-  const classifyPromiseRef = useRef<Promise<ScrClause[]> | null>(null);
+  // The parts Nano classified, and its result. Used only if the reviewed mask cuts the same parts.
+  const classifiedRef = useRef<{ parts: Clause[]; scr: Promise<ScrClause[]> } | null>(null);
   // The file name and an id for this analysis, used only to label its history entry.
   const source = useRef({ name: SAMPLE_NAME, id: "" });
 
@@ -88,7 +93,7 @@ export function useWorkflow(notify: (message: string) => void) {
   function dropRawRefs() {
     rawClausesRef.current = [];
     pendingAmbiguousRawRef.current = null;
-    classifyPromiseRef.current = null;
+    classifiedRef.current = null;
   }
 
   /** Drop raw text, mapping and results from memory, then open the given screen. */
@@ -153,15 +158,15 @@ export function useWorkflow(notify: (message: string) => void) {
         !deviceReady,
       );
       if (id !== run.current) return;
-      const initialScr = rawClauseList.flatMap((c) => classifyClauseByKeywords(c));
+      const parts = splitLongClauses(rawClauseList, result.map.values());
+      const initialScr = parts.flatMap((c) => classifyClauseByKeywords(c));
       const initialMasked = new Map(
-        rawClauseList.map((c) => [c.clauseId, applyMaskMap(c.text, result.map)]),
+        parts.map((c) => [c.clauseId, applyMaskMap(c.text, result.map)]),
       );
-      classifyPromiseRef.current = classifyLowConfidenceClauses(
-        initialScr,
-        initialMasked,
-        deviceReady,
-      );
+      classifiedRef.current = {
+        parts,
+        scr: classifyLowConfidenceClauses(initialScr, initialMasked, deviceReady),
+      };
       send(id, { type: "maskDone", masked: result });
     } catch (e) {
       send(id, {
@@ -203,15 +208,19 @@ export function useWorkflow(notify: (message: string) => void) {
     const id = ++run.current;
     dispatch({ type: "analyzeStart" });
     try {
-      const rawClauseList =
+      const headed =
         rawClausesRef.current.length > 0 ? rawClausesRef.current : splitClauses(masked.maskedText);
+      // Cut again with the reviewed mask: a value the user masked in Review must not be split.
+      const rawClauseList = splitLongClauses(headed, masked.map.values());
       const rawClauses = new Map(rawClauseList.map((c) => [c.clauseId, c.text]));
       const maskedClauses = new Map(
         rawClauseList.map((c) => [c.clauseId, applyMaskMap(c.text, masked.map)]),
       );
-      const baseScr = classifyPromiseRef.current
-        ? await classifyPromiseRef.current
-        : rawClauseList.flatMap((c) => classifyClauseByKeywords(c));
+      const classified = classifiedRef.current;
+      const baseScr =
+        classified && sameParts(classified.parts, rawClauseList)
+          ? await classified.scr
+          : rawClauseList.flatMap((c) => classifyClauseByKeywords(c));
       if (id !== run.current) return;
       const scrClauses = baseScr.map((c) => ({
         ...c,
