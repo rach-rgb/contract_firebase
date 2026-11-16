@@ -6,9 +6,6 @@ export const HISTORY_CAP = 8;
 /** Max length of an entry title. */
 export const TITLE_MAX = 60;
 
-export const totalFindings = (entry: HistoryEntry) =>
-  entry.counts.HIGH + entry.counts.MEDIUM + entry.counts.LOW;
-
 /**
  * A file name can carry party names. Replace any word that is part of a masked value with that
  * value's placeholder, so the title is safe to keep in a cookie.

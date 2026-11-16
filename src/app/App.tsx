@@ -9,7 +9,6 @@ import type { HistoryEntry } from "@/core/types";
 import { useWorkflow } from "./useWorkflow";
 import { Rail } from "@/components/Rail";
 import { Header } from "@/components/Header";
-import { historyUsage } from "@/infra/historyStore";
 import { Home } from "@/features/history/Home";
 import { Callout } from "@/components/Callout";
 import { Setup } from "@/features/setup/Setup";
@@ -119,12 +118,12 @@ export default function App() {
                   downloading={w.downloading}
                   onStart={w.startModel}
                   onContinueStrict={w.bypassSetup}
+                  onOpenAnalyses={w.goHome}
                 />
               )}
               {stage === "home" && (
                 <Home
                   entries={w.history}
-                  usage={historyUsage(w.history)}
                   onNew={w.reset}
                   onRemove={w.removeEntry}
                   onClear={w.clearHistory}

@@ -1,13 +1,10 @@
 import { useMemo, useState } from "react";
 import type { HistoryEntry } from "@/core/types";
-import { HISTORY_CAP } from "@/core/historyEntry";
 import { HistoryRow } from "./HistoryRow";
 import { monthLabel } from "./format";
 
 interface Props {
   entries: HistoryEntry[];
-  /** Share of the cookie in use, 0 to 1. */
-  usage: number;
   onNew: () => void;
   onRemove: (id: string) => void;
   onClear: () => void;
@@ -15,15 +12,7 @@ interface Props {
   onDownloadAll: () => void;
 }
 
-export function Home({
-  entries,
-  usage,
-  onNew,
-  onRemove,
-  onClear,
-  onDownload,
-  onDownloadAll,
-}: Props) {
+export function Home({ entries, onNew, onRemove, onClear, onDownload, onDownloadAll }: Props) {
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
@@ -54,7 +43,6 @@ export function Home({
       <div className="pagehead">
         <div>
           <h1>Analyses</h1>
-          <p className="lead">Open an earlier analysis to read its summary again.</p>
         </div>
         <button className="btn" onClick={onNew}>
           New analysis
@@ -107,17 +95,6 @@ export function Home({
             </section>
           ))}
           <div className="hstore">
-            <p>
-              Kept in a cookie in this browser, last {HISTORY_CAP} analyses at most. It holds only
-              titles, dates, risk counts and masked text, so real names never appear in it.
-            </p>
-            <span
-              className="meter"
-              role="img"
-              aria-label={`${Math.round(usage * 100)} percent of the cookie is used`}
-            >
-              <i style={{ width: `${usage * 100}%` }} />
-            </span>
             <button className="btn line sm" onClick={onDownloadAll}>
               Download all (.zip)
             </button>

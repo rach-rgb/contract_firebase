@@ -5,11 +5,14 @@ export function Setup({
   downloading,
   onStart,
   onContinueStrict,
+  onOpenAnalyses,
 }: {
   blockedNote: string | null;
   downloading: number | null;
   onStart: () => void;
   onContinueStrict?: () => void;
+  /** Open the list of earlier analyses without preparing the model. */
+  onOpenAnalyses: () => void;
 }) {
   return (
     <>
@@ -34,6 +37,9 @@ export function Setup({
               Continue in Strict mode (SCR only)
             </button>
           )}
+          <button className="btn text" onClick={onOpenAnalyses}>
+            View past analyses
+          </button>
         </div>
       ) : (
         <div className="dl" role="group" aria-label="Download progress">
