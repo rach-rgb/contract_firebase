@@ -151,22 +151,6 @@
 .sev-none {
   color: var(--muted);
 }
-.clauses-table .finding {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 8px;
-}
-.clauses-table .finding + .finding {
-  margin-top: 4px;
-}
-.clauses-table .finding code {
-  overflow-wrap: anywhere;
-}
-.clauses-table .finding-type {
-  color: var(--muted);
-  font-size: 0.8rem;
-}
 
 .toast {
   position: fixed;

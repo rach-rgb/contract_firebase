@@ -30,28 +30,28 @@ export function ClauseTable({
           <thead>
             <tr>
               <th>Clause</th>
-              <th>Findings</th>
+              <th>Topic</th>
+              <th>Finding</th>
+              <th>Risk level</th>
             </tr>
           </thead>
           <tbody>
-            {groups.map((g) => (
-              <tr key={g.clauseId}>
-                <td>{view(g.heading)}</td>
-                <td>
-                  {g.rows.map((r) => (
-                    <div className="finding" key={r.issueCode}>
-                      {r.severity === "NONE" ? (
-                        <span className="sev-none">None</span>
-                      ) : (
-                        <SeverityMark severity={r.severity} />
-                      )}
-                      <span>{issueLabel(r.issueCode)}</span>
-                      <span className="finding-type">{typeLabel(r.clauseType)}</span>
-                    </div>
-                  ))}
-                </td>
-              </tr>
-            ))}
+            {groups.flatMap((g) =>
+              g.rows.map((r, i) => (
+                <tr key={`${g.clauseId}-${r.issueCode}`}>
+                  {i === 0 && <td rowSpan={g.rows.length}>{view(g.heading)}</td>}
+                  <td>{typeLabel(r.clauseType)}</td>
+                  <td>{issueLabel(r.issueCode)}</td>
+                  <td>
+                    {r.severity === "NONE" ? (
+                      <span className="sev-none">None</span>
+                    ) : (
+                      <SeverityMark severity={r.severity} />
+                    )}
+                  </td>
+                </tr>
+              )),
+            )}
           </tbody>
         </table>
       </div>

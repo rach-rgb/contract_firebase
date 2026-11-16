@@ -1,7 +1,0 @@
-{
-  "inferenceSource": "on_device",
-  "output": {
-    "summary": "[MOCK] Debug fixture. The model was not called.",
-    "risks": []
-  }
-}
