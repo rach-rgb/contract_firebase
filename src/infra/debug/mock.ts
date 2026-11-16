@@ -1,8 +1,6 @@
 import type { CallLabel } from "@/infra/modelCalls";
 import agent from "./fixtures/agent.json";
 import classify from "./fixtures/classify.json";
-import cloud from "./fixtures/cloud.json";
-import fallback from "./fixtures/fallback.json";
 import mask from "./fixtures/mask.json";
 
 /**
@@ -23,8 +21,6 @@ const FIXTURES: Record<CallLabel, Fixture> = {
   classify,
   ask_device: { output: { answer: "UNCLEAR" }, inferenceSource: "ON_DEVICE" },
   agent,
-  cloud,
-  fallback,
 };
 
 export interface MockResponse {
@@ -32,6 +28,8 @@ export interface MockResponse {
   inferenceSource?: string;
   modelVersion?: string;
   usageMetadata?: Record<string, unknown>;
+  /** Set when the mock is a tool call (the agent), so the loop sees it as one. */
+  functionCall?: { name: string; args: Record<string, unknown> };
   /** Full response in the shape the real call would produce, for the debug panel. */
   rawResponse: string;
 }
@@ -48,5 +46,6 @@ export function mockResponse(label: CallLabel): MockResponse {
     null,
     2,
   );
-  return { text, inferenceSource, modelVersion, usageMetadata, rawResponse };
+  const functionCall = (output as { functionCall?: MockResponse["functionCall"] }).functionCall;
+  return { text, inferenceSource, modelVersion, usageMetadata, functionCall, rawResponse };
 }

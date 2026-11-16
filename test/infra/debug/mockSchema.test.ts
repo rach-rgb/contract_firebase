@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import analysisSchema from "../../../shared/schemas/analysis.json";
 import askDeviceSchema from "../../../shared/schemas/askDevice.json";
 import classifySchema from "../../../shared/schemas/classify.json";
-import fallbackSchema from "../../../shared/schemas/fallback.json";
 import maskSchema from "../../../shared/schemas/mask.json";
 import tools from "../../../shared/tools.json";
 import { mockResponse } from "@/infra/debug/mock";
@@ -45,8 +43,6 @@ describe("debug mocks match the shared schemas", () => {
     ["mask", maskSchema],
     ["classify", classifySchema],
     ["ask_device", askDeviceSchema],
-    ["cloud", analysisSchema],
-    ["fallback", fallbackSchema],
   ] as [CallLabel, Schema][])("%s", (label, schema) => {
     expect(violations(output(label), schema)).toEqual([]);
   });
