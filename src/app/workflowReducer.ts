@@ -26,7 +26,7 @@ export interface FlowState {
   fallingBack: boolean;
   /** Status line while reading a file (PDF pages, OCR). */
   note: string;
-  /** Masked SCR shown in "What Gemini saw". Memory only; never saved to history. */
+  /** Masked SCR shown in "Clauses reviewed". Memory only; never saved to history. */
   scrClauses: ScrClause[];
   /** Set when the NDA gate is unsure; the raw text itself stays in a ref, not here. */
   ambiguousGate: NdaGateResult | null;
