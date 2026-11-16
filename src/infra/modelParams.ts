@@ -1,11 +1,9 @@
 import { FunctionCallingMode, ThinkingLevel, type FunctionDeclaration } from "firebase/ai";
 import {
   CLOUD_MODEL,
-  analysisSchema,
   askDeviceSchema,
   budgets,
   classifySchema,
-  fallbackSchema,
   maskSchema,
   prompts,
   reviewSchema,
@@ -34,20 +32,6 @@ export const classifyParams = {
 export const askDeviceParams = {
   createOptions: onDeviceCreate,
   promptOptions: { responseConstraint: askDeviceSchema },
-};
-
-export const fallbackParams = {
-  createOptions: onDeviceCreate,
-  promptOptions: { responseConstraint: fallbackSchema },
-};
-
-export const cloudParams = {
-  model: CLOUD_MODEL,
-  systemInstruction: prompts.analyze,
-  generationConfig: {
-    responseMimeType: "application/json",
-    responseJsonSchema: analysisSchema,
-  },
 };
 
 export function buildAgentDeclarations(opts: {
