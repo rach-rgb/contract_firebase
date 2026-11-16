@@ -10,6 +10,7 @@ import { contractTypes } from "@/infra/config";
 import type { Perspective } from "./agent";
 import { ClauseTable } from "./ClauseTable";
 import { SEVERITY_LABEL, type Report } from "./exportReport";
+import { privacyNote } from "./privacyNote";
 import { VerifierNote } from "./VerifierNote";
 
 interface Props {
@@ -160,27 +161,7 @@ export function Result({
         />
       )}
 
-      {receipt && (
-        <section className="receipt" aria-label="Privacy summary">
-          <h2>Privacy summary</h2>
-          <dl className="receipt-stats">
-            <div>
-              <dt>Sharing mode</dt>
-              <dd>{receipt.mode === "strict" ? "Tags only" : "Tags + masked text"}</dd>
-            </div>
-            <div>
-              <dt>Total sent to Gemini</dt>
-              <dd>{receipt.totalBytesSent} B</dd>
-            </div>
-            <div>
-              <dt>Clause text shared</dt>
-              <dd>
-                {receipt.clausesSent} of {receipt.totalClauses}
-              </dd>
-            </div>
-          </dl>
-        </section>
-      )}
+      {receipt && <p className="privacy-note">{privacyNote(receipt)}</p>}
 
       <div className="after">
         <div className="actions">
