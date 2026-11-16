@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { datasetDir, datasetSha256 } from "./paths";
 
@@ -33,6 +33,18 @@ export function loadSourceText(id: string): string {
     return readFileSync(join(datasetDir(CUAD_ID), "full_contract_txt", name), "utf8");
   }
   throw new Error(`Unknown document id: ${id}`);
+}
+
+/** Every document id in both datasets, sorted: `contract-nli:<n>` and `cuad:<file name>`. */
+export function allDocumentIds(): string[] {
+  const nli = [...contractNliTexts().keys()].sort(
+    (a, b) => Number(a.slice(NLI_ID.length + 1)) - Number(b.slice(NLI_ID.length + 1)),
+  );
+  const cuad = readdirSync(join(datasetDir(CUAD_ID), "full_contract_txt"))
+    .filter((f) => f.endsWith(".txt"))
+    .sort()
+    .map((f) => `${CUAD_ID}:${f}`);
+  return [...nli, ...cuad];
 }
 
 /** Pinned archive checksums of the datasets the documents come from. */
