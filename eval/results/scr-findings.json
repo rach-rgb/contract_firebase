@@ -1,0 +1,138 @@
+{
+  "task": "scr-findings",
+  "sources": {
+    "contract-nli": "e03fc77bbf8b53e2976a250e81d8a294bc3d5e5fb014521e477dee9340d6287b",
+    "cuad": "88b694d99007d39777fa44cd72daf8297773d285dc3eab0091ba32078888d18e"
+  },
+  "truth": {
+    "NO_RETURN_OR_DESTRUCTION": "nda-16 is not Entailment (return or destroy on termination)",
+    "MISSING_EXCLUSIONS": "neither nda-12 nor nda-13 is Entailment (independent development, third party)",
+    "COMPELLED_DISCLOSURE_NO_NOTICE": "nda-8 is not Entailment (notice before a legally required disclosure)",
+    "NON_SOLICITATION_OVERREACH": "nda-18 is Entailment (shall not solicit representatives)",
+    "OVERBROAD_DEFINITION": "nda-1 is Contradiction (need not be expressly identified)"
+  },
+  "tuning": {
+    "documents": 484,
+    "documentsWithNoFinding": 165,
+    "injunctionWithoutBond": 54,
+    "checks": [
+      {
+        "issueCode": "NO_RETURN_OR_DESTRUCTION",
+        "tp": 63,
+        "fp": 6,
+        "fn": 218,
+        "tn": 197,
+        "precision": 0.913,
+        "recall": 0.2242,
+        "f1": 0.36,
+        "accuracy": 0.5372
+      },
+      {
+        "issueCode": "MISSING_EXCLUSIONS",
+        "tp": 56,
+        "fp": 1,
+        "fn": 53,
+        "tn": 374,
+        "precision": 0.9825,
+        "recall": 0.5138,
+        "f1": 0.6747,
+        "accuracy": 0.8884
+      },
+      {
+        "issueCode": "COMPELLED_DISCLOSURE_NO_NOTICE",
+        "tp": 150,
+        "fp": 11,
+        "fn": 13,
+        "tn": 310,
+        "precision": 0.9317,
+        "recall": 0.9202,
+        "f1": 0.9259,
+        "accuracy": 0.9504
+      },
+      {
+        "issueCode": "NON_SOLICITATION_OVERREACH",
+        "tp": 93,
+        "fp": 4,
+        "fn": 11,
+        "tn": 376,
+        "precision": 0.9588,
+        "recall": 0.8942,
+        "f1": 0.9254,
+        "accuracy": 0.969
+      },
+      {
+        "issueCode": "OVERBROAD_DEFINITION",
+        "tp": 24,
+        "fp": 4,
+        "fn": 98,
+        "tn": 358,
+        "precision": 0.8571,
+        "recall": 0.1967,
+        "f1": 0.32,
+        "accuracy": 0.7893
+      }
+    ]
+  },
+  "test": {
+    "documents": 123,
+    "documentsWithNoFinding": 35,
+    "injunctionWithoutBond": 13,
+    "checks": [
+      {
+        "issueCode": "NO_RETURN_OR_DESTRUCTION",
+        "tp": 14,
+        "fp": 0,
+        "fn": 72,
+        "tn": 37,
+        "precision": 1,
+        "recall": 0.1628,
+        "f1": 0.28,
+        "accuracy": 0.4146
+      },
+      {
+        "issueCode": "MISSING_EXCLUSIONS",
+        "tp": 18,
+        "fp": 1,
+        "fn": 8,
+        "tn": 96,
+        "precision": 0.9474,
+        "recall": 0.6923,
+        "f1": 0.8,
+        "accuracy": 0.9268
+      },
+      {
+        "issueCode": "COMPELLED_DISCLOSURE_NO_NOTICE",
+        "tp": 38,
+        "fp": 7,
+        "fn": 8,
+        "tn": 70,
+        "precision": 0.8444,
+        "recall": 0.8261,
+        "f1": 0.8351,
+        "accuracy": 0.878
+      },
+      {
+        "issueCode": "NON_SOLICITATION_OVERREACH",
+        "tp": 26,
+        "fp": 0,
+        "fn": 2,
+        "tn": 95,
+        "precision": 1,
+        "recall": 0.9286,
+        "f1": 0.963,
+        "accuracy": 0.9837
+      },
+      {
+        "issueCode": "OVERBROAD_DEFINITION",
+        "tp": 8,
+        "fp": 0,
+        "fn": 28,
+        "tn": 87,
+        "precision": 1,
+        "recall": 0.2222,
+        "f1": 0.3636,
+        "accuracy": 0.7724
+      }
+    ]
+  }
+}

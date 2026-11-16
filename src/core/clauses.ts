@@ -159,9 +159,12 @@ export function assessNdaDocument(text: string, clauseCount?: number): NdaGateRe
   return { status, score, reasons, warnings };
 }
 
-/** Number of distinct clauses in SCR rows (a clause can have several rows). */
+/** clauseId of SCR rows about the whole document (a protection no clause provides). */
+export const DOC_CLAUSE_ID = "DOC";
+
+/** Number of distinct clauses in SCR rows (a clause can have several rows; DOC is not a clause). */
 export const countClauses = (rows: readonly ScrClause[]): number =>
-  new Set(rows.map((r) => r.clauseId)).size;
+  new Set(rows.map((r) => r.clauseId).filter((id) => id !== DOC_CLAUSE_ID)).size;
 
 /** Split contract text into numbered/headed clauses. */
 export function splitClauses(text: string): Clause[] {
@@ -310,9 +313,26 @@ const KEYWORD_RULES: Array<{
     severity: "MEDIUM",
   },
   {
-    re: /non-?solicit|solicit\s+any\s+employee/,
+    // Tuned on ContractNLI train+dev ("shall not solicit some of Disclosing Party's
+    // representatives"): soliciting, hiring or inducing the other side's staff.
+    re: /non-?solicit|\bsolicit(?:ing|ation)?\b[^.]{0,120}\b(?:employ|personnel|staff|officer|director|representative|consultant|agent)|\b(?:hire|employ|engage)\b[^.]{0,60}\b(?:any|its)\s+(?:of\s+the\s+)?(?:employees?|officers?|personnel)|induce[^.]{0,80}(?:leave|terminate)[^.]{0,40}employ/,
     clauseType: "NON_SOLICIT",
     issueCode: "NON_SOLICITATION_OVERREACH",
+    severity: "MEDIUM",
+  },
+  {
+    // Information counts as confidential even when it was never marked (ContractNLI nda-1
+    // "Contradiction": it need not be expressly identified).
+    re: /whether\s+or\s+not\s+(?:it\s+is\s+|such\s+information\s+is\s+)?(?:marked|designated|identified|labell?ed)|regardless\s+of\s+whether[^.]{0,60}(?:marked|designated|identified)|need\s+not\s+be\s+(?:marked|designated|identified)/,
+    clauseType: "DEFINITION",
+    issueCode: "OVERBROAD_DEFINITION",
+    severity: "MEDIUM",
+  },
+  {
+    // An injunction without posting a bond or other security.
+    re: /without\s+(?:the\s+)?(?:necessity|need|requirement)\s+(?:of|to|for)\s+(?:the\s+)?(?:post(?:ing)?|furnish(?:ing)?|provid(?:e|ing)|giv(?:e|ing)|secur(?:e|ing))[^.]{0,30}\bbond|without\s+(?:posting|furnishing|providing)\s+(?:a\s+|any\s+)?(?:bond|security)|waives?[^.]{0,80}\bbond\b|no\s+bond\s+(?:or\s+other\s+security\s+)?(?:shall|will)\s+be\s+required/,
+    clauseType: "REMEDIES",
+    issueCode: "INJUNCTIVE_RELIEF_NO_BOND",
     severity: "MEDIUM",
   },
 ];

@@ -5,7 +5,6 @@ import { addEntry, buildEntry } from "@/core/historyEntry";
 import {
   applyMaskMap,
   assessNdaDocument,
-  classifyClauseByKeywords,
   maskClauseHeading,
   splitClauses,
   splitLongClauses,
@@ -13,6 +12,7 @@ import {
   type ScrClause,
 } from "@/core/clauses";
 import type { PrivacyMode } from "@/core/gatekeeper";
+import { buildKeywordScr } from "@/core/missingProtections";
 import { detectInjections, injectionNotice } from "@/core/recognize/flags";
 import { cleanInvisible } from "@/core/recognize/invisible";
 import { maskText } from "@/features/masking/mask";
@@ -159,7 +159,7 @@ export function useWorkflow(notify: (message: string) => void) {
       );
       if (id !== run.current) return;
       const parts = splitLongClauses(rawClauseList, result.map.values());
-      const initialScr = parts.flatMap((c) => classifyClauseByKeywords(c));
+      const initialScr = buildKeywordScr(parts);
       const initialMasked = new Map(
         parts.map((c) => [c.clauseId, applyMaskMap(c.text, result.map)]),
       );
@@ -220,7 +220,7 @@ export function useWorkflow(notify: (message: string) => void) {
       const baseScr =
         classified && sameParts(classified.parts, rawClauseList)
           ? await classified.scr
-          : rawClauseList.flatMap((c) => classifyClauseByKeywords(c));
+          : buildKeywordScr(rawClauseList);
       if (id !== run.current) return;
       const scrClauses = baseScr.map((c) => ({
         ...c,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { classifyClauseByKeywords, splitClauses, splitLongClauses } from "@/core/clauses";
+import { splitClauses, splitLongClauses } from "@/core/clauses";
+import { buildKeywordScr } from "@/core/missingProtections";
 import { buildScrPayload, MAX_SCR_PAYLOAD_BYTES } from "@/features/analysis/scrPayload";
 import { allDocumentIds, loadSourceText, sourceChecksums } from "./datasets/documents";
 import { loadSavedResult, saveResult } from "./results";
@@ -28,7 +29,7 @@ function evaluate() {
       const parts = splitLongClauses(splitClauses(loadSourceText(id)));
       const sizes = parts.map((c) => bytes(c.text));
       const total = sizes.reduce((a, b) => a + b, 0);
-      const scr = parts.flatMap((c) => classifyClauseByKeywords(c));
+      const scr = buildKeywordScr(parts);
       return {
         id,
         clauses: parts.length,
