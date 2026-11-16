@@ -65,6 +65,53 @@ describe("classifyLowConfidenceClauses", () => {
     expect(out[1]).toEqual(base[1]);
   });
 
+  const nanoSays = (clauses: object[]) => ({
+    generateContent: vi.fn().mockResolvedValue({
+      response: { text: () => JSON.stringify({ clauses }) },
+    }),
+  });
+  const run = (clauses: object[]) =>
+    classifyLowConfidenceClauses(base, new Map([["C1", "Some clause."]]), true, nanoSays(clauses));
+
+  it("never changes a keyword finding that was not sent to Nano", async () => {
+    const out = await run([
+      {
+        clauseId: "C2",
+        clauseType: "OTHER",
+        issueCode: "NONE",
+        severity: "NONE",
+        confidence: "HIGH",
+      },
+    ]);
+    expect(out).toEqual(base);
+  });
+
+  it("ignores an injection finding from Nano", async () => {
+    const out = await run([
+      {
+        clauseId: "C1",
+        clauseType: "OTHER",
+        issueCode: "PROMPT_INJECTION_DETECTED",
+        severity: "HIGH",
+        confidence: "HIGH",
+      },
+    ]);
+    expect(out).toEqual(base);
+  });
+
+  it("ignores an issue that does not fit the clause type Nano chose", async () => {
+    const out = await run([
+      {
+        clauseId: "C1",
+        clauseType: "GOVERNING_LAW",
+        issueCode: "PERPETUAL_SURVIVAL",
+        severity: "MEDIUM",
+        confidence: "HIGH",
+      },
+    ]);
+    expect(out).toEqual(base);
+  });
+
   it("falls back to keyword SCR when Nano fails or deviceReady is false", async () => {
     const failing1 = { generateContent: vi.fn().mockRejectedValue(new Error("Nano unavailable")) };
     const out1 = await classifyLowConfidenceClauses(base, new Map(), true, failing1);
