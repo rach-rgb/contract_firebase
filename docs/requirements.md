@@ -43,7 +43,7 @@ NDA 계약서를 업로드하면 다음을 수행한다.
 | 2 | 프론트엔드 | Vite + TypeScript + React, 단일 페이지 |
 | 3 | AI Logic 프로비저닝 | `init ailogic`, Gemini Developer API 백엔드 |
 | 4 | App Check | reCAPTCHA Enterprise. 공개 URL이므로 MVP에서도 **필수** |
-| 5 | 환경 확인 | 온디바이스 모델 사용 가능 여부 확인 → 불가하면 안내 문구와 함께 업로드 비활성화 |
+| 5 | 환경 확인 | 첫 화면에서 `LanguageModel.availability()`로 기기 상태를 3단계(`available` / `downloadable` / `unavailable`)로 진단. `unavailable`이면 원인(모바일, Chrome 아님, API 없음, 하드웨어·저장공간 부족)과 해결 방법을 표시하고 Strict 모드(SCR 전용)로 계속 진행하거나 다시 확인할 수 있음. 기기 모델은 선택 사항이며 UA 문자열로 차단하지 않음 |
 | 6 | 모델 준비 | "시작" 버튼 → `initializeDeviceModel()` + 다운로드 진행률 표시 |
 | 7 | 업로드 | `.txt`/`.md`(UTF-8, 최대 50KB), `.jpg`/`.jpeg`(최대 10MB·25메가픽셀, Tesseract.js OCR) 또는 `.pdf`(최대 10MB·30쪽·추출 텍스트 10만 자). 브라우저에서만 읽음. PDF는 `pdfjs-dist`로 텍스트 층을 추출하고, 텍스트가 거의 없는 쪽(스캔본)은 캔버스로 렌더링해 Tesseract.js로 OCR(영어). OCR 엔진·언어 데이터는 `public/ocr`에서 자체 호스팅(CDN 미사용). 한도는 `shared/budgets.json` |
 | 8 | 청크 분할 | 빈 줄(문단) 기준으로 나누고, 플랫폼 공통 예산(프롬프트 포함 약 3,000 토큰 이하)을 지킴 |

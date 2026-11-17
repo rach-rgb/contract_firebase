@@ -32,7 +32,7 @@
 
 | 단계 | 현재(App.tsx) | 개선 |
 |------|---------------|------|
-| 환경 확인 | 상단 노란 배너 + 비활성 버튼 | 별도 화면. 감지된 환경, 필요한 조건, **마스킹은 클라우드로 우회하지 않는다**는 이유를 설명 |
+| 환경 확인 | 상단 노란 배너 + 비활성 버튼 | 첫 화면(Check this device)에서 기기 모델 상태를 3단계로 진단하고, 불가(`unavailable`)면 원인과 해결 방법을 나열. 차단하지 않고 "Continue in Strict mode" 또는 "Check again" 제공. 마스킹은 클라우드로 우회하지 않음 |
 | 모델 준비 | "1. Prepare…" 카드, 진행률 바 | 다운로드 시작 전 "계약서는 업로드되지 않음" 안내, `role="progressbar"`, 완료 토스트 후 자동 이동 |
 | 업로드 | 기본 file input | 드래그앤드롭 영역(키보드 접근 가능), 제약(.txt, UTF-8, 50KB) 상시 표시, 오류는 파일명·크기 포함 인라인, **샘플 NDA 버튼**(수동 검증 지원) |
 | 마스킹 | 텍스트 한 줄 + 스피너 | 문서 줄이 위에서 아래로 지워지는 스윕, "Part n of 4", 취소 |
@@ -43,7 +43,7 @@
 
 ## 상태 목록 (프로토타입에서 모두 확인 가능)
 
-Prepare model, Upload(오류 포함), Masking, Review, Review(마스킹 0건), Analyzing(클라우드), Analyzing(fallback), Result(클라우드), Result(간이 분석), Unsupported browser.
+Prepare model, Upload(오류 포함), Masking, Review, Review(마스킹 0건), Analyzing(클라우드), Analyzing(fallback), Result(클라우드), Result(간이 분석), 기기 진단(available / downloadable / unavailable).
 
 ## 구현 시 참고
 

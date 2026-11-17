@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { budgets, contractTypes } from "@/infra/config";
 import { shouldSkipSetup, subscribeDebug } from "@/infra/debug";
 import { DebugPanel } from "@/infra/debug/DebugPanel";
-import { checkEnvironment } from "@/features/setup/env";
+import { useDeviceCheck } from "@/features/setup/useDeviceCheck";
 import { firebaseConfigured } from "@/infra/firebase";
 import { SAMPLE_NDA } from "@/features/upload/sample";
 import type { HistoryEntry } from "@/core/types";
@@ -12,7 +12,6 @@ import { Header } from "@/components/Header";
 import { Home } from "@/features/history/Home";
 import { Callout } from "@/components/Callout";
 import { Setup } from "@/features/setup/Setup";
-import { Unsupported } from "@/features/setup/Unsupported";
 import { Upload } from "@/features/upload/Upload";
 import { Masking } from "@/features/masking/Masking";
 import { Analyzing } from "@/features/analysis/Analyzing";
@@ -31,12 +30,9 @@ import {
 const typeLabel = (id: string) => contractTypes.types.find((t) => t.id === id)?.label ?? "";
 
 export default function App() {
-  const realEnv = useMemo(checkEnvironment, []);
   const skipSetup = useSyncExternalStore(subscribeDebug, () => shouldSkipSetup());
-  // Debug (localhost only): allow UI work in browsers without on-device AI.
-  const env = skipSetup ? { ok: true } : realEnv;
+  const device = useDeviceCheck(skipSetup);
   const [toast, setToast] = useState("");
-  const [bypassUnsupported, setBypassUnsupported] = useState(false);
   const w = useWorkflow(setToast);
   const { stage, masked, analysis, error, fallingBack } = w;
 
@@ -86,101 +82,93 @@ export default function App() {
       <div className={`app${stage === "home" ? " solo" : ""}`}>
         {rail}
         <main tabIndex={-1}>
-          {!env.ok && !bypassUnsupported ? (
-            <Unsupported
-              reason={env.reason ?? "On-device AI is not available."}
-              onContinueStrict={() => {
-                setBypassUnsupported(true);
-                w.bypassSetup();
-              }}
-            />
-          ) : (
-            <>
-              {error && (
-                <Callout kind="err" title={error.title} onClose={w.dismissError}>
-                  {error.hint}
-                </Callout>
-              )}
-              {stage === "setup" && (
-                <Setup
-                  blockedNote={blockedNote}
-                  downloading={w.downloading}
-                  onStart={w.startModel}
-                  onContinueStrict={w.bypassSetup}
-                />
-              )}
-              {stage === "home" && (
-                <Home
-                  entries={w.history}
-                  usage={historyUsage(w.history)}
-                  onNew={w.reset}
-                  onRemove={w.removeEntry}
-                  onClear={w.clearHistory}
-                  onDownload={(e) => downloadReport(entryReport(e))}
-                  onDownloadAll={downloadAll}
-                />
-              )}
-              {stage === "upload" && (
-                <Upload
-                  maxKb={maxKb}
-                  pdfMb={pdfMb}
-                  pdfPages={budgets.upload.pdf.maxPages}
-                  imageMb={imageMb}
-                  contractType={w.contractType}
-                  perspective={w.perspective}
-                  privacyMode={w.privacyMode}
-                  deviceReady={w.deviceReady}
-                  ambiguousGate={w.ambiguousGate}
-                  onProceedAmbiguous={w.proceedAmbiguous}
-                  onDismissAmbiguous={w.dismissAmbiguous}
-                  onContractType={w.setContractType}
-                  onPerspective={w.setPerspective}
-                  onPrivacyMode={w.setPrivacyMode}
-                  onFile={w.onFile}
-                  onSample={() => void w.processSample(SAMPLE_NDA)}
-                />
-              )}
-              {stage === "masking" && (
-                <Masking
-                  done={w.maskProgress.done}
-                  total={w.maskProgress.total}
-                  note={w.note}
-                  onCancel={w.reset}
-                />
-              )}
-              {stage === "review" && masked && (
-                <Review
-                  masked={masked}
-                  onChange={w.setMasked}
-                  onSend={w.runAnalysis}
-                  onCancel={w.reset}
-                />
-              )}
-              {stage === "analyzing" && (
-                <Analyzing
-                  fallback={fallingBack}
-                  done={w.fallbackProgress.done}
-                  total={w.fallbackProgress.total}
-                  receipt={w.receipt}
-                />
-              )}
-              {stage === "result" && analysis && masked && (
-                <Result
-                  analysis={analysis}
-                  masked={masked}
-                  scrClauses={w.scrClauses}
-                  receipt={w.receipt}
-                  privacyMode={w.privacyMode}
-                  perspective={w.perspective}
-                  cloudPending={w.cloudPending}
-                  onRetry={w.runAnalysis}
-                  onReset={w.reset}
-                  onDownload={downloadReport}
-                  meta={w.current}
-                />
-              )}
-            </>
-          )}
+          <>
+            {error && (
+              <Callout kind="err" title={error.title} onClose={w.dismissError}>
+                {error.hint}
+              </Callout>
+            )}
+            {stage === "setup" && (
+              <Setup
+                diagnosis={device.diagnosis}
+                blockedNote={blockedNote}
+                downloading={w.downloading}
+                onStart={w.startModel}
+                onContinueStrict={w.bypassSetup}
+                onRecheck={device.recheck}
+              />
+            )}
+            {stage === "home" && (
+              <Home
+                entries={w.history}
+                usage={historyUsage(w.history)}
+                onNew={w.reset}
+                onRemove={w.removeEntry}
+                onClear={w.clearHistory}
+                onDownload={(e) => downloadReport(entryReport(e))}
+                onDownloadAll={downloadAll}
+              />
+            )}
+            {stage === "upload" && (
+              <Upload
+                maxKb={maxKb}
+                pdfMb={pdfMb}
+                pdfPages={budgets.upload.pdf.maxPages}
+                imageMb={imageMb}
+                contractType={w.contractType}
+                perspective={w.perspective}
+                privacyMode={w.privacyMode}
+                deviceReady={w.deviceReady}
+                ambiguousGate={w.ambiguousGate}
+                onProceedAmbiguous={w.proceedAmbiguous}
+                onDismissAmbiguous={w.dismissAmbiguous}
+                onContractType={w.setContractType}
+                onPerspective={w.setPerspective}
+                onPrivacyMode={w.setPrivacyMode}
+                onFile={w.onFile}
+                onSample={() => void w.processSample(SAMPLE_NDA)}
+              />
+            )}
+            {stage === "masking" && (
+              <Masking
+                done={w.maskProgress.done}
+                total={w.maskProgress.total}
+                note={w.note}
+                onCancel={w.reset}
+              />
+            )}
+            {stage === "review" && masked && (
+              <Review
+                masked={masked}
+                onChange={w.setMasked}
+                onSend={w.runAnalysis}
+                onCancel={w.reset}
+              />
+            )}
+            {stage === "analyzing" && (
+              <Analyzing
+                fallback={fallingBack}
+                done={w.fallbackProgress.done}
+                total={w.fallbackProgress.total}
+                receipt={w.receipt}
+              />
+            )}
+            {stage === "result" && analysis && masked && (
+              <Result
+                analysis={analysis}
+                masked={masked}
+                scrClauses={w.scrClauses}
+                receipt={w.receipt}
+                privacyMode={w.privacyMode}
+                perspective={w.perspective}
+                cloudPending={w.cloudPending}
+                onRetry={w.runAnalysis}
+                onReset={w.reset}
+                onDownload={downloadReport}
+                meta={w.current}
+              />
+            )}
+          </>
         </main>
         <div className={`toast ${toast ? "on" : ""}`} role="status">
           {toast}
