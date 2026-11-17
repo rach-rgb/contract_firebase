@@ -11,6 +11,7 @@ import {
   askDeviceParams,
   buildAgentModelParams,
   buildStrictAgentModelParams,
+  buildStrictOnDeviceParams,
   classifyParams,
   maskParams,
   type Perspective,
@@ -71,17 +72,35 @@ export function createCloudModel(inCloudParams: ModelParams) {
   });
 }
 
-// Hybrid agent: cloud only, configured dynamically with allowed tools (or JSON schema when no tools).
+// Hybrid agent: cloud only for tool-calling turns; PREFER_IN_CLOUD for Strict 1-shot review when
+// the on-device model is ready and the SCR payload fits within the on-device token budget.
 export function createAgentModel(opts: {
   allowGetClause: boolean;
   allowAskDevice: boolean;
   perspective?: Perspective;
   allowedFunctionNames?: string[];
   model?: string;
+  preferOnDevice?: boolean;
 }) {
-  const inCloudParams =
-    !opts.allowGetClause && !opts.allowAskDevice
-      ? buildStrictAgentModelParams(opts.perspective ?? "MUTUAL", opts.model)
-      : buildAgentModelParams(opts);
+  const isStrict = !opts.allowGetClause && !opts.allowAskDevice;
+  const perspective = opts.perspective ?? "MUTUAL";
+  const inCloudParams = isStrict
+    ? buildStrictAgentModelParams(perspective, opts.model)
+    : buildAgentModelParams(opts);
+  if (isStrict && opts.preferOnDevice) {
+    return getGenerativeModel(ai, {
+      mode: InferenceMode.PREFER_IN_CLOUD,
+      inCloudParams,
+      onDeviceParams: buildStrictOnDeviceParams(perspective),
+    });
+  }
   return createCloudModel(inCloudParams);
+}
+
+// Direct on-device Strict review model, used when a cloud timeout (AbortError) bypasses SDK fallback.
+export function createStrictOnDeviceModel(perspective: Perspective = "MUTUAL") {
+  return getGenerativeModel(ai, {
+    mode: InferenceMode.ONLY_ON_DEVICE,
+    onDeviceParams: buildStrictOnDeviceParams(perspective),
+  });
 }

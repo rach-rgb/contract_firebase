@@ -36,3 +36,8 @@ export const CHUNK_MAX_CHARS = Math.floor(
   (budgets.onDevice.commonInputTokens - budgets.onDevice.promptReserveTokens) *
     budgets.onDevice.charsPerToken,
 );
+
+/** Max total characters (system instruction + user payload) for an on-device request. */
+export const ON_DEVICE_MAX_TOTAL_CHARS = Math.floor(
+  budgets.onDevice.commonInputTokens * budgets.onDevice.charsPerToken,
+);

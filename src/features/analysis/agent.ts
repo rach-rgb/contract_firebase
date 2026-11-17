@@ -6,10 +6,16 @@ import {
   type Part,
 } from "firebase/ai";
 import { generate, type GenerateResult, type Generator } from "@/infra/modelCalls";
-import { askDeviceModel, createAgentModel } from "@/infra/firebase";
-import { askDeviceParams, buildAgentDeclarations, type Perspective } from "@/infra/modelParams";
-import { CLOUD_FALLBACK_MODEL, CLOUD_MODEL, scr } from "@/infra/config";
-import type { Analysis, CloudFallbackReason } from "@/core/types";
+import { askDeviceModel, createAgentModel, createStrictOnDeviceModel } from "@/infra/firebase";
+import {
+  askDeviceParams,
+  buildAgentDeclarations,
+  buildAgentSystemInstruction,
+  buildStrictOnDeviceParams,
+  type Perspective,
+} from "@/infra/modelParams";
+import { CLOUD_FALLBACK_MODEL, CLOUD_MODEL, ON_DEVICE_MAX_TOTAL_CHARS, scr } from "@/infra/config";
+import type { Analysis, CloudFallbackReason, InferenceSourceType } from "@/core/types";
 import { countClauses, type ScrClause } from "@/core/clauses";
 import {
   createCanary,
@@ -36,7 +42,9 @@ export interface AgentOptions {
     perspective?: Perspective;
     allowedFunctionNames?: string[];
     model?: string;
+    preferOnDevice?: boolean;
   }) => Generator<GenerateResult>;
+  createStrictDeviceModel?: (perspective?: Perspective) => Generator<GenerateResult>;
   fallbackModel?: string;
   askDeviceFn?: (rawText: string, checkId: string) => Promise<"YES" | "NO" | "UNCLEAR">;
   onReceipt?: (receipt: PrivacyReceipt) => void;
@@ -180,8 +188,9 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   };
 
   const allowGetClause = opts.mode === "standard";
-  const allowAskDevice = opts.deviceReady;
+  const allowAskDevice = opts.mode === "standard" && opts.deviceReady;
   const factory = opts.createModel ?? createAgentModel;
+  const strictDeviceFactory = opts.createStrictDeviceModel ?? createStrictOnDeviceModel;
   const askDevice = opts.askDeviceFn ?? defaultAskDevice;
 
   // Any row of a clause carries its heading and injection flag.
@@ -232,9 +241,26 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   const perRequestCap = opts.requestTimeoutMs ?? REQUEST_TIMEOUT_MS;
   const noToolsAvailable = !allowAskDevice && !allowGetClause;
   const fallbackModel = opts.fallbackModel ?? CLOUD_FALLBACK_MODEL;
+  const strictSystemChars = buildAgentSystemInstruction(opts.perspective, true).length;
+  const fitsOnDeviceBudget =
+    strictSystemChars + initialGuard.safeText.length <= ON_DEVICE_MAX_TOTAL_CHARS;
+  const canUseOnDeviceReview = noToolsAvailable && opts.deviceReady && fitsOnDeviceBudget;
 
-  /** Check the cloud's claims against the on-device SCR before anything is shown. */
-  function finish(rawRisks: unknown): AgentResult {
+  /** Check the cloud or on-device review's claims against the on-device SCR before anything is shown. */
+  function finish(rawRisks: unknown, rawInferenceSource?: string): AgentResult {
+    const inferenceSource: InferenceSourceType =
+      rawInferenceSource === "ON_DEVICE" ? "ON_DEVICE" : "IN_CLOUD";
+    receipt.inferenceSource = inferenceSource;
+    if (inferenceSource === "ON_DEVICE") {
+      receipt.entries.push({
+        step: "on_device_review",
+        bytesSent: 0,
+        canaryHits: 0,
+        status: "local-only",
+        note: "Reviewed by Gemini Nano on this device",
+      });
+      opts.onReceipt?.({ ...receipt, entries: [...receipt.entries] });
+    }
     const check = verifyReview(rawRisks, {
       scrClauses: opts.scrClauses,
       perspective: opts.perspective,
@@ -253,6 +279,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
     return {
       analysis: {
         source: "cloud",
+        inferenceSource,
         summary: "",
         risks: check.risks,
         verifier: { rejected: check.rejected, restored: check.restored },
@@ -261,12 +288,32 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
     };
   }
 
+  function parseStrictResponse(res: GenerateResult): unknown {
+    const finishReason = res.response.candidates?.[0]?.finishReason;
+    const calls = res.response.functionCalls?.() ?? [];
+    if (calls[0]?.name === "submit_review") {
+      return (calls[0].args as Record<string, unknown> | undefined)?.risks;
+    }
+    try {
+      const parsed = JSON.parse(res.response.text()) as { risks?: unknown };
+      return parsed.risks;
+    } catch (parseErr) {
+      if (finishReason === "MAX_TOKENS") {
+        throw new Error(
+          "MAX_TOKENS: Cloud output exceeded maxOutputTokens before completing JSON.",
+        );
+      }
+      throw parseErr;
+    }
+  }
+
   async function runWithModel(activeModel: string): Promise<AgentResult | null> {
     const model = factory({
       allowGetClause,
       allowAskDevice,
       perspective: opts.perspective,
       model: activeModel,
+      preferOnDevice: canUseOnDeviceReview,
     });
     const contents: Content[] = [
       { role: "user", parts: [{ type: "text", text: initialGuard.safeText }] },
@@ -315,28 +362,16 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
     }
 
     try {
+      let prefetchedFirstRes: GenerateResult | null = null;
       if (noToolsAvailable) {
         const res = await callAgentWithRetry();
-        const finishReason = res.response.candidates?.[0]?.finishReason;
         const calls = res.response.functionCalls?.() ?? [];
-        let rawRisks: unknown = undefined;
-        if (calls[0]?.name === "submit_review") {
-          rawRisks = (calls[0].args as Record<string, unknown> | undefined)?.risks;
+        if (calls.length > 0 && calls[0]?.name !== "submit_review") {
+          prefetchedFirstRes = res;
         } else {
-          let parsed: { risks?: unknown };
-          try {
-            parsed = JSON.parse(res.response.text()) as { risks?: unknown };
-          } catch (parseErr) {
-            if (finishReason === "MAX_TOKENS") {
-              throw new Error(
-                "MAX_TOKENS: Cloud output exceeded maxOutputTokens before completing JSON.",
-              );
-            }
-            throw parseErr;
-          }
-          rawRisks = parsed.risks;
+          const rawRisks = parseStrictResponse(res);
+          return finish(rawRisks, res.response.inferenceSource);
         }
-        return finish(rawRisks);
       }
 
       const forcedFirstTurn = shouldForceVerificationTurn(
@@ -349,9 +384,9 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
         if (Date.now() >= deadlineAt) break;
 
         const allowed = turn === 0 ? forcedFirstTurn : ["submit_review"];
-        const res = await callAgentWithRetry(allowed);
-        const modelContent = res.response.candidates?.[0]?.content;
-        if (modelContent) contents.push(modelContent);
+        const res =
+          turn === 0 && prefetchedFirstRes ? prefetchedFirstRes : await callAgentWithRetry(allowed);
+        prefetchedFirstRes = null;
 
         const calls: FunctionCall[] = res.response.functionCalls?.() ?? [];
         if (calls.length === 0) break;
@@ -467,7 +502,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
         }
 
         if (submittedRisks !== null) {
-          return finish(submittedRisks);
+          return finish(submittedRisks, res.response.inferenceSource);
         }
 
         if (turn === MAX_TURNS - 2) {
@@ -499,6 +534,24 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
         });
         opts.onReceipt?.({ ...receipt, entries: [...receipt.entries] });
         return runWithModel(fallbackModel);
+      }
+
+      // SDK PREFER_IN_CLOUD does not catch client timeout AbortErrors; fall back to on-device Nano
+      // directly when Strict review timed out and the payload fits within the on-device budget.
+      if (canUseOnDeviceReview && isTimeoutError(err) && deadlineAt - Date.now() > 1000) {
+        try {
+          const deviceModel = strictDeviceFactory(opts.perspective);
+          const deviceRes = await generate(
+            "agent",
+            deviceModel,
+            { contents },
+            buildStrictOnDeviceParams(opts.perspective),
+          );
+          const rawRisks = parseStrictResponse(deviceRes);
+          return finish(rawRisks, "ON_DEVICE");
+        } catch {
+          // If the on-device review also fails, fall through to the static SCR playbook.
+        }
       }
 
       const fallbackReason = classifyFallbackReason(err);

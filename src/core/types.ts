@@ -50,8 +50,12 @@ export interface Risk {
 
 export type CloudFallbackReason = "quota" | "timeout" | "error";
 
+export type InferenceSourceType = "IN_CLOUD" | "ON_DEVICE";
+
 export interface Analysis {
   source: "cloud" | "on-device";
+  /** SDK-reported inference location when a hybrid/strict review completes. */
+  inferenceSource?: InferenceSourceType;
   summary: string;
   risks: Risk[];
   fallbackReason?: CloudFallbackReason;

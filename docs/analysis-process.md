@@ -3,15 +3,13 @@
 업로드부터 결과 표시까지 단계별로 **어떤 처리가 규칙(Rule)·온디바이스 모델(Nano)·클라우드(Cloud) 중 어디서 일어나는지** 정리한다.
 세부 설계는 [architecture.md](architecture.md), 프롬프트와 스키마는 [prompts.md](prompts.md) 참고.
 
-> 기준: `feat/hybrid-agent-scr` 브랜치(PR #19) 구현. 병합 전에는 `main`의 코드와 다르다.
-
 ## 처리 주체 범례
 
 | 표시 | 주체 | 의미 |
 |------|------|------|
-| **Rule** | 규칙 기반 | 정규식·키워드·점수·상한 등 결정적 코드. 모델 호출 없음 |
-| **Nano** | 온디바이스 모델 | `InferenceMode.ONLY_ON_DEVICE`. 원문이 기기 밖으로 나가지 않음 |
-| **Cloud** | 클라우드 Gemini | `ONLY_IN_CLOUD`. SCR과 Gatekeeper를 통과한 마스킹 조항만 받음 |
+| **Rule** | 규칙 기반 | 정규식·키워드·점수·상한·Verifier 등 결정적 코드. 모델 호출 없음 |
+| **Nano** | 온디바이스 모델 | `InferenceMode.ONLY_ON_DEVICE` (Strict 리뷰 자동 전환은 `PREFER_IN_CLOUD`). 원문이 기기 밖으로 나가지 않음 |
+| **Cloud** | 클라우드 Gemini | Standard 멀티턴(`ONLY_IN_CLOUD`) 또는 Strict 단발 JSON(`PREFER_IN_CLOUD` / `ONLY_IN_CLOUD`). SCR과 Gatekeeper를 통과한 마스킹 조항만 받음 |
 | **User** | 사용자 | 화면에서 직접 선택·편집 |
 
 ## 전체 흐름
@@ -98,38 +96,42 @@ flowchart TD
 | 0 | 숨은 문자 제거 | Rule | 업로드 원문 | 화면에 보이는 텍스트만 남은 원문 | `core/recognize/invisible.ts` |
 | 2 | 조항 분할 | Rule | 원문 | `Clause[]` (clauseId, heading, text, injectionFlag) | `core/clauses.ts` |
 | 1 | NDA 판별 | Rule | 원문, 조항 수 | `pass` / `ambiguous` / `block` | `core/clauses.ts` |
-| 3-a | 정규식 마스킹 | Rule | 원문 | 1차 마스킹 텍스트, 플레이스홀더 맵 | `features/masking/mask.ts` |
+| 3-a | 정규식 마스킹 | Rule | 원문 | 1차 마스킹 텍스트, 플레이스홀더 맵 (`PARTY`, `CONTACT`, `ID_NUMBER`, `ACCOUNT`, `AMOUNT`) | `features/masking/regexMask.ts` |
 | 3-b | 엔티티 추출 | Nano | 마스킹된 청크 | 추가로 마스킹할 엔티티 | `features/masking/mask.ts` |
 | 3-c | 마커 검토 | User | 마스킹 결과 | 확정된 맵 | `features/masking` |
-| 4-a | 키워드 SCR 분류 | Rule | 조항 원문 | `ScrClause` (clauseType, issueCode, severity, confidence) | `core/clauses.ts` |
-| 4-b | LOW 조항 재분류 | Nano | 마스킹된 조항 (각 600자) | 갱신된 SCR | `features/analysis/classify.ts` |
-| 5 | 클라우드 1차 호출 | Cloud | SCR 목록, 관점, 플레이북(시스템 프롬프트) | 도구 호출 | `features/analysis/agent.ts` |
+| 3-d | 긴 조항 분할 | Rule | 조항, 확정된 맵 | 3,000바이트 초과 조항을 마스킹 값을 자르지 않는 위치에서 `(part N)`으로 분할 | `core/clauses.ts` |
+| 4-a | 키워드 SCR 분류·빠진 조항 검사 | Rule | 조항 원문 | 조항당 모든 일치 이슈 행 + 문서 단위 빠진 보호 조항(`clauseId: "DOC"`) | `core/clauses.ts`, `core/missingProtections.ts` |
+| 4-b | LOW 조항 재분류 | Nano | 마스킹된 조항 (각 600자) | 보낸 LOW 조항만 갱신된 SCR (`DOCUMENT`·인젝션 제외) | `features/analysis/classify.ts` |
+| 5 | 클라우드 1차 호출 (또는 Strict 단발 리뷰) | Cloud / Nano | SCR 목록, 관점, `issueDescriptions`(시스템 프롬프트) | Standard: 도구 호출 / Strict: JSON 위험 목록 (`PREFER_IN_CLOUD` 실패 시 Nano가 응답) | `features/analysis/agent.ts` |
 | 6-a | `ask_device` | Nano | 원문 조항, checkId | `YES` / `NO` / `UNCLEAR` | `features/analysis/agent.ts` |
 | 6-b | `get_clause` | Rule | clauseId | 마스킹된 조항 본문 | `features/analysis/agent.ts` |
 | 7 | Gatekeeper | Rule | 송신 직전 텍스트 | 허용·재마스킹·차단, Receipt 기록 | `core/gatekeeper.ts` |
-| 8 | 클라우드 2차 호출 | Cloud | 도구 결과 | `submit_review` (위험 목록) | `features/analysis/agent.ts` |
-| 9 | 결과 정규화 | Rule | 위험 목록, Receipt | evidence 검증, 플레이북 권고가 붙은 `Analysis` | `features/analysis/agent.ts` |
+| 8 | 클라우드 2차 호출 (Standard) | Cloud | 도구 결과 | `submit_review` (위험 목록) | `features/analysis/agent.ts` |
+| 9 | 결과 검증 (Verifier) | Rule | 위험 목록, Receipt | 추가만 허용·심각도 하한·로컬 판정 복원·플레이북 권고 부착 (`Analysis`) | `features/analysis/verify.ts` |
 
 ### 판정 기준 요약
 
-- **NDA 판별**: 제목 +3, 당사자 용어 +2, 비밀정보 정의 +2, 표준 예외 +1, 반환·파기 +1, 조항 3개 이상 +1. 6점 이상이거나 4점 이상이고 감점이 없으면 `pass`, 제목이 있거나 2점 이상이면 `ambiguous`, 그 외 `block`. 이력서·청구서·개인정보처리방침 용어는 감점 신호.
-- **키워드 SCR 분류**: 일방 변경 → 위약금 → 영구 존속 → 잔여 조항 → 권유 금지 → 준거법 순으로 처음 맞는 규칙에서 멈춘다. 아무것도 안 맞으면 `OTHER` / `NONE` / `NONE` / `LOW`.
-- **검증 턴 강제**: SCR에 `severity: HIGH` 또는 `confidence: LOW` 조항이 있으면 1차 호출에서 `ask_device`·`get_clause`만 허용한다. 2차 호출은 `submit_review`만 허용한다 (`MAX_TURNS = 2`).
-- **Gatekeeper**: Canary 검출, 알려진 비밀값·이메일·URL·조직명(접미사 기준)·4자리 이상 숫자 재마스킹, 본문 4,096바이트 상한(초기 SCR은 16,384바이트). 4개를 넘는 `get_clause`, 인젝션 플래그 조항은 거부.
+- **NDA 판별**: 제목 +3, 당사자 용어 +2, 비밀정보 정의 +2, 표준 예외 +1, 반환·파기 +1, 조항 3개 이상 +1. 6점 이상이거나 4점 이상이고 감점이 없으면 `pass`(단, 문서 앞 400자에 다른 계약 유형 제목이 있고 NDA 제목이 없으면 `ambiguous`), 제목이 있거나 2점 이상이면 `ambiguous`, 그 외 `block`. 이력서·청구서·개인정보처리방침 용어는 감점 신호.
+- **키워드 SCR 분류**: 일방 변경, 위약금, 영구 존속, 잔여 조항, 권유 금지, 과도한 정의, 담보 없는 금지명령 중 일치하는 모든 규칙을 조항별 행으로 만들고, 반환·파기 의무, 표준 예외, 강제 공개 사전 통지가 문서 전체에 없으면 `DOC` 행으로 추가한다.
+- **검증 턴 강제 (Standard)**: SCR에 `severity: HIGH` 또는 `confidence: LOW` 조항이 있으면 1차 호출에서 `ask_device`·`get_clause`만 허용한다. 2차 호출은 `submit_review`만 허용한다 (`MAX_TURNS = 2`).
+- **Gatekeeper**: Canary 검출, 알려진 비밀값·이메일·URL·조직명(`shared/masking-rules.json`의 `PARTY` 규칙)·4자리 이상 숫자(단독 4자리 연도 `19xx`/`20xx` 제외) 재마스킹, 본문 4,096바이트 상한(초기 SCR은 16,384바이트, 초과 시 발견 없는 조항을 축약). 4개를 넘는 `get_clause`, 인젝션 플래그 조항은 거부.
 
 ## 모드별 차이
 
 | 항목 | Standard (기본) | Strict |
 |------|-----------------|--------|
-| 클라우드로 가는 것 | SCR(heading 포함) + 요청한 마스킹 조항 (최대 4개) | SCR만 (heading 제외) |
-| `get_clause` | 허용 (Gatekeeper 통과 시) | 차단 |
-| 온디바이스 모델 없음 | Strict로 강제 전환 (정규식 마스킹 결과는 외부로 보내지 않음) | |
+| 클라우드로 가는 것 | SCR(heading 포함) + 요청한 마스킹 조항 (최대 4개) | SCR만 (heading 제외, 원문 0바이트) |
+| 추론 모드 | `ONLY_IN_CLOUD` (멀티턴 도구 호출) | Nano 준비됨 + SCR이 3,000토큰 예산 이내면 `PREFER_IN_CLOUD`(출력 상한 `maxItems: 3`), 그 외 `ONLY_IN_CLOUD` |
+| `get_clause` / `ask_device` | 허용 (Gatekeeper 통과 시) | 사용하지 않음 (단발 JSON 스키마 응답) |
+| 온디바이스 모델 없음 | Strict로 강제 전환 (정규식 마스킹 결과는 외부로 보내지 않음) | `ONLY_IN_CLOUD`로 실행 |
 
 ## 실패 처리
 
 | 상황 | 동작 |
 |------|------|
-| 1차 호출이 타임아웃·429 | 폴백 모델(`gemini-3.5-flash-lite`)로 한 번 전환 |
-| 그 외 실패, 모델 전환 후 실패, 전체 데드라인(60초) 초과 | SCR 기반 로컬 결과 (플레이북 권고 포함)로 대체. UI에 사유 표시 |
+| Strict 모드(`PREFER_IN_CLOUD`)에서 클라우드 `FETCH_ERROR`(429·500·오프라인·App Check 실패) | SDK가 자동으로 온디바이스 Gemini Nano(`ON_DEVICE`)로 전환해 리뷰 완료 후 동일한 Verifier 통과. 결과 화면과 Receipt에 `"Reviewed by Gemini Nano on this device"` 표시 |
+| 1차 클라우드 호출이 타임아웃 (또는 `ONLY_IN_CLOUD`에서 429) | 대체 클라우드 모델(`gemini-4-hydrogen`)로 1회 전환 |
+| Strict 모드에서 타임아웃이 대체 모델에서도 계속됨 (Nano 준비됨 + 예산 이내) | 온디바이스 Strict 모델(`ONLY_ON_DEVICE`)을 직접 호출해 리뷰 완료 후 Verifier 통과 |
+| 그 외 실패, 모델 전환·온디바이스 리뷰 후에도 실패, 전체 데드라인(60초) 초과 | SCR 기반 로컬 결과 (`buildScrFallbackAnalysis`, 플레이북 권고 포함)로 대체. UI에 사유 표시 |
 | `ask_device` 불가·한도 초과 | `UNCLEAR` 반환 |
 | Nano 재분류 실패 | 키워드 SCR 결과를 그대로 사용 |

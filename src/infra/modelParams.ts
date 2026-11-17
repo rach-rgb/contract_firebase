@@ -34,6 +34,42 @@ export const askDeviceParams = {
   promptOptions: { responseConstraint: askDeviceSchema },
 };
 
+/**
+ * On-device Strict review schema: caps `risks` at 3 items so the JSON output fits inside the
+ * 256-token cross-platform on-device output budget. Any remaining SCR findings are restored
+ * deterministically by `verifyReview`.
+ */
+export const strictOnDeviceReviewSchema = {
+  ...reviewSchema,
+  properties: {
+    ...reviewSchema.properties,
+    risks: {
+      ...reviewSchema.properties.risks,
+      maxItems: 3,
+    },
+  },
+};
+
+export function buildStrictOnDeviceParams(perspective: Perspective = "MUTUAL") {
+  return {
+    createOptions: {
+      ...onDeviceCreate,
+      initialPrompts: [
+        {
+          role: "system" as const,
+          content: [
+            {
+              type: "text" as const,
+              value: buildAgentSystemInstruction(perspective, true),
+            },
+          ],
+        },
+      ],
+    },
+    promptOptions: { responseConstraint: strictOnDeviceReviewSchema },
+  };
+}
+
 export function buildAgentDeclarations(opts: {
   allowGetClause: boolean;
   allowAskDevice: boolean;

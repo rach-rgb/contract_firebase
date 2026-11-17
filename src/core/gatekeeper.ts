@@ -15,6 +15,7 @@ export interface PrivacyReceiptEntry {
 
 export interface PrivacyReceipt {
   mode: PrivacyMode;
+  inferenceSource?: "IN_CLOUD" | "ON_DEVICE";
   totalBytesSent: number;
   totalCanaryHits: number;
   clausesSent: number;
