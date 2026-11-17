@@ -8,52 +8,52 @@
     "tuning": {
       "documents": 400,
       "parties": 707,
-      "leakedInDoc": 551,
-      "fullyMasked": 135,
-      "restorable": 0,
+      "leakedInDoc": 9,
+      "fullyMasked": 678,
+      "restorable": 659,
       "swallowedBeforeParty": 34,
       "splitAcrossChunks": 0,
       "rates": {
-        "leakedInDoc": 0.7793,
-        "fullyMasked": 0.1909,
-        "restorable": 0
+        "leakedInDoc": 0.0127,
+        "fullyMasked": 0.959,
+        "restorable": 0.9321
       }
     },
     "test": {
       "documents": 110,
       "parties": 175,
-      "leakedInDoc": 138,
-      "fullyMasked": 31,
-      "restorable": 0,
-      "swallowedBeforeParty": 8,
+      "leakedInDoc": 1,
+      "fullyMasked": 166,
+      "restorable": 162,
+      "swallowedBeforeParty": 14,
       "splitAcrossChunks": 0,
       "rates": {
-        "leakedInDoc": 0.7886,
-        "fullyMasked": 0.1771,
-        "restorable": 0
+        "leakedInDoc": 0.0057,
+        "fullyMasked": 0.9486,
+        "restorable": 0.9257
       }
     },
     "all": {
       "documents": 510,
       "parties": 882,
-      "leakedInDoc": 689,
-      "fullyMasked": 166,
-      "restorable": 0,
-      "swallowedBeforeParty": 42,
+      "leakedInDoc": 10,
+      "fullyMasked": 844,
+      "restorable": 821,
+      "swallowedBeforeParty": 48,
       "splitAcrossChunks": 0,
       "rates": {
-        "leakedInDoc": 0.7812,
-        "fullyMasked": 0.1882,
-        "restorable": 0
+        "leakedInDoc": 0.0113,
+        "fullyMasked": 0.9569,
+        "restorable": 0.9308
       }
     }
   },
   "overRedaction": {
     "documents": 1117,
-    "numRedacted": 16401,
-    "yearsRedacted": 9772,
+    "numRedacted": 5811,
+    "yearsRedacted": 0,
     "sectionsRedacted": 107,
     "isoRedacted": 31,
-    "yearShareOfNumRedacted": 0.5958
+    "yearShareOfNumRedacted": 0
   }
 }

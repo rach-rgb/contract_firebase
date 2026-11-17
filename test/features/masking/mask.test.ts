@@ -24,17 +24,18 @@ describe("maskText", () => {
   });
 
   it("records type and detection source for each placeholder", async () => {
-    modelReturns([{ type: "PARTY", text: "Acme Corp" }]);
-    const { items } = await maskText("Acme Corp, kim@example.com");
-    expect(items.get("[PARTY_1]")).toEqual({ type: "PARTY", source: "model" });
+    modelReturns([{ type: "PERSON", text: "Jane Doe" }]);
+    const { items } = await maskText("Acme Corp, Jane Doe, kim@example.com");
+    expect(items.get("[PARTY_1]")).toEqual({ type: "PARTY", source: "pattern" });
+    expect(items.get("[PERSON_1]")).toEqual({ type: "PERSON", source: "model" });
     expect(items.get("[CONTACT_1]")).toEqual({ type: "CONTACT", source: "pattern" });
   });
 
   it("masks entities returned by the on-device model", async () => {
-    modelReturns([{ type: "PARTY", text: "Acme Corp" }]);
-    const { maskedText, map } = await maskText("Acme Corp signs with Acme Corp.");
-    expect(maskedText).toBe("[PARTY_1] signs with [PARTY_1].");
-    expect(map.get("[PARTY_1]")).toBe("Acme Corp");
+    modelReturns([{ type: "PROJECT", text: "Project Helios" }]);
+    const { maskedText, map } = await maskText("Project Helios is shared with Project Helios.");
+    expect(maskedText).toBe("[PROJECT_1] is shared with [PROJECT_1].");
+    expect(map.get("[PROJECT_1]")).toBe("Project Helios");
   });
 
   it("drops hallucinated entities that are not in the text", async () => {

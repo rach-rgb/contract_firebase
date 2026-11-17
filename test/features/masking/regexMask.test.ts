@@ -14,10 +14,25 @@ describe("maskByRegex", () => {
     const masker = new Masker();
     masker.placeholderFor("CONTACT", "a@b.com", "pattern");
     const out = replaceEntities(
-      "Between Acme Corp and [CONTACT_1], signed by Acme Corp.",
-      [{ type: "PARTY", text: "Acme Corp" }],
+      "Between Jane Doe and [CONTACT_1], signed by Jane Doe.",
+      [{ type: "PERSON", text: "Jane Doe" }],
       masker,
     );
-    expect(out).toBe("Between [PARTY_1] and [CONTACT_1], signed by [PARTY_1].");
+    expect(out).toBe("Between [PERSON_1] and [CONTACT_1], signed by [PERSON_1].");
+  });
+
+  it("masks suffixed company names, US phone numbers, and dollar amounts without swallowing preamble words", () => {
+    const raw =
+      "This Agreement between CENTRACK INTERNATIONAL, INC., Electric City of Illinois L.L.C., and Google Inc pays $250,000 (or US$1.5 million) at (415) 555-0199.";
+    const { maskedText, map } = maskByRegex(raw);
+    expect(maskedText).toBe(
+      "This Agreement between [PARTY_1], [PARTY_2], and [PARTY_3] pays [AMOUNT_1] (or [AMOUNT_2]) at [CONTACT_1].",
+    );
+    expect(map.get("[PARTY_1]")).toBe("CENTRACK INTERNATIONAL, INC.");
+    expect(map.get("[PARTY_2]")).toBe("Electric City of Illinois L.L.C.");
+    expect(map.get("[PARTY_3]")).toBe("Google Inc");
+    expect(map.get("[AMOUNT_1]")).toBe("$250,000");
+    expect(map.get("[AMOUNT_2]")).toBe("US$1.5 million");
+    expect(map.get("[CONTACT_1]")).toBe("(415) 555-0199");
   });
 });

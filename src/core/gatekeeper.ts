@@ -1,3 +1,4 @@
+import { rules } from "@/infra/config";
 import type { CloudFallbackReason } from "./types";
 import { PLACEHOLDER_RE } from "./placeholders";
 
@@ -34,9 +35,13 @@ export interface GuardResult {
 const MAX_OUTBOUND_BYTES = 4096;
 const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
 const URL_RE = /\bhttps?:\/\/[^\s)]+/gi;
-const LONG_NUMBER_RE = /\b\d{4,}(?:[-–]\d{2,})*\b/g;
-const ORG_SUFFIX_RE =
-  /\b([A-Z][A-Za-z0-9&'.-]*(?:\s+[A-Z][A-Za-z0-9&'.-]*){0,4}\s+(?:Inc\.|LLC|Ltd\.|Corp\.|GmbH|Co\.,\s*Ltd\.))/g;
+// Redact 4+ digit numbers (and hyphenated sequences like 2026-0091), but leave standalone 4-digit
+// years (19xx/20xx) intact so clause durations and statutory references stay readable.
+const LONG_NUMBER_RE =
+  /\b(?:(?:19|20)\d{2}(?:[-–]\d{2,})+|(?!(?:19|20)\d{2}\b)\d{4,}(?:[-–]\d{2,})*)\b/g;
+const PARTY_RULES = rules.regexRules
+  .filter((r) => r.type === "PARTY")
+  .map((r) => new RegExp(r.pattern, r.flags));
 
 function escapeRe(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -105,7 +110,9 @@ export function guardOutboundText(
 
   scrub(EMAIL_RE, "[EMAIL_REDACTED]");
   scrub(URL_RE, "[URL_REDACTED]");
-  scrub(ORG_SUFFIX_RE, "[PARTY_REDACTED]");
+  for (const re of PARTY_RULES) {
+    scrub(re, "[PARTY_REDACTED]");
+  }
   scrub(LONG_NUMBER_RE, "[NUM_REDACTED]");
 
   const bytesSent = byteLength(safeText);

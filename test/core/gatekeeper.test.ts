@@ -10,10 +10,10 @@ describe("gatekeeper", () => {
     expect(res.bytesSent).toBe(0);
   });
 
-  it("re-masks leaked secrets, emails, org suffixes, and 4+ digit numbers while keeping placeholders", () => {
+  it("re-masks leaked secrets, emails, org suffixes, and 4+ digit numbers while keeping placeholders and standalone years", () => {
     const canary = createCanary();
     const input =
-      "[PARTY_1] signed with Orbit Labs Inc. via admin@orbit.com on account 110-123-456789 in 2026.";
+      "[PARTY_1] signed with Orbit Labs Inc. via admin@orbit.com on account 110-123-456789 in 2026 (ref 2026-0091).";
     const res = guardOutboundText(input, ["John Park"], canary);
 
     expect(res.allowed).toBe(true);
@@ -22,7 +22,8 @@ describe("gatekeeper", () => {
     expect(res.safeText).not.toContain("Orbit Labs Inc.");
     expect(res.safeText).not.toContain("admin@orbit.com");
     expect(res.safeText).not.toContain("110-123-456789");
-    expect(res.safeText).not.toContain("2026");
+    expect(res.safeText).not.toContain("2026-0091");
+    expect(res.safeText).toContain("in 2026");
     expect(res.redactedCount).toBeGreaterThanOrEqual(4);
   });
 
