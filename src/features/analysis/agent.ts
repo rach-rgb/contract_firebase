@@ -552,6 +552,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
             deviceModel,
             { contents },
             buildStrictOnDeviceParams(opts.perspective),
+            { timeout: Math.max(1000, deadlineAt - Date.now()) },
           );
           const rawRisks = parseStrictResponse(deviceRes);
           return finish(rawRisks, InferenceSource.ON_DEVICE);
