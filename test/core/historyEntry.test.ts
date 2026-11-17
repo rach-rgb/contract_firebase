@@ -20,7 +20,6 @@ describe("buildEntry", () => {
   it("keeps placeholders only and sorts findings by severity", () => {
     const analysis: Analysis = {
       source: "cloud",
-      summary: "[PARTY_1] summary",
       risks: [
         { severity: "LOW", issue: "a" },
         { severity: "HIGH", issue: "b", clauseRef: "§1", suggestion: "fix" },

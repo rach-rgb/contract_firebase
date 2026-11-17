@@ -8,7 +8,6 @@ describe("history cookie encoding", () => {
   it("round-trips a small history", () => {
     const short = (i: number): HistoryEntry => ({
       ...entry(i, 2),
-      summary: "Short summary",
       findings: [
         { severity: "HIGH", clauseRef: "§1", issue: "Issue", suggestion: "Fix" },
         { severity: "LOW", issue: "Minor" },
@@ -38,7 +37,7 @@ describe("history cookie encoding", () => {
   it("returns an empty history for corrupt values", () => {
     expect(decodeHistory(undefined)).toEqual([]);
     expect(decodeHistory("garbage")).toEqual([]);
-    expect(decodeHistory("1%5B%5B1%5D%5D")).toEqual([]);
-    expect(decodeHistory("1%7B")).toEqual([]);
+    expect(decodeHistory("2%5B%5B1%5D%5D")).toEqual([]);
+    expect(decodeHistory("2%7B")).toEqual([]);
   });
 });

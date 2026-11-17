@@ -5,20 +5,20 @@ import { bySeverity } from "./severity";
 /** Max length of the encoded cookie value. A cookie holds 4096 bytes including its name. */
 export const COOKIE_VALUE_BUDGET = 3800;
 
-const VERSION = "1";
+const VERSION = "2";
 const MIN_KEPT = 4;
 const CODE: Record<Severity, string> = { HIGH: "H", MEDIUM: "M", LOW: "L" };
 const FROM_CODE = new Map(Object.entries(CODE).map(([sev, code]) => [code, sev as Severity]));
 /** From most to least detail: how much of each entry is kept when the cookie runs out of room. */
 const LEVELS = [
-  { findings: 5, summary: 300, text: 140 },
-  { findings: 3, summary: 200, text: 100 },
-  { findings: 1, summary: 120, text: 80 },
-  { findings: 0, summary: 80, text: 60 },
+  { findings: 5, text: 140 },
+  { findings: 3, text: 100 },
+  { findings: 1, text: 80 },
+  { findings: 0, text: 60 },
 ];
 
 type FindingTuple = [string, string, string, string];
-type Tuple = [string, string, string, string, string, number, number[], string, FindingTuple[]];
+type Tuple = [string, string, string, string, string, number, number[], FindingTuple[]];
 
 /** Cut at the limit, marking the cut so a trimmed sentence does not read as complete. */
 const clip = (s: string | undefined, max: number) => {
@@ -43,7 +43,6 @@ function toTuple(e: HistoryEntry, level: (typeof LEVELS)[number]): Tuple {
     e.source === "cloud" ? "c" : "d",
     e.maskCount,
     [e.counts.HIGH, e.counts.MEDIUM, e.counts.LOW],
-    clip(e.summary, level.summary),
     findings,
   ];
 }
@@ -76,9 +75,9 @@ const isStr = (v: unknown): v is string => typeof v === "string";
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
 function fromTuple(t: unknown): HistoryEntry | null {
-  if (!Array.isArray(t) || t.length !== 9) return null;
-  const [id, title, contractType, date, src, maskCount, counts, summary, findings] = t;
-  if (![id, title, contractType, date, src, summary].every(isStr)) return null;
+  if (!Array.isArray(t) || t.length !== 8) return null;
+  const [id, title, contractType, date, src, maskCount, counts, findings] = t;
+  if (![id, title, contractType, date, src].every(isStr)) return null;
   if (!isNum(maskCount) || !Array.isArray(counts) || counts.length !== 3) return null;
   if (!counts.every(isNum) || !Array.isArray(findings)) return null;
   const parsed: HistoryFinding[] = [];
@@ -101,7 +100,6 @@ function fromTuple(t: unknown): HistoryEntry | null {
     source: src === "c" ? "cloud" : "on-device",
     maskCount,
     counts: { HIGH: counts[0], MEDIUM: counts[1], LOW: counts[2] },
-    summary,
     findings: parsed,
   };
 }

@@ -12,7 +12,7 @@ import type { Analysis, HistoryEntry, MaskResult } from "@/core/types";
 
 const masked = { maskedText: "x" } as unknown as MaskResult;
 const entry = { id: "e" } as unknown as HistoryEntry;
-const analysis = { summary: "s", risks: [], source: "cloud" } as unknown as Analysis;
+const analysis = { risks: [], source: "cloud" } as unknown as Analysis;
 const run = (actions: FlowAction[], from: FlowState = initialFlow) =>
   actions.reduce(flowReducer, from);
 

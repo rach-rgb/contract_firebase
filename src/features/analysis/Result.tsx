@@ -71,7 +71,6 @@ export function Result({
       date: meta.date,
       source: analysis.source,
       inferenceSource: (analysis as { inferenceSource?: "IN_CLOUD" | "ON_DEVICE" }).inferenceSource,
-      summary: real(analysis.summary),
       findings: bySeverity(analysis.risks).map((r) => ({
         severity: r.severity,
         clauseRef: r.clauseRef && real(r.clauseRef),
@@ -123,8 +122,6 @@ export function Result({
             </Callout>
           );
         })()}
-
-      {analysis.summary && <p className="summary">{view(analysis.summary)}</p>}
 
       <p className="sevtxt">
         {count === 0

@@ -39,7 +39,6 @@ export interface Report {
   date: string;
   source: HistoryEntry["source"];
   inferenceSource?: "IN_CLOUD" | "ON_DEVICE";
-  summary: string;
   findings: HistoryEntry["findings"];
   /** Every clause that was analyzed, grouped by clause. */
   clauseGroups?: ReportClauseGroup[];
@@ -52,7 +51,6 @@ export const reportOf = (entry: HistoryEntry, contractType: string): Report => (
   contractType,
   date: entry.date,
   source: entry.source,
-  summary: entry.summary,
   findings: entry.findings,
 });
 
@@ -72,7 +70,6 @@ export function buildReport(report: Report): string {
     `- Date: ${report.date}`,
     `- Analyzed by: ${analyzedBy}`,
     "",
-    ...(report.summary ? ["## Summary", "", report.summary, ""] : []),
     `## Findings (${findings.length})`,
     "",
   ];

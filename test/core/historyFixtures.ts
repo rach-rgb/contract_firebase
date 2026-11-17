@@ -8,7 +8,6 @@ export const entry = (i: number, findings = 6): HistoryEntry => ({
   source: i % 2 ? "cloud" : "on-device",
   maskCount: 9,
   counts: { HIGH: 2, MEDIUM: 3, LOW: 1 },
-  summary: "[PARTY_1] and [PARTY_2] exchange information. ".repeat(12),
   findings: Array.from({ length: findings }, (_, k) => ({
     severity: (["HIGH", "MEDIUM", "LOW"] as const)[k % 3],
     clauseRef: `§${k}`,
