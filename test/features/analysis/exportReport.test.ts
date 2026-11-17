@@ -125,10 +125,25 @@ describe("buildReport clauses", () => {
     expect(md).toContain("| 2 | 2. Law | Governing law | No issue | None |");
   });
 
-  it("shows Gemini Nano in Analyzed by when inferenceSource is ON_DEVICE", () => {
+  it("groups legacy flat clauses with the same heading in insertion order", () => {
     const md = buildReport({
       ...report(),
-      inferenceSource: "ON_DEVICE",
+      clauses: [
+        { heading: "2", topic: "Confidentiality", finding: "Overbroad", risk: "Medium" },
+        { heading: "1", topic: "Term", finding: "Perpetual", risk: "High" },
+        { heading: "2", topic: "Confidentiality", finding: "No return", risk: "Low" },
+      ],
+    });
+    expect(md).toContain("## Clauses reviewed (2)");
+    expect(md).toContain("| 1 | 2 | Confidentiality | Overbroad | Medium |");
+    expect(md).toContain("|  |  | Confidentiality | No return | Low |");
+    expect(md).toContain("| 2 | 1 | Term | Perpetual | High |");
+  });
+
+  it("shows Gemini Nano in Analyzed by when inferenceSource is on_device", () => {
+    const md = buildReport({
+      ...report(),
+      inferenceSource: "on_device",
     });
     expect(md).toContain("- Analyzed by: Gemini Nano (on-device)");
   });

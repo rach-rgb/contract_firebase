@@ -9,7 +9,7 @@ import { generate, type GenerateResult, type Generator } from "@/infra/modelCall
 import { askDeviceModel, createAgentModel } from "@/infra/firebase";
 import { askDeviceParams, buildAgentDeclarations, type Perspective } from "@/infra/modelParams";
 import { CLOUD_FALLBACK_MODEL, CLOUD_MODEL, scr } from "@/infra/config";
-import type { Analysis, CloudFallbackReason } from "@/core/types";
+import type { Analysis, CloudFallbackReason, InferenceSource } from "@/core/types";
 import { countClauses, type ScrClause } from "@/core/clauses";
 import {
   createCanary,
@@ -234,7 +234,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   const fallbackModel = opts.fallbackModel ?? CLOUD_FALLBACK_MODEL;
 
   /** Check the cloud's claims against the on-device SCR before anything is shown. */
-  function finish(rawRisks: unknown): AgentResult {
+  function finish(rawRisks: unknown, inferenceSource?: InferenceSource): AgentResult {
     const check = verifyReview(rawRisks, {
       scrClauses: opts.scrClauses,
       perspective: opts.perspective,
@@ -253,12 +253,18 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
     return {
       analysis: {
         source: "cloud",
+        ...(inferenceSource ? { inferenceSource } : {}),
         summary: "",
         risks: check.risks,
         verifier: { rejected: check.rejected, restored: check.restored },
       },
       receipt,
     };
+  }
+
+  function normalizeInferenceSource(raw?: string): InferenceSource | undefined {
+    const lower = raw?.toLowerCase();
+    return lower === "on_device" || lower === "in_cloud" ? lower : undefined;
   }
 
   async function runWithModel(activeModel: string): Promise<AgentResult | null> {
@@ -272,6 +278,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
       { role: "user", parts: [{ type: "text", text: initialGuard.safeText }] },
     ];
     let firstCallCompleted = false;
+    let inferenceSource: InferenceSource | undefined;
 
     async function callAgentWithRetry(allowedFunctionNames?: string[]): Promise<GenerateResult> {
       const req: GenerateContentRequest = noToolsAvailable
@@ -303,6 +310,8 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
             { timeout: Math.min(timeoutCap, remaining) },
           );
           firstCallCompleted = true;
+          inferenceSource =
+            normalizeInferenceSource(res.response.inferenceSource) ?? inferenceSource;
           return res;
         } catch (err) {
           if (attempt === 0 && isRetryableAgentError(err) && deadlineAt - Date.now() > 1000) {
@@ -336,7 +345,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
           }
           rawRisks = parsed.risks;
         }
-        return finish(rawRisks);
+        return finish(rawRisks, inferenceSource);
       }
 
       const forcedFirstTurn = shouldForceVerificationTurn(
@@ -467,7 +476,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
         }
 
         if (submittedRisks !== null) {
-          return finish(submittedRisks);
+          return finish(submittedRisks, inferenceSource);
         }
 
         if (turn === MAX_TURNS - 2) {

@@ -69,7 +69,7 @@ export function Result({
       contractType: contractTypes.types.find((t) => t.id === meta.contractType)?.label ?? "",
       date: meta.date,
       source: analysis.source,
-      inferenceSource: (analysis as { inferenceSource?: "IN_CLOUD" | "ON_DEVICE" }).inferenceSource,
+      inferenceSource: analysis.inferenceSource,
       summary: real(analysis.summary),
       findings: bySeverity(analysis.risks).map((r) => ({
         severity: r.severity,

@@ -50,8 +50,12 @@ export interface Risk {
 
 export type CloudFallbackReason = "quota" | "timeout" | "error";
 
+/** Matches Firebase AI SDK `InferenceSource` values (`"in_cloud"` | `"on_device"`). */
+export type InferenceSource = "in_cloud" | "on_device";
+
 export interface Analysis {
   source: "cloud" | "on-device";
+  inferenceSource?: InferenceSource;
   summary: string;
   risks: Risk[];
   fallbackReason?: CloudFallbackReason;

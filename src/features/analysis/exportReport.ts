@@ -1,4 +1,4 @@
-import type { HistoryEntry, Severity } from "@/core/types";
+import type { HistoryEntry, InferenceSource, Severity } from "@/core/types";
 import { bySeverity } from "@/core/severity";
 import { buildZip } from "@/core/zip";
 
@@ -38,7 +38,7 @@ export interface Report {
   /** Local date, YYYY-MM-DD. */
   date: string;
   source: HistoryEntry["source"];
-  inferenceSource?: "IN_CLOUD" | "ON_DEVICE";
+  inferenceSource?: InferenceSource;
   summary: string;
   findings: HistoryEntry["findings"];
   /** Every clause that was analyzed, grouped by clause. */
@@ -60,7 +60,7 @@ export const reportOf = (entry: HistoryEntry, contractType: string): Report => (
 export function buildReport(report: Report): string {
   const findings = bySeverity(report.findings);
   const analyzedBy =
-    report.inferenceSource === "ON_DEVICE"
+    report.inferenceSource === "on_device"
       ? "Gemini Nano (on-device)"
       : report.source === "cloud"
         ? "Gemini"
@@ -86,15 +86,19 @@ export function buildReport(report: Report): string {
   const groups: ReportClauseGroup[] =
     report.clauseGroups ??
     (report.clauses
-      ? Object.values(
-          report.clauses.reduce<Record<string, ReportClauseGroup>>((acc, c) => {
-            if (!acc[c.heading]) {
-              acc[c.heading] = { heading: c.heading, rows: [] };
-            }
-            acc[c.heading].rows.push({ topic: c.topic, finding: c.finding, risk: c.risk });
-            return acc;
-          }, {}),
-        )
+      ? [
+          ...report.clauses
+            .reduce<Map<string, ReportClauseGroup>>((acc, c) => {
+              let group = acc.get(c.heading);
+              if (!group) {
+                group = { heading: c.heading, rows: [] };
+                acc.set(c.heading, group);
+              }
+              group.rows.push({ topic: c.topic, finding: c.finding, risk: c.risk });
+              return acc;
+            }, new Map())
+            .values(),
+        ]
       : []);
 
   if (groups.length > 0) {
@@ -105,7 +109,9 @@ export function buildReport(report: Report): string {
       g.rows.forEach((r, rIdx) => {
         const num = rIdx === 0 ? String(gIdx + 1) : "";
         const heading = rIdx === 0 ? cell(g.heading) : "";
-        lines.push(`| ${num} | ${heading} | ${cell(r.topic)} | ${cell(r.finding)} | ${r.risk} |`);
+        lines.push(
+          `| ${num} | ${heading} | ${cell(r.topic)} | ${cell(r.finding)} | ${cell(r.risk)} |`,
+        );
       });
     });
     lines.push("");

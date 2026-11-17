@@ -490,4 +490,27 @@ describe("429 / timeout fallback model switching and fallbackReason", () => {
     expect(modelsUsed).toEqual(["gemini-3.5-flash-lite", "gemini-4-hydrogen"]);
     expect(analysis.source).toBe("cloud");
   });
+
+  it("propagates normalized response inferenceSource onto Analysis", async () => {
+    const { analysis } = await runHybridAgent({
+      scrClauses: makeScr(),
+      maskedClauses: new Map(),
+      rawClauses: new Map(),
+      knownSecrets: [],
+      mode: "strict",
+      perspective: "MUTUAL",
+      deviceReady: false,
+      createModel: () => ({
+        generateContent: vi.fn().mockResolvedValue({
+          response: {
+            text: () => JSON.stringify({ risks: [] }),
+            inferenceSource: "on_device",
+          },
+        }),
+      }),
+    });
+
+    expect(analysis.source).toBe("cloud");
+    expect(analysis.inferenceSource).toBe("on_device");
+  });
 });
