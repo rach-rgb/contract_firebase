@@ -1,8 +1,9 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { splitClauses, splitLongClauses } from "@/core/clauses";
 import { buildKeywordScr } from "@/core/missingProtections";
 import { contractNliSplit, sourceChecksums, type LabeledNda } from "./datasets/documents";
-import { binaryMetrics } from "./metrics";
+import { binaryMetrics, wilson95 } from "./metrics";
 import { loadSavedResult, saveResult } from "./results";
 
 const TASK = "scr-findings";
@@ -63,7 +64,13 @@ function measure(docs: LabeledNda[]) {
       else if (truth) total.fn++;
       else total.tn++;
     });
-    return { issueCode: c.issueCode, ...total, ...binaryMetrics(total) };
+    return {
+      issueCode: c.issueCode,
+      ...total,
+      ...binaryMetrics(total),
+      precisionCi95: wilson95(total.tp, total.tp + total.fp),
+      recallCi95: wilson95(total.tp, total.tp + total.fn),
+    };
   });
   return {
     documents: docs.length,
@@ -74,17 +81,32 @@ function measure(docs: LabeledNda[]) {
   };
 }
 
+const normSha = (s: string) =>
+  createHash("sha256").update(s.replace(/\s+/g, " ").trim()).digest("hex");
+
 /**
  * The rules were tuned on train+dev; only test is the reported number. No model, randomness,
  * time or paths.
  */
 function evaluate() {
+  const tuningDocs = [...contractNliSplit("train"), ...contractNliSplit("dev")];
+  const testDocs = contractNliSplit("test");
+  const tuningHashes = new Set(tuningDocs.map((d) => normSha(d.text)));
+  const seenTest = new Set<string>();
+  const dedupTestDocs = testDocs.filter((d) => {
+    const h = normSha(d.text);
+    if (tuningHashes.has(h) || seenTest.has(h)) return false;
+    seenTest.add(h);
+    return true;
+  });
+
   return {
     task: TASK,
     sources: sourceChecksums(),
     truth: Object.fromEntries(CHECKS.map((c) => [c.issueCode, c.label])),
-    tuning: measure([...contractNliSplit("train"), ...contractNliSplit("dev")]),
-    test: measure(contractNliSplit("test")),
+    tuning: measure(tuningDocs),
+    test: measure(testDocs),
+    testDeduplicated: measure(dedupTestDocs),
   };
 }
 

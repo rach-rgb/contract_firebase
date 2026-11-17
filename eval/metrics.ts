@@ -19,3 +19,15 @@ export function binaryMetrics({ tp, fp, fn, tn }: Confusion) {
     accuracy: ratio(tp + tn, tp + fp + fn + tn),
   };
 }
+
+/** 95% Wilson score confidence interval for a binomial proportion k / n. */
+export function wilson95(k: number, n: number): [number, number] {
+  if (n === 0) return [0, 0];
+  const z = 1.959963984540054;
+  const p = k / n;
+  const z2n = (z * z) / n;
+  const denom = 1 + z2n;
+  const center = (p + z2n / 2) / denom;
+  const half = (z * Math.sqrt((p * (1 - p) + z2n / 4) / n)) / denom;
+  return [Math.max(0, round(center - half)), Math.min(1, round(center + half))];
+}
