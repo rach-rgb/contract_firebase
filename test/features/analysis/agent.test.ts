@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { FunctionCall } from "firebase/ai";
+import { InferenceSource, type FunctionCall, type GenerateContentRequest } from "firebase/ai";
 import {
   isRetryableAgentError,
   parseAskDeviceResponse,
@@ -16,6 +16,7 @@ vi.mock("@/infra/firebase", () => ({
   classifyModel: { generateContent: vi.fn() },
   createAgentModel: vi.fn(),
   createCloudModel: vi.fn(),
+  createStrictOnDeviceModel: vi.fn(),
 }));
 
 function makeScr(): ScrClause[] {
@@ -489,5 +490,237 @@ describe("429 / timeout fallback model switching and fallbackReason", () => {
 
     expect(modelsUsed).toEqual(["gemini-3.5-flash-lite", "gemini-4-hydrogen"]);
     expect(analysis.source).toBe("cloud");
+    expect(analysis.inferenceSource).toBe("IN_CLOUD");
+  });
+
+  it("enables PREFER_IN_CLOUD only in Strict mode when deviceReady and payload fits on-device budget", async () => {
+    const preferFlags: Array<boolean | undefined> = [];
+    const okModel = {
+      generateContent: vi.fn().mockResolvedValue({
+        response: {
+          text: () => JSON.stringify({ risks: [] }),
+          inferenceSource: InferenceSource.IN_CLOUD,
+        },
+      }),
+    };
+
+    // 1. Strict + deviceReady + small SCR -> preferOnDevice: true
+    await runHybridAgent({
+      scrClauses: makeScr(),
+      maskedClauses: new Map(),
+      rawClauses: new Map(),
+      knownSecrets: [],
+      mode: "strict",
+      perspective: "MUTUAL",
+      deviceReady: true,
+      createModel: (opts) => {
+        preferFlags.push(opts.preferOnDevice);
+        return okModel;
+      },
+    });
+
+    // 2. Strict + deviceReady + oversized SCR (> 3,000 token budget) -> preferOnDevice: false
+    const largeScr: ScrClause[] = Array.from({ length: 55 }, (_, i) => ({
+      clauseId: `C${i + 1}`,
+      heading: `${i + 1}. Clause`,
+      clauseType: "CONFIDENTIALITY_OBLIGATION",
+      issueCode: "OVERBROAD_DEFINITION",
+      severity: "MEDIUM",
+      confidence: "MEDIUM",
+      injectionFlag: false,
+    }));
+    await runHybridAgent({
+      scrClauses: largeScr,
+      maskedClauses: new Map(),
+      rawClauses: new Map(),
+      knownSecrets: [],
+      mode: "strict",
+      perspective: "MUTUAL",
+      deviceReady: true,
+      createModel: (opts) => {
+        preferFlags.push(opts.preferOnDevice);
+        return okModel;
+      },
+    });
+
+    expect(preferFlags).toEqual([true, false]);
+  });
+
+  it("records ON_DEVICE inferenceSource and verifies output when PREFER_IN_CLOUD falls back to Nano", async () => {
+    const { analysis, receipt } = await runHybridAgent({
+      scrClauses: makeScr(),
+      maskedClauses: new Map(),
+      rawClauses: new Map(),
+      knownSecrets: [],
+      mode: "strict",
+      perspective: "RECEIVING",
+      deviceReady: true,
+      createModel: () => ({
+        generateContent: vi.fn().mockResolvedValue({
+          response: {
+            text: () =>
+              JSON.stringify({
+                risks: [
+                  {
+                    clauseId: "C1",
+                    clauseRef: "Clause 1",
+                    issueCode: "UNILATERAL_AMENDMENT",
+                    severity: "LOW", // Verifier floors this back to HIGH
+                    evidence: "SCR",
+                    issue: "Nano spotted unilateral amendment right.",
+                  },
+                ],
+              }),
+            inferenceSource: InferenceSource.ON_DEVICE,
+          },
+        }),
+      }),
+    });
+
+    expect(analysis.source).toBe("cloud");
+    expect(analysis.inferenceSource).toBe("ON_DEVICE");
+    expect(receipt.inferenceSource).toBe("ON_DEVICE");
+    expect(receipt.entries.some((e) => e.step === "initial_scr" && e.status === "sent")).toBe(true);
+    expect(
+      receipt.entries.some((e) => e.step === "on_device_review" && e.status === "local-only"),
+    ).toBe(true);
+    // Verifier enforced HIGH floor on C1 and restored C2 injection finding
+    expect(analysis.risks.map((r) => `${r.clauseId}:${r.severity}`)).toEqual([
+      "C1:HIGH",
+      "C2:HIGH",
+    ]);
+  });
+
+  it("calls direct on-device Strict model when cloud times out (AbortError bypasses SDK fallback)", async () => {
+    const modelsUsed: Array<string | undefined> = [];
+    const strictDeviceCall = vi.fn().mockResolvedValue({
+      response: {
+        text: () =>
+          JSON.stringify({
+            risks: [
+              {
+                clauseId: "C1",
+                clauseRef: "1. Amendment",
+                issueCode: "UNILATERAL_AMENDMENT",
+                severity: "HIGH",
+                evidence: "SCR",
+                issue: "Reviewed on-device after cloud timeout.",
+              },
+            ],
+          }),
+        inferenceSource: InferenceSource.ON_DEVICE,
+      },
+    });
+
+    const { analysis, receipt } = await runHybridAgent({
+      scrClauses: makeScr(),
+      maskedClauses: new Map(),
+      rawClauses: new Map(),
+      knownSecrets: [],
+      mode: "strict",
+      perspective: "MUTUAL",
+      deviceReady: true,
+      deadlineMs: 30_000,
+      fallbackModel: "gemini-4-hydrogen",
+      createModel: (opts) => {
+        modelsUsed.push(opts.model);
+        return { generateContent: vi.fn().mockRejectedValue(new Error("Timeout has expired")) };
+      },
+      createStrictDeviceModel: () => ({ generateContent: strictDeviceCall }),
+    });
+
+    // Tried primary cloud -> fallback cloud (hydrogen) -> on-device Nano
+    expect(modelsUsed).toEqual(["gemini-3.5-flash-lite", "gemini-4-hydrogen"]);
+    expect(strictDeviceCall).toHaveBeenCalledTimes(1);
+    expect(analysis.inferenceSource).toBe("ON_DEVICE");
+    expect(receipt.inferenceSource).toBe("ON_DEVICE");
+    expect(analysis.risks[0].issue).toBe("Reviewed on-device after cloud timeout.");
+  });
+
+  it("preserves model turn in contents so functionResponse follows functionCall in multi-turn conversation", async () => {
+    const recordedRequests: GenerateContentRequest[] = [];
+    const model: Generator<GenerateResult> = {
+      async generateContent(req: GenerateContentRequest) {
+        recordedRequests.push(JSON.parse(JSON.stringify(req)));
+        if (recordedRequests.length === 1) {
+          return {
+            response: {
+              text: () => "",
+              functionCalls: () => [
+                { name: "get_clause", args: { clauseId: "C1", reason: "verify" } },
+              ],
+              candidates: [
+                {
+                  content: {
+                    role: "model",
+                    parts: [
+                      {
+                        type: "functionCall",
+                        functionCall: {
+                          name: "get_clause",
+                          args: { clauseId: "C1", reason: "verify" },
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          };
+        }
+        return {
+          response: {
+            text: () => "",
+            functionCalls: () => [
+              {
+                name: "submit_review",
+                args: { risks: [] },
+              },
+            ],
+            candidates: [
+              {
+                content: {
+                  role: "model",
+                  parts: [
+                    {
+                      type: "functionCall",
+                      functionCall: {
+                        name: "submit_review",
+                        args: { risks: [] },
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        };
+      },
+    };
+
+    await runHybridAgent({
+      scrClauses: makeScr(),
+      maskedClauses: new Map([["C1", "Masked clause 1"]]),
+      rawClauses: new Map([["C1", "Raw clause 1"]]),
+      knownSecrets: [],
+      mode: "standard",
+      perspective: "RECEIVING",
+      deviceReady: true,
+      createModel: () => model,
+    });
+
+    expect(recordedRequests.length).toBe(2);
+    // Turn 1 sends the initial prompt
+    expect(recordedRequests[0].contents.length).toBe(1);
+    expect(recordedRequests[0].contents[0].role).toBe("user");
+
+    // Turn 2 MUST have 3 turns in order: user prompt -> model functionCall -> user functionResponse
+    const turn2Contents = recordedRequests[1].contents;
+    expect(turn2Contents.length).toBe(3);
+    expect(turn2Contents[0].role).toBe("user");
+    expect(turn2Contents[1].role).toBe("model");
+    expect(turn2Contents[1].parts[0]).toHaveProperty("functionCall");
+    expect(turn2Contents[2].role).toBe("user");
+    expect(turn2Contents[2].parts[0]).toHaveProperty("functionResponse");
   });
 });

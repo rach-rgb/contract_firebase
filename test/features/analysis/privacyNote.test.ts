@@ -28,4 +28,10 @@ describe("privacyNote", () => {
       "Masked text of 2 of 5 clauses was sent to Gemini.",
     );
   });
+
+  it("reports when Gemini Nano on this device answered the review", () => {
+    expect(privacyNote(receipt({ inferenceSource: "ON_DEVICE" }))).toBe(
+      "Reviewed by Gemini Nano on this device. No clause text was sent.",
+    );
+  });
 });

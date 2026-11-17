@@ -41,6 +41,7 @@ export function Result({
   onDownload,
 }: Props) {
   const onDevice = analysis.source === "on-device";
+  const nanoReviewed = analysis.inferenceSource === "ON_DEVICE";
 
   const view = (text: string) =>
     splitPlaceholders(text).map((seg, i) => {
@@ -88,6 +89,9 @@ export function Result({
       <h1>
         {cloudPending ? "Initial screening" : onDevice ? "Quick analysis" : "Analysis"}
         {onDevice && !cloudPending && <span className="badge">Made on this device</span>}
+        {nanoReviewed && !onDevice && !cloudPending && (
+          <span className="badge">Reviewed by Gemini Nano on this device</span>
+        )}
       </h1>
       {cloudPending && (
         <Callout kind="info" title="Cloud review in progress…">

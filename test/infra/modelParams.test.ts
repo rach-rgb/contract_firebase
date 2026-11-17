@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { playbook, scr } from "@/infra/config";
-import { buildAgentSystemInstruction } from "@/infra/modelParams";
+import {
+  buildAgentSystemInstruction,
+  buildStrictOnDeviceParams,
+  strictOnDeviceReviewSchema,
+} from "@/infra/modelParams";
 
 const perspectives = ["MUTUAL", "DISCLOSING", "RECEIVING"] as const;
 
@@ -20,5 +24,12 @@ describe("buildAgentSystemInstruction", () => {
       expect(text).toContain(`- ${code}: ${meaning}`);
     }
     expect(text).toContain("The user is the Receiving Party");
+  });
+
+  it("caps on-device Strict review schema at 3 risks to fit the 256-token output budget", () => {
+    expect(strictOnDeviceReviewSchema.properties.risks.maxItems).toBe(3);
+    const params = buildStrictOnDeviceParams("DISCLOSING");
+    expect(params.promptOptions.responseConstraint).toBe(strictOnDeviceReviewSchema);
+    expect(params.createOptions.initialPrompts[0].role).toBe("system");
   });
 });

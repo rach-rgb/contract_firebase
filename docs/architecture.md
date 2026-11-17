@@ -31,8 +31,9 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
 | 용도 | Mode | 이유 |
 |------|------|------|
 | 마스킹 (`maskModel`) | `InferenceMode.ONLY_ON_DEVICE` | Nano를 못 쓰면 예외. 원문이 클라우드로 새는 경로 차단 |
-| 조항 분류 / 로컬 검증 (`classifyModel`) | `InferenceMode.ONLY_ON_DEVICE` | 조항별 SCR 생성 및 `ask_device` O/X 응답 (structured output, 단발) |
-| 하이브리드 에이전트 (`agentModel`) | `InferenceMode.ONLY_IN_CLOUD` | `startChat` + `tools` + `thinkingLevel` 기반 멀티턴 추론 루프 |
+| 조항 분류 / 로컬 검증 (`classifyModel`, `askDeviceModel`) | `InferenceMode.ONLY_ON_DEVICE` | 조항별 SCR 생성 및 `ask_device` O/X 응답 (structured output, 단발) |
+| 하이브리드 에이전트 — Standard (`createAgentModel`) | `InferenceMode.ONLY_IN_CLOUD` | `tools` + `thinkingLevel` 기반 멀티턴 추론 루프 (온디바이스는 function calling 미지원) |
+| 하이브리드 에이전트 — Strict (`createAgentModel`, `createStrictOnDeviceModel`) | `InferenceMode.PREFER_IN_CLOUD` (예산 내) / `ONLY_IN_CLOUD` (예산 초과·Nano 미지원) / `ONLY_ON_DEVICE` (타임아웃 대체) | 원문 0바이트(SCR enum만 전송) 단발 JSON 리뷰. 클라우드 `FETCH_ERROR`(429·오프라인 등) 시 SDK가 온디바이스 Nano(`maxItems: 3`)로 자동 전환하고, 타임아웃(`AbortError`) 시에는 `hydrogen` 시도 후 Nano를 직접 호출 |
 
 - **금지**: 마스킹 및 분류에 `PREFER_ON_DEVICE`를 쓰지 않는다. Nano가 없거나 다운로드 중이면 원문을 클라우드로 보낸다.
 - **금지**: 정규식만으로 마스킹한 텍스트는 외부로 보내지 않는다. Nano가 없으면 **Strict 모드(SCR만 전송)**를 강제하거나, 사용자가 마커 편집 UI로 직접 확인한 조항만 허용한다.
