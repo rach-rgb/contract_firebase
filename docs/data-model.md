@@ -16,7 +16,7 @@ users/{uid}/analyses/{analysisId}
   source: "cloud" | "on-device"     // 분석을 수행한 위치
   model: string                     // 예: gemini-3.8-flash
   maskedText: string                // 선택
-  result: { summary, contractType, keyTerms[], risks[] }   // placeholder 상태 그대로
+  result: { contractType, keyTerms[], risks[] }   // placeholder 상태 그대로
 ```
 - 저장된 결과는 placeholder 상태이므로, 다시 열었을 때 원문 값은 복원되지 않는다.
 

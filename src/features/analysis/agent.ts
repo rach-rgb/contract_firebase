@@ -160,10 +160,8 @@ export function buildScrFallbackAnalysis(
   // With no cloud claims, the verifier returns exactly the on-device findings, sorted.
   const { risks } = verifyReview([], { scrClauses, perspective, entries: [] });
 
-  const issueLabel = risks.length === 1 ? "potential issue" : "potential issues";
   return {
     source: "on-device",
-    summary: `On-device screening reviewed ${countClauses(scrClauses)} clauses and flagged ${risks.length} ${issueLabel}.`,
     risks,
     ...(fallbackReason ? { fallbackReason } : {}),
   };
@@ -283,7 +281,6 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
       analysis: {
         source: "cloud",
         inferenceSource,
-        summary: "",
         risks: check.risks,
         verifier: { rejected: check.rejected, restored: check.restored },
       },

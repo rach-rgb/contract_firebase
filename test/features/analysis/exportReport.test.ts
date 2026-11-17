@@ -12,7 +12,6 @@ const report = (title = "[PARTY_1] NDA"): Report => ({
   contractType: "NDA",
   date: "2026-11-12",
   source: "cloud",
-  summary: "Mutual NDA with a broad definition.",
   findings: [
     { severity: "LOW", issue: "Minor term." },
     { severity: "HIGH", clauseRef: "§4", issue: "Unlimited liability.", suggestion: "Add a cap." },
@@ -27,10 +26,6 @@ describe("buildReport", () => {
       - Contract type: NDA
       - Date: 2026-11-12
       - Analyzed by: Gemini
-
-      ## Summary
-
-      Mutual NDA with a broad definition.
 
       ## Findings (2)
 

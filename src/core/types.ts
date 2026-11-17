@@ -56,7 +56,6 @@ export interface Analysis {
   source: "cloud" | "on-device";
   /** SDK-reported inference location when a hybrid/strict review completes. */
   inferenceSource?: InferenceSourceType;
-  summary: string;
   risks: Risk[];
   fallbackReason?: CloudFallbackReason;
   /** What the local verifier changed in the cloud review. */
@@ -96,7 +95,6 @@ export interface HistoryEntry {
   maskCount: number;
   /** Risk counts of the full analysis, even when fewer findings fit in the cookie. */
   counts: Record<Severity, number>;
-  summary: string;
   /** Highest severity first; may hold fewer than the counts say. */
   findings: HistoryFinding[];
 }

@@ -2,14 +2,6 @@
 .result {
   max-width: 720px;
 }
-.summary {
-  font:
-    400 1.2rem/1.65 "Source Serif 4",
-    Georgia,
-    serif;
-  margin: 0 0 30px;
-  max-width: 62ch;
-}
 .rest {
   border-bottom: 2px dotted var(--device);
   cursor: help;

@@ -42,7 +42,6 @@ export function buildEntry(analysis: Analysis, masked: MaskResult, meta: EntryMe
     source: analysis.source,
     maskCount: masked.map.size,
     counts: countBySeverity(analysis.risks),
-    summary: analysis.summary,
     findings: bySeverity(analysis.risks).map(({ severity, clauseRef, issue, suggestion }) => ({
       severity,
       clauseRef,
