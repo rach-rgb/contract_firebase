@@ -188,20 +188,22 @@ npm run eval:update   # 결과를 다시 저장 (eval/results/<평가>.json)
 
 ### 결과 (eval/results/scr-findings.json, test 123건)
 
-| 발견 | 정밀도 | 재현율 | F1 |
-| --- | --- | --- | --- |
-| 반환·파기 없음 | 1.000 | 0.163 | 0.280 |
-| 예외 조항 없음 | 0.947 | 0.692 | 0.800 |
-| 강제 공개 통지 없음 | 0.844 | 0.826 | 0.835 |
-| 비유인 | 1.000 | 0.929 | 0.963 |
-| 과도한 정의 | 1.000 | 0.222 | 0.364 |
+| 발견 | 정밀도 (95% CI) | 재현율 (95% CI) | F1 | 중복 제외 F1 (121건) |
+| --- | --- | --- | --- | --- |
+| 반환·파기 없음 | 1.000 (0.785–1.000) | 0.163 (0.100–0.255) | 0.280 | 0.283 |
+| 예외 조항 없음 | 0.947 (0.754–0.991) | 0.692 (0.500–0.835) | 0.800 | 0.791 |
+| 강제 공개 통지 없음 | 0.844 (0.712–0.923) | 0.826 (0.693–0.909) | 0.835 | 0.831 |
+| 비유인 | 1.000 (0.871–1.000) | 0.929 (0.774–0.980) | 0.963 | 0.962 |
+| 과도한 정의 | 1.000 (0.676–1.000) | 0.222 (0.117–0.381) | 0.364 | 0.478 (보강 후) |
 
 | | 수정 전 | 수정 후 |
 | --- | --- | --- |
 | 발견이 하나도 없는 NDA (test) | 91 / 123 (74%) | **35 / 123 (28%)** |
 | 비유인 재현율 (test) | 0.43 | **0.93** |
 
-- 수정 전 수치는 이전 코드(`fix/long-clauses`)로 test에서 한 번 잰 값이다.
+- 수정 전 수치는 이전 코드(`fix/long-clauses`)로 test에서 한 번 잰 값이다. 95% 신뢰구간은 Wilson score interval(`eval/metrics.ts`)이다.
+- **중복 문서 제외(`testDeduplicated`, 121건)**: ContractNLI 원본에는 공백 정규화 기준 중복 문서가 3쌍 있다(`train+dev` 내부 `#515`·`#548`, `test` 내부 `#52`·`#97`, `train+dev` `#538`과 `test` `#537`). `test`에서 중복 2건(`#97`, `#537`)을 뺀 121건 집계도 `eval/results/scr-findings.json`에 함께 남긴다.
+- **과도한 정의(`OVERBROAD_DEFINITION`) 재현율 보강**: `train+dev`에서 놓친 문장만 보고 `whether ... marked ... or not`, `does not need to be marked`, `failure ... to be marked`, `absence of ... mark/legend`, `unless specifically designated as non-confidential`, `deemed by its nature to be confidential` 등을 추가하고 법원 명령 예외 조항 오탐(`shall not apply to information whether or not designated`)을 제외했다. `train+dev`(484건) 기준 정밀도 `0.857 → 0.950`, 재현율 `0.197 → 0.467`(F1 `0.320 → 0.626`)로 올랐으나, `test`를 두 번 보고 고친 셈이 되지 않도록 위 표의 `test` 보고 수치는 첫 측정값(`0.222` / F1 `0.364`)으로 고정한다(결과 파일 `eval/results/scr-findings.json`에는 현재 코드 수치인 정밀도 `1.000`, 재현율 `0.306`, F1 `0.468`이 저장된다).
 - 반환·파기의 재현율이 낮은 이유: 라벨은 "종료 시" 반환·파기인데, 검사는 "요청 시 반환"처럼 다른 때의 반환 의무도 있음으로 본다. 반환 의무가 아예 없을 때만 "없음"이라고 말하므로 틀리는 일은 드물다.
 - 강제 공개 통지: 법적 요구 문구(subpoena, required by law, court order 등) 앞뒤 600자 안에 통지 단어(notify, notice, inform, advise)가 있으면 "있음"으로 본다. 처음에는 `inform`이 "information"에도 걸려 통지 검사가 사실상 동작하지 않았는데, 단위 테스트에서 발견해 고쳤다.
 - `INJUNCTIVE_RELIEF_NO_BOND`(담보 없는 금지명령)는 ContractNLI에 라벨이 없어 정확도를 재지 못한다. test에서 13건(11%)에 나왔고, train+dev에서 걸린 문장 9개를 읽어 모두 담보 면제 문장임을 확인했다.

@@ -127,6 +127,47 @@ Liquidated damages of USD 500,000 apply.`;
     expect(rows.map((r) => r.issueCode)).toEqual(["PERPETUAL_SURVIVAL"]);
   });
 
+  it.each([
+    [
+      "whether or not formally designated",
+      "Information is covered whether or not such information is formally designated as confidential.",
+    ],
+    [
+      "does not need to be marked",
+      "The Information does not need to be identified as or marked confidential.",
+    ],
+    [
+      "failure to mark does not affect status",
+      "The failure of any Confidential Information to be marked as confidential shall not affect its status.",
+    ],
+    [
+      "unless specifically designated as non-confidential",
+      "All information received from the Company is Confidential Information, unless it is specifically designated as non-confidential.",
+    ],
+    [
+      "deemed by its nature",
+      "Confidential Information includes information that is marked confidential or should be deemed by its nature to be confidential.",
+    ],
+  ])("flags an overbroad definition (%s)", (_, text) => {
+    const rows = classifyClauseByKeywords({
+      clauseId: "C2",
+      heading: "1. Confidential Information",
+      text,
+      injectionFlag: false,
+    });
+    expect(rows.map((r) => r.issueCode)).toContain("OVERBROAD_DEFINITION");
+  });
+
+  it("does not flag a court-order exclusion that mentions 'whether or not designated'", () => {
+    const rows = classifyClauseByKeywords({
+      clauseId: "C5",
+      heading: "5. Exclusions",
+      text: "The obligations herein shall not apply to information whether or not designated as Proprietary Information which is disclosed pursuant to a valid order of a court.",
+      injectionFlag: false,
+    });
+    expect(rows.map((r) => r.issueCode)).toEqual(["NONE"]);
+  });
+
   it("counts clauses, not SCR rows", () => {
     const rows = [
       ...classifyClauseByKeywords({
