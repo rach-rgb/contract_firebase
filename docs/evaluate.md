@@ -233,7 +233,7 @@ npm run eval:update   # 결과를 다시 저장 (eval/results/<평가>.json)
 
 | 항목 (전체 1,117건 과마스킹) | 수정 전 | 수정 후 |
 | --- | --- | --- |
-| `[NUM_REDACTED]` 전체 | 16,401 | **5,811** |
+| `[NUM_REDACTED]` 전체 | 16,401 | **5,809** |
 | 그중 단독 4자리 연도 (`19xx`/`20xx`) | 9,772 (59.6%) | **0 (0%)** |
 | 조항·법령 번호 (`Section 1542` 등) | 107 | 107 |
 | 표준 규격 번호 (`ISO 27001` 등) | 31 | 31 |
@@ -243,7 +243,7 @@ npm run eval:update   # 결과를 다시 저장 (eval/results/<평가>.json)
 - **회사명 규칙(`org-name`)을 `shared/masking-rules.json`의 `PARTY` 규칙으로 이동**: 이전에는 Gatekeeper(`src/core/gatekeeper.ts`)에만 `ORG_SUFFIX_RE`가 있어 잡힌 회사명도 `[PARTY_REDACTED]`로 바뀌어 결과 화면에서 원래 이름으로 복원되지 않았다. 이제 1차 `regexMask`가 `[PARTY_N]`으로 먼저 치환하고, Gatekeeper도 같은 `shared/masking-rules.json`의 `PARTY` 규칙을 읽어 쓴다.
 - **법인명 표기 변형과 경계 보강**: 접미사 앞 쉼표(`, Inc.`), 대문자(`INC.`, `LIMITED`, `CORPORATION`, `CO., LTD.`), 마침표 없는 접미사(`Google Inc`), `Corporation`, `Limited`, `Incorporated`, `L.L.C.`, 이름 내부의 연결어(`of`, `&`)를 인정한다. 줄바꿈(`\n`)이나 문장 끝 마침표, `Agreement`·`Between`·`By`·`And`·직함(`President`, `General Counsel`, `CEO`)에서 끊어 앞 문장을 삼키지 않게 했다. (남은 삼킴 48건 중 상당수는 계약서 본문이 `Nissin Kogyo Holdings USA, Inc.`나 `The Meet Group, Inc.`인데 CUAD 라벨이 뒷부분 `USA, Inc.`·`Meet Group, Inc.`만 별도 답안으로 함께 적어 둔 경우다.)
 - **미국식 전화번호·달러 금액(`AMOUNT`) 규칙 추가**: `(415) 555-0199` 같은 괄호 지역번호 및 3자리 지역번호 전화번호와 `$250,000`, `US$1.5 million`, `USD 50,000` 형태의 금액 규칙(`currency-amount`)을 `shared/masking-rules.json`에 추가했다.
-- **단독 4자리 연도(`19xx`/`20xx`) 예외**: Gatekeeper의 `LONG_NUMBER_RE`가 가린 숫자 16,401건 중 9,772건(59.6%)이 단독 연도였고, 추가로 `$1,000` 같은 금액 숫자가 `[AMOUNT_N]`으로 먼저 치환되면서 `[NUM_REDACTED]`는 5,811건으로 줄었다. 연도 단독으로는 당사자를 특정하기 어렵고 존속 기간·법령 연도 해석에 필요하므로 단독 4자리 연도는 가리지 않는다(하이픈이 이어지는 `2026-0091` 형태와 5자리 이상 숫자는 그대로 가린다).
+- **단독 4자리 연도(`19xx`/`20xx`) 예외**: Gatekeeper의 `LONG_NUMBER_RE`가 가린 숫자 16,401건 중 9,772건(59.6%)이 단독 연도였고, 추가로 `$1,000` 같은 금액 숫자가 `[AMOUNT_N]`으로 먼저 치환되면서 `[NUM_REDACTED]`는 5,809건으로 줄었다. 연도 단독으로는 당사자를 특정하기 어렵고 존속 기간·법령 연도 해석에 필요하므로 단독 4자리 연도는 가리지 않는다(하이픈이 이어지는 `2026-0091` 형태와 5자리 이상 숫자는 그대로 가린다).
 
 ## 앞으로
 

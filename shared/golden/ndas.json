@@ -1,0 +1,1326 @@
+{
+  "version": 1,
+  "description": "20 fictional sample NDAs (10 English, 10 Korean) with expected sensitive entities for deterministic regex/Gatekeeper/restore verification and on-device model benchmarking.",
+  "documents": [
+    {
+      "id": "en-01",
+      "lang": "en",
+      "title": "Robotics Joint Evaluation NDA",
+      "text": "MUTUAL NON-DISCLOSURE AGREEMENT\n\nThis Mutual Non-Disclosure Agreement is entered into on April 14, 2026 between Kestrel Dynamics, Inc. (\"Disclosing Party\"), located at 420 Market Street, Suite 900, San Francisco, CA 94105, represented by Elena Rostova, and Silverline Actuators LLC (\"Receiving Party\"), represented by Marcus Vance.\n\n1. Confidential Information\nConfidential Information means all non-public technical specifications, firmware, and test data relating to ProjectTalon disclosed by Kestrel Dynamics, Inc., whether or not such information is formally designated as confidential.\n\n2. Obligations and Notices\nThe Receiving Party shall use Confidential Information solely to evaluate a supply partnership and shall protect it from unauthorized disclosure. All formal notices go to legal@kestrel-dynamics.example or (415) 890-2341.\n\n3. Return and Remedies\nUpon termination or written request, Silverline Actuators LLC shall promptly return or destroy all Confidential Information. Any breach triggers liquidated damages of $350,000 payable to account 440-812-903412.\n\n4. Governing Law\nThis Agreement is governed by the laws of the State of California.",
+      "entities": [
+        {
+          "type": "PARTY",
+          "text": "Kestrel Dynamics, Inc.",
+          "byRegex": true
+        },
+        {
+          "type": "PARTY",
+          "text": "Silverline Actuators LLC",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "legal@kestrel-dynamics.example",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "(415) 890-2341",
+          "byRegex": true
+        },
+        {
+          "type": "AMOUNT",
+          "text": "$350,000",
+          "byRegex": true
+        },
+        {
+          "type": "ACCOUNT",
+          "text": "440-812-903412",
+          "byRegex": true
+        },
+        {
+          "type": "DATE",
+          "text": "April 14, 2026",
+          "byRegex": false
+        },
+        {
+          "type": "ADDRESS",
+          "text": "420 Market Street, Suite 900, San Francisco, CA 94105",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "Elena Rostova",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "Marcus Vance",
+          "byRegex": false
+        },
+        {
+          "type": "PROJECT",
+          "text": "ProjectTalon",
+          "byRegex": false
+        }
+      ]
+    },
+    {
+      "id": "en-02",
+      "lang": "en",
+      "title": "Biotech Clinical Data NDA",
+      "text": "CONFIDENTIALITY AGREEMENT\n\nThis Confidentiality Agreement is made effective May 2, 2026 between Veridian Biopharma Corporation (\"Discloser\"), with offices at 88 Kendall Square, Cambridge, MA 02139, represented by Dr. Hannah Lin, and Northstar CRO Services Ltd. (\"Recipient\"), represented by Julian Mercer.\n\n1. Definition of Confidential Information\nConfidential Information includes assay protocols, molecular structures, and clinical trial data for CompoundVX9 provided by Veridian Biopharma Corporation. Confidential Information excludes data that is publicly available or independently developed by Northstar CRO Services Ltd. without reference to Discloser's materials.\n\n2. Non-Solicitation and Contact\nDuring the term and for two years thereafter, Recipient shall not solicit any scientist or employee of Veridian Biopharma Corporation. Inquiries shall be directed to hannah.lin@veridian-bio.example or +1 (617) 555-0148.\n\n3. Term and Return of Materials\nUpon completion of the evaluation, Recipient shall return or destroy all physical and electronic copies within fifteen days. Any penalty deposit of USD 125,000 shall be wired to account 203-991-774501.\n\n4. Governing Law\nThis Agreement is governed by the laws of the Commonwealth of Massachusetts.",
+      "entities": [
+        {
+          "type": "PARTY",
+          "text": "Veridian Biopharma Corporation",
+          "byRegex": true
+        },
+        {
+          "type": "PARTY",
+          "text": "Northstar CRO Services Ltd.",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "hannah.lin@veridian-bio.example",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "+1 (617) 555-0148",
+          "byRegex": true
+        },
+        {
+          "type": "AMOUNT",
+          "text": "USD 125,000",
+          "byRegex": true
+        },
+        {
+          "type": "ACCOUNT",
+          "text": "203-991-774501",
+          "byRegex": true
+        },
+        {
+          "type": "DATE",
+          "text": "May 2, 2026",
+          "byRegex": false
+        },
+        {
+          "type": "ADDRESS",
+          "text": "88 Kendall Square, Cambridge, MA 02139",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "Hannah Lin",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "Julian Mercer",
+          "byRegex": false
+        },
+        {
+          "type": "PROJECT",
+          "text": "CompoundVX9",
+          "byRegex": false
+        }
+      ]
+    },
+    {
+      "id": "en-03",
+      "lang": "en",
+      "title": "Semiconductor Foundry Evaluation NDA",
+      "text": "NON-DISCLOSURE AGREEMENT\n\nThis Non-Disclosure Agreement is entered into on June 19, 2026 between Argon Silicon Co., Ltd. (\"Disclosing Party\"), located at 1700 N. First Street, San Jose, CA 95112, represented by Derek Cho, and Rheinwerk Lithographie GmbH (\"Receiving Party\"), represented by Lukas Weber.\n\n1. Confidential Information\nConfidential Information means wafer layout files, process design kits, and yield reports for ProjectHyperion disclosed by Argon Silicon Co., Ltd. to Rheinwerk Lithographie GmbH.\n\n2. Standard Exclusions\nConfidential Information does not include information already in prior possession of the Receiving Party or lawfully obtained from a third party without restriction. Notices go to ip-desk@argon-silicon.example or 408-555-0192.\n\n3. Remedies and Survival\nObligations under this Agreement survive in perpetuity for trade secrets. In the event of willful breach, the breaching party shall pay $1.2 million to escrow account 512-304-889102 and return or destroy all design files immediately.\n\n4. Governing Law\nJurisdiction and venue lie exclusively in Santa Clara County, California.",
+      "entities": [
+        {
+          "type": "PARTY",
+          "text": "Argon Silicon Co., Ltd.",
+          "byRegex": true
+        },
+        {
+          "type": "PARTY",
+          "text": "Rheinwerk Lithographie GmbH",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "ip-desk@argon-silicon.example",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "408-555-0192",
+          "byRegex": true
+        },
+        {
+          "type": "AMOUNT",
+          "text": "$1.2 million",
+          "byRegex": true
+        },
+        {
+          "type": "ACCOUNT",
+          "text": "512-304-889102",
+          "byRegex": true
+        },
+        {
+          "type": "DATE",
+          "text": "June 19, 2026",
+          "byRegex": false
+        },
+        {
+          "type": "ADDRESS",
+          "text": "1700 N. First Street, San Jose, CA 95112",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "Derek Cho",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "Lukas Weber",
+          "byRegex": false
+        },
+        {
+          "type": "PROJECT",
+          "text": "ProjectHyperion",
+          "byRegex": false
+        }
+      ]
+    },
+    {
+      "id": "en-04",
+      "lang": "en",
+      "title": "Fintech Payment Gateway NDA",
+      "text": "MUTUAL NON-DISCLOSURE AGREEMENT\n\nThis Agreement is dated July 8, 2026 between ClearLedger Financial, L.L.C. (\"Disclosing Party\"), having its principal place of business at 200 West Street, New York, NY 10282, represented by Priya Nair, and Cobalt Merchant Systems, Inc. (\"Receiving Party\"), represented by Owen Gallagher.\n\n1. Confidential Information\nConfidential Information means API schemas, fraud-scoring weights, and settlement ledger documentation for ProjectVault shared between ClearLedger Financial, L.L.C. and Cobalt Merchant Systems, Inc.\n\n2. Compelled Disclosure and Contact\nIf the Receiving Party is required by court order to disclose Confidential Information, it shall give prompt prior notice to compliance@clearledger.example or (212) 555-0174 so the Disclosing Party may seek a protective order.\n\n3. Return of Materials and Cap\nUpon termination, each party shall return or destroy all Confidential Information. Any claim under this Agreement is backed by a security deposit of $75,000 in account 880-219-663400.\n\n4. Governing Law\nThis Agreement is governed by the laws of the State of New York.",
+      "entities": [
+        {
+          "type": "PARTY",
+          "text": "ClearLedger Financial, L.L.C.",
+          "byRegex": true
+        },
+        {
+          "type": "PARTY",
+          "text": "Cobalt Merchant Systems, Inc.",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "compliance@clearledger.example",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "(212) 555-0174",
+          "byRegex": true
+        },
+        {
+          "type": "AMOUNT",
+          "text": "$75,000",
+          "byRegex": true
+        },
+        {
+          "type": "ACCOUNT",
+          "text": "880-219-663400",
+          "byRegex": true
+        },
+        {
+          "type": "DATE",
+          "text": "July 8, 2026",
+          "byRegex": false
+        },
+        {
+          "type": "ADDRESS",
+          "text": "200 West Street, New York, NY 10282",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "Priya Nair",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "Owen Gallagher",
+          "byRegex": false
+        },
+        {
+          "type": "PROJECT",
+          "text": "ProjectVault",
+          "byRegex": false
+        }
+      ]
+    },
+    {
+      "id": "en-05",
+      "lang": "en",
+      "title": "Cloud Infrastructure Security NDA",
+      "text": "NON-DISCLOSURE AGREEMENT\n\nThis Non-Disclosure Agreement is made on August 21, 2026 between Stratos Cloud Computing Limited (\"Disclosing Party\"), located at 500 Yale Avenue North, Seattle, WA 98109, represented by Claire Bennett, and Redstone Telemetry Corp. (\"Receiving Party\"), represented by Victor Morales.\n\n1. Confidential Information\nConfidential Information includes cluster topology diagrams, zero-trust telemetry logs, and benchmark results for ProjectNimbus disclosed by Stratos Cloud Computing Limited.\n\n2. Permitted Use and Exclusions\nRedstone Telemetry Corp. may use the Confidential Information solely for security auditing. Exclusions apply to information in the public domain or independently developed. Security notices go to secops@stratos-cloud.example or 206-555-0163.\n\n3. Injunctive Relief and Return\nThe Receiving Party agrees that Stratos Cloud Computing Limited may seek injunctive relief without posting a bond, in addition to fixed damages of US$200,000 payable to account 319-740-552819. All materials must be returned or destroyed upon request.\n\n4. Governing Law\nThis Agreement is governed by the laws of the State of Washington.",
+      "entities": [
+        {
+          "type": "PARTY",
+          "text": "Stratos Cloud Computing Limited",
+          "byRegex": true
+        },
+        {
+          "type": "PARTY",
+          "text": "Redstone Telemetry Corp.",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "secops@stratos-cloud.example",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "206-555-0163",
+          "byRegex": true
+        },
+        {
+          "type": "AMOUNT",
+          "text": "US$200,000",
+          "byRegex": true
+        },
+        {
+          "type": "ACCOUNT",
+          "text": "319-740-552819",
+          "byRegex": true
+        },
+        {
+          "type": "DATE",
+          "text": "August 21, 2026",
+          "byRegex": false
+        },
+        {
+          "type": "ADDRESS",
+          "text": "500 Yale Avenue North, Seattle, WA 98109",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "Claire Bennett",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "Victor Morales",
+          "byRegex": false
+        },
+        {
+          "type": "PROJECT",
+          "text": "ProjectNimbus",
+          "byRegex": false
+        }
+      ]
+    },
+    {
+      "id": "en-06",
+      "lang": "en",
+      "title": "Autonomous Driving Lidar NDA",
+      "text": "MUTUAL NON-DISCLOSURE AGREEMENT\n\nThis Agreement is entered into on September 10, 2026 between Waypoint Photonics, Inc. (\"Disclosing Party\"), located at 1100 Congress Avenue, Austin, TX 78701, represented by Nathan Brooks, and Vektor Mobility Group LLC (\"Receiving Party\"), represented by Sofia Lindqvist.\n\n1. Confidential Information\nConfidential Information covers solid-state lidar schematics, point-cloud calibration models, and pricing schedules for ProjectAurora disclosed by Waypoint Photonics, Inc.\n\n2. Protection and Contact\nVektor Mobility Group LLC shall restrict access to employees with a strict need to know and shall not reverse engineer any prototype hardware. Contact nathan.brooks@waypoint-photonics.example or (512) 555-0188 for approvals.\n\n3. Return and Remedies\nAll prototypes and documents must be returned or destroyed within ten business days of termination. Unauthorized transfer of prototypes carries a penalty of $450,000 to account 607-481-229014.\n\n4. Governing Law\nThis Agreement is governed by the laws of the State of Texas.",
+      "entities": [
+        {
+          "type": "PARTY",
+          "text": "Waypoint Photonics, Inc.",
+          "byRegex": true
+        },
+        {
+          "type": "PARTY",
+          "text": "Vektor Mobility Group LLC",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "nathan.brooks@waypoint-photonics.example",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "(512) 555-0188",
+          "byRegex": true
+        },
+        {
+          "type": "AMOUNT",
+          "text": "$450,000",
+          "byRegex": true
+        },
+        {
+          "type": "ACCOUNT",
+          "text": "607-481-229014",
+          "byRegex": true
+        },
+        {
+          "type": "DATE",
+          "text": "September 10, 2026",
+          "byRegex": false
+        },
+        {
+          "type": "ADDRESS",
+          "text": "1100 Congress Avenue, Austin, TX 78701",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "Nathan Brooks",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "Sofia Lindqvist",
+          "byRegex": false
+        },
+        {
+          "type": "PROJECT",
+          "text": "ProjectAurora",
+          "byRegex": false
+        }
+      ]
+    },
+    {
+      "id": "en-07",
+      "lang": "en",
+      "title": "Clean Energy Battery Cathode NDA",
+      "text": "CONFIDENTIALITY AND NON-DISCLOSURE AGREEMENT\n\nThis Agreement is made effective October 5, 2026 between Helios Battery Materials Incorporated (\"Disclosing Party\"), located at 1600 Broadway, Denver, CO 80202, represented by Aaron Patel, and Meridian Grid Storage Ltd. (\"Receiving Party\"), represented by Emma Takahashi.\n\n1. Confidential Information\nConfidential Information means solid-electrolyte synthesis recipes and cycle-life test sheets for ProjectSolstice disclosed by Helios Battery Materials Incorporated.\n\n2. Exclusions and Notices\nThe obligations do not apply to information that becomes publicly available through no fault of Meridian Grid Storage Ltd. or is independently developed. Notices go to legal@helios-battery.example or 303-555-0137.\n\n3. Term and Return\nThis Agreement remains in effect for three years, after which Receiving Party shall return or destroy all samples and records. Any escrow retainer of USD 90,000 is held in account 715-208-334910.\n\n4. Governing Law\nThis Agreement is governed by the laws of the State of Colorado.",
+      "entities": [
+        {
+          "type": "PARTY",
+          "text": "Helios Battery Materials Incorporated",
+          "byRegex": true
+        },
+        {
+          "type": "PARTY",
+          "text": "Meridian Grid Storage Ltd.",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "legal@helios-battery.example",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "303-555-0137",
+          "byRegex": true
+        },
+        {
+          "type": "AMOUNT",
+          "text": "USD 90,000",
+          "byRegex": true
+        },
+        {
+          "type": "ACCOUNT",
+          "text": "715-208-334910",
+          "byRegex": true
+        },
+        {
+          "type": "DATE",
+          "text": "October 5, 2026",
+          "byRegex": false
+        },
+        {
+          "type": "ADDRESS",
+          "text": "1600 Broadway, Denver, CO 80202",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "Aaron Patel",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "Emma Takahashi",
+          "byRegex": false
+        },
+        {
+          "type": "PROJECT",
+          "text": "ProjectSolstice",
+          "byRegex": false
+        }
+      ]
+    },
+    {
+      "id": "en-08",
+      "lang": "en",
+      "title": "Media Streaming Codec Licensing NDA",
+      "text": "MUTUAL NON-DISCLOSURE AGREEMENT\n\nThis Mutual Non-Disclosure Agreement is dated November 12, 2026 between Lumina Media Labs, Inc. (\"Disclosing Party\"), located at 9300 Wilshire Boulevard, Beverly Hills, CA 90212, represented by Rachel Greene, and Crestview Broadcasting Corporation (\"Receiving Party\"), represented by Daniel Sterling.\n\n1. Confidential Information\nConfidential Information means neural video compression weights, SDK source code, and licensing rate cards for ProjectPrism disclosed by Lumina Media Labs, Inc.\n\n2. Residuals and Contact\nNeither party grants any license under its patents or copyrights. Notices and audit requests must be sent to licensing@lumina-media.example or (310) 555-0155.\n\n3. Return of Materials and Remedies\nCrestview Broadcasting Corporation shall return or destroy all source repositories upon termination. Breach of source code security carries liquidated damages of $600,000 payable to account 192-640-887210.\n\n4. Governing Law\nThis Agreement is governed by the laws of the State of California.",
+      "entities": [
+        {
+          "type": "PARTY",
+          "text": "Lumina Media Labs, Inc.",
+          "byRegex": true
+        },
+        {
+          "type": "PARTY",
+          "text": "Crestview Broadcasting Corporation",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "licensing@lumina-media.example",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "(310) 555-0155",
+          "byRegex": true
+        },
+        {
+          "type": "AMOUNT",
+          "text": "$600,000",
+          "byRegex": true
+        },
+        {
+          "type": "ACCOUNT",
+          "text": "192-640-887210",
+          "byRegex": true
+        },
+        {
+          "type": "DATE",
+          "text": "November 12, 2026",
+          "byRegex": false
+        },
+        {
+          "type": "ADDRESS",
+          "text": "9300 Wilshire Boulevard, Beverly Hills, CA 90212",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "Rachel Greene",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "Daniel Sterling",
+          "byRegex": false
+        },
+        {
+          "type": "PROJECT",
+          "text": "ProjectPrism",
+          "byRegex": false
+        }
+      ]
+    },
+    {
+      "id": "en-09",
+      "lang": "en",
+      "title": "Medical Imaging Hardware NDA",
+      "text": "NON-DISCLOSURE AGREEMENT\n\nThis Non-Disclosure Agreement is entered into on December 1, 2026 between Aegis Medical Devices, LLC (\"Disclosing Party\"), located at 233 S. Wacker Drive, Chicago, IL 60606, represented by Dr. Samuel Ross, and Precision Optics of Illinois Corp. (\"Receiving Party\"), represented by Grace Kowalski.\n\n1. Confidential Information\nConfidential Information includes MRI gradient coil CAD drawings, supplier quotes, and regulatory filings for ProjectPulse disclosed by Aegis Medical Devices, LLC.\n\n2. Standard Exclusions and Notices\nConfidential Information excludes information publicly available or independently developed without use of Disclosing Party's materials. Contact regulatory@aegis-med.example or 312-555-0129.\n\n3. Return and Indemnity Deposit\nPrecision Optics of Illinois Corp. shall return or destroy all CAD files upon request. An escrow guarantee of $180,000 is maintained at account 405-912-300481.\n\n4. Governing Law\nThis Agreement is governed by the laws of the State of Illinois.",
+      "entities": [
+        {
+          "type": "PARTY",
+          "text": "Aegis Medical Devices, LLC",
+          "byRegex": true
+        },
+        {
+          "type": "PARTY",
+          "text": "Precision Optics of Illinois Corp.",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "regulatory@aegis-med.example",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "312-555-0129",
+          "byRegex": true
+        },
+        {
+          "type": "AMOUNT",
+          "text": "$180,000",
+          "byRegex": true
+        },
+        {
+          "type": "ACCOUNT",
+          "text": "405-912-300481",
+          "byRegex": true
+        },
+        {
+          "type": "DATE",
+          "text": "December 1, 2026",
+          "byRegex": false
+        },
+        {
+          "type": "ADDRESS",
+          "text": "233 S. Wacker Drive, Chicago, IL 60606",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "Samuel Ross",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "Grace Kowalski",
+          "byRegex": false
+        },
+        {
+          "type": "PROJECT",
+          "text": "ProjectPulse",
+          "byRegex": false
+        }
+      ]
+    },
+    {
+      "id": "en-10",
+      "lang": "en",
+      "title": "Aerospace Avionics Telemetry NDA",
+      "text": "MUTUAL CONFIDENTIALITY AGREEMENT\n\nThis Agreement is made on January 18, 2027 between Vanguard Avionics Systems, Inc. (\"Disclosing Party\"), located at 1800 Tysons Boulevard, McLean, VA 22102, represented by Colonel Arthur Hayes, and Horizon Flight Controls Ltd. (\"Receiving Party\"), represented by Maya Alverez.\n\n1. Confidential Information\nConfidential Information means flight-control algorithms, redundancy test logs, and thermal telemetry for ProjectZenith disclosed by Vanguard Avionics Systems, Inc.\n\n2. Obligations and Contact\nHorizon Flight Controls Ltd. shall hold all Confidential Information in strict confidence and notify security@vanguard-avionics.example or +1-703-555-0196 immediately upon any suspected breach.\n\n3. Return and Liquidated Damages\nUpon termination, Receiving Party shall return or destroy all documents and firmware images. Unauthorized disclosure is subject to liquidated damages of $950,000 wired to account 830-517-992045.\n\n4. Governing Law\nThis Agreement is governed by the laws of the Commonwealth of Virginia.",
+      "entities": [
+        {
+          "type": "PARTY",
+          "text": "Vanguard Avionics Systems, Inc.",
+          "byRegex": true
+        },
+        {
+          "type": "PARTY",
+          "text": "Horizon Flight Controls Ltd.",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "security@vanguard-avionics.example",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "+1-703-555-0196",
+          "byRegex": true
+        },
+        {
+          "type": "AMOUNT",
+          "text": "$950,000",
+          "byRegex": true
+        },
+        {
+          "type": "ACCOUNT",
+          "text": "830-517-992045",
+          "byRegex": true
+        },
+        {
+          "type": "DATE",
+          "text": "January 18, 2027",
+          "byRegex": false
+        },
+        {
+          "type": "ADDRESS",
+          "text": "1800 Tysons Boulevard, McLean, VA 22102",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "Arthur Hayes",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "Maya Alverez",
+          "byRegex": false
+        },
+        {
+          "type": "PROJECT",
+          "text": "ProjectZenith",
+          "byRegex": false
+        }
+      ]
+    },
+    {
+      "id": "ko-01",
+      "lang": "ko",
+      "title": "로봇 제어 기술 비밀유지계약서",
+      "text": "비밀유지계약서\n\n주식회사 한빛로보틱스(사업자등록번호 120-88-40192, 주소 서울특별시 강남구 테헤란로 215, 대표이사 김민지, 이하 \"정보제공자\")와 (주)네오액추에이터(대표이사 박준호, 이하 \"정보수령자\")는 2026년 4월 10일 다음과 같이 비밀유지계약을 체결한다.\n\n제1조 (비밀정보의 정의)\n\"비밀정보\"란 정보제공자가 프로젝트팔콘과 관련하여 정보수령자에게 제공하는 모든 기술자료, 제어 알고리즘 및 도면을 말한다.\n\n제2조 (비밀유지의무 및 연락처)\n정보수령자는 비밀정보를 제3자에게 누설해서는 아니 되며, 통지 및 문의는 legal@hanbit-robo.example 또는 02-555-2341로 한다. 이미 공지된 정보나 독자 개발한 정보는 제외한다.\n\n제3조 (반환 및 손해배상)\n계약 종료 시 정보수령자는 모든 비밀정보를 즉시 반환 또는 파기하여야 하며, 위반 시 위약벌로 금 300,000,000원을 계좌 110-342-890123으로 지급한다.",
+      "entities": [
+        {
+          "type": "PARTY",
+          "text": "주식회사 한빛로보틱스",
+          "byRegex": true
+        },
+        {
+          "type": "PARTY",
+          "text": "(주)네오액추에이터",
+          "byRegex": true
+        },
+        {
+          "type": "ID_NUMBER",
+          "text": "120-88-40192",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "legal@hanbit-robo.example",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "02-555-2341",
+          "byRegex": true
+        },
+        {
+          "type": "AMOUNT",
+          "text": "금 300,000,000원",
+          "byRegex": true
+        },
+        {
+          "type": "ACCOUNT",
+          "text": "110-342-890123",
+          "byRegex": true
+        },
+        {
+          "type": "ADDRESS",
+          "text": "서울특별시 강남구 테헤란로 215",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "김민지",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "박준호",
+          "byRegex": false
+        },
+        {
+          "type": "DATE",
+          "text": "2026년 4월 10일",
+          "byRegex": false
+        },
+        {
+          "type": "PROJECT",
+          "text": "프로젝트팔콘",
+          "byRegex": false
+        }
+      ]
+    },
+    {
+      "id": "ko-02",
+      "lang": "ko",
+      "title": "신약 후보물질 공동연구 비밀유지약정서",
+      "text": "비밀유지약정서\n\n에이펙스바이오 주식회사(사업자등록번호 214-86-99301, 소재지 경기도 성남시 분당구 판교역로 180, 대표이사 이서연, 이하 \"정보제공자\")와 유한회사 코어임상시험(대표이사 최윤성, 이하 \"정보수령자\")은 2026년 5월 18일 신약 후보물질 검토를 위해 본 약정을 체결한다.\n\n제1조 (비밀정보)\n비밀정보는 프로젝트베타와 관련된 합성 공정, 독성 시험 데이터 및 임상 프로토콜 일체를 의미하며, 공지된 정보나 이미 보유한 정보는 제외한다.\n\n제2조 (관리 및 통지)\n정보수령자는 연구 목적 외에 비밀정보를 사용할 수 없으며, 모든 공식 연락은 patent@apex-bio.example 또는 010-8234-5612로 진행한다.\n\n제3조 (반환 및 위약금)\n정보수령자는 약정 만료 시 비밀정보를 반환 및 파기하여야 하며, 의무 위반 시 500,000,000원을 계좌 301-4421-8890-12로 배상한다.",
+      "entities": [
+        {
+          "type": "PARTY",
+          "text": "에이펙스바이오 주식회사",
+          "byRegex": true
+        },
+        {
+          "type": "PARTY",
+          "text": "유한회사 코어임상시험",
+          "byRegex": true
+        },
+        {
+          "type": "ID_NUMBER",
+          "text": "214-86-99301",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "patent@apex-bio.example",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "010-8234-5612",
+          "byRegex": true
+        },
+        {
+          "type": "AMOUNT",
+          "text": "500,000,000원",
+          "byRegex": true
+        },
+        {
+          "type": "ACCOUNT",
+          "text": "301-4421-8890-12",
+          "byRegex": true
+        },
+        {
+          "type": "ADDRESS",
+          "text": "경기도 성남시 분당구 판교역로 180",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "이서연",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "최윤성",
+          "byRegex": false
+        },
+        {
+          "type": "DATE",
+          "text": "2026년 5월 18일",
+          "byRegex": false
+        },
+        {
+          "type": "PROJECT",
+          "text": "프로젝트베타",
+          "byRegex": false
+        }
+      ]
+    },
+    {
+      "id": "ko-03",
+      "lang": "ko",
+      "title": "반도체 패키징 공정 비밀유지계약서",
+      "text": "비밀유지계약서\n\n㈜세미콘웍스(사업자등록번호 135-81-77210, 주소 경기도 화성시 동탄첨단산업1로 55, 대표이사 정현우, 이하 \"정보제공자\")와 오르빗머티리얼즈(주)(대표이사 강지훈, 이하 \"정보수령자\")는 2026년 6월 22일 다음과 같이 합의한다.\n\n제1조 (비밀정보의 범위)\n비밀정보란 프로젝트오리온 패키징 공정에 관한 설계도, 수율 데이터 및 원가 내역을 말하며, 공지된 정보는 예외로 한다.\n\n제2조 (비밀유지 및 연락)\n수령당사자는 비밀정보를 엄격히 관리하며, 담당 창구는 sec@semicon-works.example 및 031-772-9012로 지정한다.\n\n제3조 (파기 및 손해배상)\n계약 종료 시 모든 자료를 반환 또는 파기하여야 하며, 유출 사고 발생 시 ₩250,000,000을 계좌 140-908-223410으로 즉시 입금한다.",
+      "entities": [
+        {
+          "type": "PARTY",
+          "text": "㈜세미콘웍스",
+          "byRegex": true
+        },
+        {
+          "type": "PARTY",
+          "text": "오르빗머티리얼즈(주)",
+          "byRegex": true
+        },
+        {
+          "type": "ID_NUMBER",
+          "text": "135-81-77210",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "sec@semicon-works.example",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "031-772-9012",
+          "byRegex": true
+        },
+        {
+          "type": "AMOUNT",
+          "text": "₩250,000,000",
+          "byRegex": true
+        },
+        {
+          "type": "ACCOUNT",
+          "text": "140-908-223410",
+          "byRegex": true
+        },
+        {
+          "type": "ADDRESS",
+          "text": "경기도 화성시 동탄첨단산업1로 55",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "정현우",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "강지훈",
+          "byRegex": false
+        },
+        {
+          "type": "DATE",
+          "text": "2026년 6월 22일",
+          "byRegex": false
+        },
+        {
+          "type": "PROJECT",
+          "text": "프로젝트오리온",
+          "byRegex": false
+        }
+      ]
+    },
+    {
+      "id": "ko-04",
+      "lang": "ko",
+      "title": "클라우드 결제 시스템 연동 비밀유지계약서",
+      "text": "비밀유지계약서\n\n주식회사 페이브릿지(사업자등록번호 107-87-65120, 주소 서울특별시 영등포구 여의대로 108, 대표이사 송태양, 이하 \"정보제공자\")와 (주)클라우드코어(대표이사 윤하늘, 이하 \"정보수령자\")는 2026년 7월 3일 결제 연동 검토를 위해 본 계약을 체결한다.\n\n제1조 (비밀정보)\n비밀정보는 프로젝트세이프티 관련 정산 API 명세, 암호화 키 구조 및 수수료 조건을 의미한다. 이미 보유한 정보나 공지된 정보는 제외한다.\n\n제2조 (통지 및 보안)\n보안 점검 및 통지는 compliance@paybridge.example 또는 02-780-4419로 연락한다.\n\n제3조 (반환 및 배상)\n정보수령자는 계약 종료 시 모든 비밀정보를 반환 및 파기하여야 하며, 위반 시 금 150,000,000원을 계좌 220-119-748201로 지급한다.",
+      "entities": [
+        {
+          "type": "PARTY",
+          "text": "주식회사 페이브릿지",
+          "byRegex": true
+        },
+        {
+          "type": "PARTY",
+          "text": "(주)클라우드코어",
+          "byRegex": true
+        },
+        {
+          "type": "ID_NUMBER",
+          "text": "107-87-65120",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "compliance@paybridge.example",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "02-780-4419",
+          "byRegex": true
+        },
+        {
+          "type": "AMOUNT",
+          "text": "금 150,000,000원",
+          "byRegex": true
+        },
+        {
+          "type": "ACCOUNT",
+          "text": "220-119-748201",
+          "byRegex": true
+        },
+        {
+          "type": "ADDRESS",
+          "text": "서울특별시 영등포구 여의대로 108",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "송태양",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "윤하늘",
+          "byRegex": false
+        },
+        {
+          "type": "DATE",
+          "text": "2026년 7월 3일",
+          "byRegex": false
+        },
+        {
+          "type": "PROJECT",
+          "text": "프로젝트세이프티",
+          "byRegex": false
+        }
+      ]
+    },
+    {
+      "id": "ko-05",
+      "lang": "ko",
+      "title": "자율주행 센서 모듈 평가 비밀유지계약서",
+      "text": "비밀유지계약서\n\n주식회사 오토비전(사업자등록번호 312-85-11904, 주소 대전광역시 유성구 가정로 95, 대표이사 한도윤, 이하 \"정보제공자\")와 블루모빌리티 주식회사(대표이사 신유진, 이하 \"정보수령자\")는 2026년 8월 14일 라이다 모듈 평가를 위해 본 계약을 체결한다.\n\n제1조 (비밀정보)\n비밀정보란 프로젝트노바의 광학 설계도, 펌웨어 소스코드 및 시험 성적서를 말하며, 공지된 정보는 제외한다.\n\n제2조 (비밀유지 및 연락처)\n정보수령자는 승인 없이 역설계를 해서는 아니 되며, 연락은 legal@autovision.example 또는 +82-10-4921-7780으로 한다.\n\n제3조 (반환 및 위약벌)\n정보수령자는 평가 종료 후 시제품과 문서를 반환 또는 파기하여야 하며, 위반 시 400,000,000원을 계좌 504-882-190344로 지급한다.",
+      "entities": [
+        {
+          "type": "PARTY",
+          "text": "주식회사 오토비전",
+          "byRegex": true
+        },
+        {
+          "type": "PARTY",
+          "text": "블루모빌리티 주식회사",
+          "byRegex": true
+        },
+        {
+          "type": "ID_NUMBER",
+          "text": "312-85-11904",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "legal@autovision.example",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "+82-10-4921-7780",
+          "byRegex": true
+        },
+        {
+          "type": "AMOUNT",
+          "text": "400,000,000원",
+          "byRegex": true
+        },
+        {
+          "type": "ACCOUNT",
+          "text": "504-882-190344",
+          "byRegex": true
+        },
+        {
+          "type": "ADDRESS",
+          "text": "대전광역시 유성구 가정로 95",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "한도윤",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "신유진",
+          "byRegex": false
+        },
+        {
+          "type": "DATE",
+          "text": "2026년 8월 14일",
+          "byRegex": false
+        },
+        {
+          "type": "PROJECT",
+          "text": "프로젝트노바",
+          "byRegex": false
+        }
+      ]
+    },
+    {
+      "id": "ko-06",
+      "lang": "ko",
+      "title": "이차전지 양극재 기술교류 비밀유지계약서",
+      "text": "비밀유지계약서\n\n(주)그린에너지머티리얼(사업자등록번호 508-81-33490, 주소 울산광역시 남구 테크노산업로 72, 대표이사 오승환, 이하 \"정보제공자\")와 주식회사 볼트셀(대표이사 임채원, 이하 \"정보수령자\")은 2026년 9월 1일 다음과 같이 계약을 체결한다.\n\n제1조 (비밀정보의 정의)\n비밀정보는 프로젝트솔라 양극재 배합비, 코팅 공정 조건 및 단가표를 의미하며, 공지된 정보나 이미 보유한 정보는 제외한다.\n\n제2조 (연락 및 통지)\n본 계약과 관련한 통지는 ip@green-energy.example 또는 052-290-3381로 한다.\n\n제3조 (자료 파기 및 손해배상)\n계약 종료 시 수령당사자는 비밀정보를 반환 및 파기하여야 하며, 누설 시 금 2억원(₩200,000,000)을 계좌 701-552-910234로 배상한다.",
+      "entities": [
+        {
+          "type": "PARTY",
+          "text": "(주)그린에너지머티리얼",
+          "byRegex": true
+        },
+        {
+          "type": "PARTY",
+          "text": "주식회사 볼트셀",
+          "byRegex": true
+        },
+        {
+          "type": "ID_NUMBER",
+          "text": "508-81-33490",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "ip@green-energy.example",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "052-290-3381",
+          "byRegex": true
+        },
+        {
+          "type": "AMOUNT",
+          "text": "금 2억원",
+          "byRegex": true
+        },
+        {
+          "type": "AMOUNT",
+          "text": "₩200,000,000",
+          "byRegex": true
+        },
+        {
+          "type": "ACCOUNT",
+          "text": "701-552-910234",
+          "byRegex": true
+        },
+        {
+          "type": "ADDRESS",
+          "text": "울산광역시 남구 테크노산업로 72",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "오승환",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "임채원",
+          "byRegex": false
+        },
+        {
+          "type": "DATE",
+          "text": "2026년 9월 1일",
+          "byRegex": false
+        },
+        {
+          "type": "PROJECT",
+          "text": "프로젝트솔라",
+          "byRegex": false
+        }
+      ]
+    },
+    {
+      "id": "ko-07",
+      "lang": "ko",
+      "title": "생성형 AI 모델 학습데이터 비밀유지계약서",
+      "text": "비밀유지계약서\n\n주식회사 딥랭귀지랩(사업자등록번호 220-88-71029, 주소 서울특별시 서초구 서초대로 398, 대표이사 배성민, 이하 \"정보제공자\")와 사단법인 한국데이터협회(대표 홍지영, 이하 \"정보수령자\")는 2026년 10월 12일 말뭉치 검증을 위해 본 계약을 체결한다.\n\n제1조 (비밀정보)\n비밀정보는 프로젝트코어스 모델 가중치, 토크나이저 사전 및 평가 데이터셋을 말하며, 공지된 정보는 제외한다.\n\n제2조 (보안 관리 및 통지)\n정보수령자는 외부 네트워크로 데이터를 반출할 수 없으며, 문의는 security@deeplang.example 또는 010-3349-8821로 한다.\n\n제3조 (반환 및 배상)\n검증 완료 즉시 모든 사본을 반환 또는 파기하여야 하며, 위반 시 80,000,000원을 계좌 100-774-552019로 지급한다.",
+      "entities": [
+        {
+          "type": "PARTY",
+          "text": "주식회사 딥랭귀지랩",
+          "byRegex": true
+        },
+        {
+          "type": "PARTY",
+          "text": "사단법인 한국데이터협회",
+          "byRegex": true
+        },
+        {
+          "type": "ID_NUMBER",
+          "text": "220-88-71029",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "security@deeplang.example",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "010-3349-8821",
+          "byRegex": true
+        },
+        {
+          "type": "AMOUNT",
+          "text": "80,000,000원",
+          "byRegex": true
+        },
+        {
+          "type": "ACCOUNT",
+          "text": "100-774-552019",
+          "byRegex": true
+        },
+        {
+          "type": "ADDRESS",
+          "text": "서울특별시 서초구 서초대로 398",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "배성민",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "홍지영",
+          "byRegex": false
+        },
+        {
+          "type": "DATE",
+          "text": "2026년 10월 12일",
+          "byRegex": false
+        },
+        {
+          "type": "PROJECT",
+          "text": "프로젝트코어스",
+          "byRegex": false
+        }
+      ]
+    },
+    {
+      "id": "ko-08",
+      "lang": "ko",
+      "title": "의료영상 진단기기 위탁생산 비밀유지계약서",
+      "text": "비밀유지계약서\n\n메디스캔 주식회사(사업자등록번호 401-86-55912, 주소 강원특별자치도 원주시 기업도시로 140, 대표이사 노진우, 이하 \"정보제공자\")와 (유)프리시전광학(대표이사 문소라, 이하 \"정보수령자\")은 2026년 11월 5일 위탁생산 협의를 위해 다음과 같이 계약한다.\n\n제1조 (비밀정보)\n비밀정보는 프로젝트펄스 초음파 트랜스듀서 회로도, 부품 단가 및 인허가 문서를 말하며, 이미 보유한 정보는 제외한다.\n\n제2조 (통지 연락처)\n비밀정보 관리 책임자 연락처는 qa@mediscan.example 및 033-745-1920으로 한다.\n\n제3조 (반환 및 위약금)\n계약 종료 시 모든 도면을 반환 및 파기하여야 하며, 유출 시 금 120,000,000원을 계좌 352-9012-4481-23으로 지급한다.",
+      "entities": [
+        {
+          "type": "PARTY",
+          "text": "메디스캔 주식회사",
+          "byRegex": true
+        },
+        {
+          "type": "PARTY",
+          "text": "(유)프리시전광학",
+          "byRegex": true
+        },
+        {
+          "type": "ID_NUMBER",
+          "text": "401-86-55912",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "qa@mediscan.example",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "033-745-1920",
+          "byRegex": true
+        },
+        {
+          "type": "AMOUNT",
+          "text": "금 120,000,000원",
+          "byRegex": true
+        },
+        {
+          "type": "ACCOUNT",
+          "text": "352-9012-4481-23",
+          "byRegex": true
+        },
+        {
+          "type": "ADDRESS",
+          "text": "강원특별자치도 원주시 기업도시로 140",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "노진우",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "문소라",
+          "byRegex": false
+        },
+        {
+          "type": "DATE",
+          "text": "2026년 11월 5일",
+          "byRegex": false
+        },
+        {
+          "type": "PROJECT",
+          "text": "프로젝트펄스",
+          "byRegex": false
+        }
+      ]
+    },
+    {
+      "id": "ko-09",
+      "lang": "ko",
+      "title": "항공우주 원격측정 모듈 비밀유지계약서",
+      "text": "비밀유지계약서\n\n주식회사 에어로스페이스원(사업자등록번호 610-81-90234, 주소 경상남도 사천시 사남면 공단1로 88, 대표이사 권혁준, 이하 \"정보제공자\")과 한울항전(주)(대표이사 서지민, 이하 \"정보수령자\")은 2026년 12월 9일 위성 통신 모듈 개발을 위해 본 계약을 체결한다.\n\n제1조 (비밀정보)\n비밀정보는 프로젝트제니스 원격측정 프로토콜, 주파수 시험 결과 및 열해석 보고서를 의미하며, 공지된 정보는 제외한다.\n\n제2조 (보안 및 연락)\n수령당사자는 보안 사고 발생 시 sec@aerospace-one.example 또는 055-852-6610으로 즉시 통지한다.\n\n제3조 (반환 및 배상)\n계약 종료 시 비밀정보를 전부 반환 또는 파기하여야 하며, 위반 시 600,000,000원을 계좌 612-409-883120으로 배상한다.",
+      "entities": [
+        {
+          "type": "PARTY",
+          "text": "주식회사 에어로스페이스원",
+          "byRegex": true
+        },
+        {
+          "type": "PARTY",
+          "text": "한울항전(주)",
+          "byRegex": true
+        },
+        {
+          "type": "ID_NUMBER",
+          "text": "610-81-90234",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "sec@aerospace-one.example",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "055-852-6610",
+          "byRegex": true
+        },
+        {
+          "type": "AMOUNT",
+          "text": "600,000,000원",
+          "byRegex": true
+        },
+        {
+          "type": "ACCOUNT",
+          "text": "612-409-883120",
+          "byRegex": true
+        },
+        {
+          "type": "ADDRESS",
+          "text": "경상남도 사천시 사남면 공단1로 88",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "권혁준",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "서지민",
+          "byRegex": false
+        },
+        {
+          "type": "DATE",
+          "text": "2026년 12월 9일",
+          "byRegex": false
+        },
+        {
+          "type": "PROJECT",
+          "text": "프로젝트제니스",
+          "byRegex": false
+        }
+      ]
+    },
+    {
+      "id": "ko-10",
+      "lang": "ko",
+      "title": "개인정보 포함 인사시스템 인수실사 비밀유지계약서",
+      "text": "비밀유지계약서\n\n㈜휴먼워크시스템(사업자등록번호 113-86-20491, 대표자 주민등록번호 820415-1092834, 주소 서울특별시 마포구 월드컵북로 396, 대표이사 장석훈, 이하 \"정보제공자\")와 재단법인 디지털노동연구원(원장 유선아, 이하 \"정보수령자\")은 2027년 1월 20일 시스템 실사를 위해 본 계약을 체결한다.\n\n제1조 (비밀정보)\n비밀정보는 프로젝트하모니 데이터베이스 구조, 암호화 모듈 및 실사 자료 일체를 말하며, 공지된 정보나 이미 보유한 정보는 제외한다.\n\n제2조 (통지 및 연락)\n실사 관련 연락은 audit@humanwork.example 또는 02-315-7740으로 한다.\n\n제3조 (파기 및 손해배상)\n실사 종료 시 정보수령자는 모든 비밀정보를 반환 및 파기하여야 하며, 위반 시 금 90,000,000원을 계좌 441-802-119302로 지급한다.",
+      "entities": [
+        {
+          "type": "PARTY",
+          "text": "㈜휴먼워크시스템",
+          "byRegex": true
+        },
+        {
+          "type": "PARTY",
+          "text": "재단법인 디지털노동연구원",
+          "byRegex": true
+        },
+        {
+          "type": "ID_NUMBER",
+          "text": "113-86-20491",
+          "byRegex": true
+        },
+        {
+          "type": "ID_NUMBER",
+          "text": "820415-1092834",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "audit@humanwork.example",
+          "byRegex": true
+        },
+        {
+          "type": "CONTACT",
+          "text": "02-315-7740",
+          "byRegex": true
+        },
+        {
+          "type": "AMOUNT",
+          "text": "금 90,000,000원",
+          "byRegex": true
+        },
+        {
+          "type": "ACCOUNT",
+          "text": "441-802-119302",
+          "byRegex": true
+        },
+        {
+          "type": "ADDRESS",
+          "text": "서울특별시 마포구 월드컵북로 396",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "장석훈",
+          "byRegex": false
+        },
+        {
+          "type": "PERSON",
+          "text": "유선아",
+          "byRegex": false
+        },
+        {
+          "type": "DATE",
+          "text": "2027년 1월 20일",
+          "byRegex": false
+        },
+        {
+          "type": "PROJECT",
+          "text": "프로젝트하모니",
+          "byRegex": false
+        }
+      ]
+    }
+  ]
+}
