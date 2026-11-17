@@ -11,17 +11,16 @@ export const SEVERITY_LABEL: Record<Severity, string> = {
 };
 const FILE_NAME_MAX = 60;
 
-export interface Report {
-  title: string;
-  /** Label of the contract type, e.g. "NDA". */
-  contractType: string;
-  /** Local date, YYYY-MM-DD. */
-  date: string;
-  source: HistoryEntry["source"];
-  summary: string;
-  findings: HistoryEntry["findings"];
-  /** Every clause that was analyzed, including those with no issue. */
-  clauses?: ReportClause[];
+export interface ReportClauseRow {
+  topic: string;
+  finding: string;
+  /** "None" when the clause raised no issue. */
+  risk: string;
+}
+
+export interface ReportClauseGroup {
+  heading: string;
+  rows: ReportClauseRow[];
 }
 
 export interface ReportClause {
@@ -30,6 +29,22 @@ export interface ReportClause {
   finding: string;
   /** "None" when the clause raised no issue. */
   risk: string;
+}
+
+export interface Report {
+  title: string;
+  /** Label of the contract type, e.g. "NDA". */
+  contractType: string;
+  /** Local date, YYYY-MM-DD. */
+  date: string;
+  source: HistoryEntry["source"];
+  inferenceSource?: "IN_CLOUD" | "ON_DEVICE";
+  summary: string;
+  findings: HistoryEntry["findings"];
+  /** Every clause that was analyzed, grouped by clause. */
+  clauseGroups?: ReportClauseGroup[];
+  /** Every clause that was analyzed, including those with no issue (legacy flat list). */
+  clauses?: ReportClause[];
 }
 
 export const reportOf = (entry: HistoryEntry, contractType: string): Report => ({
@@ -44,12 +59,18 @@ export const reportOf = (entry: HistoryEntry, contractType: string): Report => (
 /** The report as Markdown: verdict, findings with clause, severity and suggested change, disclaimer. */
 export function buildReport(report: Report): string {
   const findings = bySeverity(report.findings);
+  const analyzedBy =
+    report.inferenceSource === "ON_DEVICE"
+      ? "Gemini Nano (on-device)"
+      : report.source === "cloud"
+        ? "Gemini"
+        : "On-device quick analysis";
   const lines = [
     `# ${report.title}`,
     "",
     `- Contract type: ${report.contractType}`,
     `- Date: ${report.date}`,
-    `- Analyzed by: ${report.source === "cloud" ? "Gemini" : "On-device quick analysis"}`,
+    `- Analyzed by: ${analyzedBy}`,
     "",
     ...(report.summary ? ["## Summary", "", report.summary, ""] : []),
     `## Findings (${findings.length})`,
@@ -61,16 +82,32 @@ export function buildReport(report: Report): string {
     lines.push(f.issue, "");
     if (f.suggestion) lines.push(`**Suggested change:** ${f.suggestion}`, "");
   });
-  const clauses = report.clauses ?? [];
-  if (clauses.length > 0) {
+
+  const groups: ReportClauseGroup[] =
+    report.clauseGroups ??
+    (report.clauses
+      ? Object.values(
+          report.clauses.reduce<Record<string, ReportClauseGroup>>((acc, c) => {
+            if (!acc[c.heading]) {
+              acc[c.heading] = { heading: c.heading, rows: [] };
+            }
+            acc[c.heading].rows.push({ topic: c.topic, finding: c.finding, risk: c.risk });
+            return acc;
+          }, {}),
+        )
+      : []);
+
+  if (groups.length > 0) {
     const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
-    lines.push(`## Clauses reviewed (${clauses.length})`, "");
+    lines.push(`## Clauses reviewed (${groups.length})`, "");
     lines.push("| # | Clause | Topic | Finding | Risk level |", "|---|---|---|---|---|");
-    clauses.forEach((c, i) =>
-      lines.push(
-        `| ${i + 1} | ${cell(c.heading)} | ${cell(c.topic)} | ${cell(c.finding)} | ${cell(c.risk)} |`,
-      ),
-    );
+    groups.forEach((g, gIdx) => {
+      g.rows.forEach((r, rIdx) => {
+        const num = rIdx === 0 ? String(gIdx + 1) : "";
+        const heading = rIdx === 0 ? cell(g.heading) : "";
+        lines.push(`| ${num} | ${heading} | ${cell(r.topic)} | ${cell(r.finding)} | ${r.risk} |`);
+      });
+    });
     lines.push("");
   }
   lines.push("---", "", `_${REPORT_DISCLAIMER}_`, "");
