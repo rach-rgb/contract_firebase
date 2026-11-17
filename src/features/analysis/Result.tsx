@@ -11,7 +11,7 @@ import type { Perspective } from "./agent";
 import { ClauseTable } from "./ClauseTable";
 import { groupScrRows } from "./clauseView";
 import { SEVERITY_LABEL, type Report } from "./exportReport";
-import { privacyNote } from "./privacyNote";
+import { privacyFacts } from "./privacyFacts";
 
 interface Props {
   analysis: Analysis;
@@ -171,7 +171,14 @@ export function Result({
       {receipt && (
         <section className="receipt" aria-label="Privacy summary">
           <h2>Privacy summary</h2>
-          <p>{privacyNote(receipt)}</p>
+          <dl className="receipt-stats">
+            {privacyFacts(receipt).map((f) => (
+              <div key={f.label}>
+                <dt>{f.label}</dt>
+                <dd>{f.value}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
       )}
 

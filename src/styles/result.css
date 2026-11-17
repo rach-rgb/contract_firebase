@@ -251,6 +251,18 @@
   margin: 0 0 12px;
   font-size: 1.05rem;
 }
-.receipt p {
+.receipt-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px 16px;
   margin: 0;
+}
+.receipt-stats dt {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.receipt-stats dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  font-size: 0.95rem;
 }
