@@ -3,14 +3,13 @@ import { Callout } from "@/components/Callout";
 interface Props {
   total: number;
   typeCount: number;
-  kb: string;
 }
 
 /** Heading, summary sentence and the "nothing masked" warning of the review screen. */
-export function ReviewLead({ total, typeCount, kb }: Props) {
+export function ReviewLead({ total, typeCount }: Props) {
   return (
     <>
-      <h1>Check what the cloud will receive</h1>
+      <h1>Review what was masked</h1>
       <p className="lead">
         {total === 0 ? (
           "We found nothing to mask in this file."
@@ -19,9 +18,9 @@ export function ReviewLead({ total, typeCount, kb }: Props) {
             <strong>
               {total} {total === 1 ? "item" : "items"}
             </strong>{" "}
-            across {typeCount} {typeCount === 1 ? "type was" : "types were"} replaced. Only the
-            masked version, about {kb} KB, is sent. Use the marker to hide more, or the eraser to
-            show a value again.
+            across {typeCount} {typeCount === 1 ? "type was" : "types were"} replaced.
+            <br />
+            Use the marker to hide more or the eraser to show a value again.
           </>
         )}
       </p>

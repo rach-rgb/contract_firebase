@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import type { HistoryEntry } from "@/core/types";
-import { HISTORY_CAP } from "@/core/historyEntry";
 import { HistoryRow } from "./HistoryRow";
 import { monthLabel } from "./format";
 
@@ -53,8 +52,7 @@ export function Home({
     <>
       <div className="pagehead">
         <div>
-          <h1>Analyses</h1>
-          <p className="lead">Open an earlier analysis to read its summary again.</p>
+          <h1>Past analyses</h1>
         </div>
         <button className="btn" onClick={onNew}>
           New analysis
@@ -107,17 +105,14 @@ export function Home({
             </section>
           ))}
           <div className="hstore">
-            <p>
-              Kept in a cookie in this browser, last {HISTORY_CAP} analyses at most. It holds only
-              titles, dates, risk counts and masked text, so real names never appear in it.
-            </p>
             <span
               className="meter"
               role="img"
-              aria-label={`${Math.round(usage * 100)} percent of the cookie is used`}
+              aria-label={`${Math.round((1 - usage) * 100)} percent of history storage is left`}
             >
               <i style={{ width: `${usage * 100}%` }} />
             </span>
+            <span>{Math.round((1 - usage) * 100)}% storage left</span>
             <button className="btn line sm" onClick={onDownloadAll}>
               Download all (.zip)
             </button>

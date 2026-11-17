@@ -20,8 +20,9 @@ export function Unsupported({
     <>
       <h1>This browser can’t mask on your device</h1>
       <p className="lead">
-        Masking runs on your computer so the original contract never leaves it. We don’t offer a
-        cloud fallback for masking, so without on-device AI there is no safe way to continue.
+        Masking runs on your computer so the original contract never leaves it.
+        <br />
+        Without on-device AI there is no safe way to continue.
       </p>
       <ul className="reqs">
         <li>

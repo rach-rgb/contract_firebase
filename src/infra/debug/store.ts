@@ -70,8 +70,6 @@ const defaultFlags = (): DebugFlags => ({
     classify: "off",
     ask_device: "off",
     agent: "off",
-    cloud: "off",
-    fallback: "off",
   },
   skipSetup: false,
 });

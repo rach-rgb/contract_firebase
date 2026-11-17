@@ -1,5 +1,3 @@
-import type { PrivacyMode, PrivacyReceipt } from "@/core/gatekeeper";
-
 export type Stage = "setup" | "home" | "upload" | "masking" | "review" | "analyzing" | "result";
 
 const CURRENT: Record<Stage, number> = {
@@ -14,12 +12,6 @@ const CURRENT: Record<Stage, number> = {
 
 interface Props {
   stage: Stage;
-  /** True while analyzing on the device because the cloud call failed. */
-  fallingBack: boolean;
-  source: "cloud" | "on-device" | null;
-  maskedKb: string | null;
-  receipt?: PrivacyReceipt | null;
-  privacyMode?: PrivacyMode;
 }
 
 const Check = () => (
@@ -28,42 +20,9 @@ const Check = () => (
   </svg>
 );
 
-export function Rail({ stage, fallingBack, source, maskedKb, receipt, privacyMode }: Props) {
+export function Rail({ stage }: Props) {
   const cur = CURRENT[stage];
-  const device =
-    (stage === "analyzing" && fallingBack) || (stage === "result" && source === "on-device");
-
-  const steps: { label: string; note: (state: string) => string }[] = [
-    { label: "Prepare the model", note: (s) => (s === "done" ? "Ready" : "") },
-    { label: "Upload a file", note: (s) => (s === "done" ? "Read in this tab" : "") },
-    {
-      label: "Mask and review",
-      note: (s) =>
-        stage === "masking"
-          ? "Masking…"
-          : stage === "review"
-            ? "Waiting for you"
-            : s === "done"
-              ? "Approved"
-              : "",
-    },
-    {
-      label: device ? "Analyze on this device" : "Analyze with Gemini",
-      note: (s) =>
-        stage === "analyzing"
-          ? fallingBack
-            ? "Cloud didn’t reply"
-            : privacyMode === "strict"
-              ? "SCR only"
-              : "SCR + gated tools"
-          : s === "done"
-            ? source === "on-device"
-              ? "Local rules"
-              : "Done"
-            : "",
-    },
-    { label: "Results", note: (s) => (s === "active" ? "Originals restored here" : "") },
-  ];
+  const steps = ["Set up", "Add a contract", "Review masking", "Analyze", "Results"];
 
   const item = (i: number) => {
     const state = cur > i ? "done" : cur === i ? "active" : "";
@@ -75,72 +34,20 @@ export function Rail({ stage, fallingBack, source, maskedKb, receipt, privacyMod
       >
         <span className="node">{state === "done" ? <Check /> : i + 1}</span>
         <span>
-          <b>{steps[i].label}</b>
-          <small>{steps[i].note(state)}</small>
+          <b>{steps[i]}</b>
         </span>
       </li>
     );
   };
 
-  const mapReady = stage === "review" || stage === "analyzing" || stage === "result";
-  const sent = stage === "analyzing" || stage === "result";
-
   return (
     <aside className="rail" aria-label="Progress">
       <div className="rail-dots" aria-hidden="true">
         {[0, 1, 2, 3, 4].map((i) => (
-          <i key={i} className={`${i <= cur ? "on" : ""} ${i === 3 && !device ? "cloud" : ""}`} />
+          <i key={i} className={i <= cur ? "on" : ""} />
         ))}
       </div>
-      <div className="zone">
-        <div className="zone-cap">On this device</div>
-        <ol className="steps">{[0, 1, 2].map(item)}</ol>
-      </div>
-      <div className={`zone ${device ? "" : "cloud"}`}>
-        <div className="zone-cap">{device ? "On this device, as a fallback" : "In the cloud"}</div>
-        <ol className="steps" start={4}>
-          {item(3)}
-        </ol>
-      </div>
-      <div className="zone">
-        <div className="zone-cap">On this device</div>
-        <ol className="steps" start={5}>
-          {item(4)}
-        </ol>
-      </div>
-
-      <details className="ledger" open={typeof window !== "undefined" && window.innerWidth > 900}>
-        <summary>Where your data is</summary>
-        <dl>
-          <div>
-            <dt>Original text</dt>
-            <dd>
-              <span className={`dot ${cur >= 2 ? "local" : ""}`} />
-              {cur >= 2 ? "This tab’s memory only" : "Not loaded yet"}
-            </dd>
-          </div>
-          <div>
-            <dt>Placeholder map</dt>
-            <dd>
-              <span className={`dot ${mapReady ? "local" : ""}`} />
-              {mapReady ? "This tab’s memory only" : "Not created yet"}
-            </dd>
-          </div>
-          <div>
-            <dt>Sent to the cloud</dt>
-            <dd>
-              <span className={`dot ${sent ? "sent" : ""}`} />
-              {sent
-                ? receipt
-                  ? `${receipt.totalBytesSent} B (${receipt.mode === "strict" ? "SCR only" : `${receipt.clausesSent} clauses`})`
-                  : maskedKb
-                    ? `SCR (${maskedKb} KB local)`
-                    : "SCR metadata"
-                : "Nothing"}
-            </dd>
-          </div>
-        </dl>
-      </details>
+      <ol className="steps">{steps.map((_, i) => item(i))}</ol>
     </aside>
   );
 }

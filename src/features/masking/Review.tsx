@@ -8,13 +8,12 @@ import { useMaskEditor, type ViewMode } from "./useMaskEditor";
 
 interface Props {
   masked: MaskResult;
-  kb: string;
   onChange: (next: MaskResult) => void;
   onSend: () => void;
   onCancel: () => void;
 }
 
-export function Review({ masked, kb, onChange, onSend, onCancel }: Props) {
+export function Review({ masked, onChange, onSend, onCancel }: Props) {
   const [mode, setMode] = useState<ViewMode>("masked");
   const [focus, setFocus] = useState<string | null>(null);
   const ed = useMaskEditor(masked, mode, onChange);
@@ -30,7 +29,7 @@ export function Review({ masked, kb, onChange, onSend, onCancel }: Props) {
 
   return (
     <>
-      <ReviewLead total={total} typeCount={counts.size} kb={kb} />
+      <ReviewLead total={total} typeCount={counts.size} />
 
       <div className="tools" role="toolbar" aria-label="Masking tools">
         <div className="seg" role="group" aria-label="Tool">
@@ -124,21 +123,17 @@ export function Review({ masked, kb, onChange, onSend, onCancel }: Props) {
           />
         )}
       </div>
-      <p className="sheet-note">
-        {mode === "original"
-          ? "Highlighted text is what was masked. This view is only on your screen."
-          : tool === "mark"
-            ? "Select text in the contract to hide it everywhere it appears. Masks you add are not saved to your history."
+      {(mode === "original" || tool !== "mark") && (
+        <p className="sheet-note">
+          {mode === "original"
+            ? "Highlighted text is what was masked. This view is only on your screen."
             : "Select a placeholder to show its original again."}
-      </p>
+        </p>
+      )}
 
       <div className="dock">
         <div className="dock-in">
-          <p>
-            {total === 0
-              ? "You can still send, but the full text goes as written."
-              : "Originals stay in this tab. Closing it erases them."}
-          </p>
+          {total === 0 && <p>You can still send, but the full text goes as written.</p>}
           <div className="actions">
             <button className="btn line" onClick={onCancel}>
               Discard and start over

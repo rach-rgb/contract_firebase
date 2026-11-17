@@ -1,5 +1,4 @@
 import type { HistoryEntry } from "@/core/types";
-import { totalFindings } from "@/core/historyEntry";
 import { bySeverity } from "@/core/severity";
 import { splitPlaceholders } from "@/core/placeholders";
 import { SeverityMark } from "@/components/Severity";
@@ -58,7 +57,6 @@ export function HistoryRow({
   const panelId = `h-${entry.id}`;
   const typeLabel = contractTypes.types.find((t) => t.id === entry.contractType)?.label ?? "";
   const findings = bySeverity(entry.findings);
-  const total = totalFindings(entry);
   const shown = detail ? findings : findings.slice(0, TOP_COUNT);
   const canExpand = findings.length > TOP_COUNT;
 
@@ -68,36 +66,15 @@ export function HistoryRow({
         <span className="hdate">{shortDate(entry.date)}</span>
         <span className="htitle">
           <b>{entry.title}</b>
-          <small>
-            {entry.maskCount} masked {entry.maskCount === 1 ? "value" : "values"}
-          </small>
         </span>
         <span className="htag">{typeLabel}</span>
         <RiskBar entry={entry} />
-        <span className={`hsrc ${entry.source === "on-device" ? "dev" : ""}`}>
-          {entry.source === "on-device" ? "Quick analysis" : "Gemini"}
-        </span>
         <span className="chev" aria-hidden="true">
           ›
         </span>
       </button>
       {open && (
         <div className="hexp" id={panelId}>
-          <p className="hnote">
-            Shown with placeholders. Real names were erased when that tab closed.
-          </p>
-          <p className="hsum">
-            <Masked text={entry.summary} />
-          </p>
-          <h3>
-            {findings.length === 0
-              ? "No findings were saved"
-              : detail
-                ? `All ${findings.length} saved findings, highest risk first`
-                : canExpand
-                  ? `Top ${TOP_COUNT} of ${findings.length} findings, highest risk first`
-                  : `${findings.length} ${findings.length === 1 ? "finding" : "findings"}, highest risk first`}
-          </h3>
           <ul className="hfind">
             {shown.map((f, i) => (
               <li key={i}>
@@ -116,11 +93,6 @@ export function HistoryRow({
               </li>
             ))}
           </ul>
-          {detail && findings.length < total && (
-            <p className="hnote">
-              Only {findings.length} of {total} findings fit in this browser’s cookie.
-            </p>
-          )}
           <div className="actions">
             {canExpand && (
               <button className="btn sm" aria-expanded={detail} onClick={onDetail}>

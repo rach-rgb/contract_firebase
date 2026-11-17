@@ -9,7 +9,6 @@ import type { HistoryEntry } from "@/core/types";
 import { useWorkflow } from "./useWorkflow";
 import { Rail } from "@/components/Rail";
 import { Header } from "@/components/Header";
-import { historyUsage } from "@/infra/historyStore";
 import { Home } from "@/features/history/Home";
 import { Callout } from "@/components/Callout";
 import { Setup } from "@/features/setup/Setup";
@@ -19,6 +18,7 @@ import { Masking } from "@/features/masking/Masking";
 import { Analyzing } from "@/features/analysis/Analyzing";
 import { Review } from "@/features/masking/Review";
 import { Result } from "@/features/analysis/Result";
+import { historyUsage } from "@/infra/historyStore";
 import { downloadFile, downloadMarkdown } from "@/infra/download";
 import {
   buildReport,
@@ -29,7 +29,6 @@ import {
 } from "@/features/analysis/exportReport";
 
 const typeLabel = (id: string) => contractTypes.types.find((t) => t.id === id)?.label ?? "";
-const kbOf = (text: string) => (new Blob([text]).size / 1024).toFixed(1);
 
 export default function App() {
   const realEnv = useMemo(checkEnvironment, []);
@@ -53,7 +52,6 @@ export default function App() {
   const maxKb = budgets.upload.maxBytes / 1024;
   const pdfMb = budgets.upload.pdf.maxBytes / 1024 / 1024;
   const imageMb = budgets.upload.image.maxBytes / 1024 / 1024;
-  const maskedKb = masked ? kbOf(masked.maskedText) : null;
 
   /** Leaving mid-analysis erases the originals held in this tab, so ask first. */
   const guarded = (go: () => void) => () => {
@@ -80,17 +78,7 @@ export default function App() {
     );
   }
 
-  const rail =
-    stage === "home" ? null : (
-      <Rail
-        stage={stage}
-        fallingBack={analysis?.source === "on-device" || fallingBack}
-        source={analysis?.source ?? null}
-        maskedKb={maskedKb}
-        receipt={w.receipt}
-        privacyMode={w.privacyMode}
-      />
-    );
+  const rail = stage === "home" ? null : <Rail stage={stage} />;
 
   return (
     <>
@@ -163,7 +151,6 @@ export default function App() {
               {stage === "review" && masked && (
                 <Review
                   masked={masked}
-                  kb={maskedKb ?? "0"}
                   onChange={w.setMasked}
                   onSend={w.runAnalysis}
                   onCancel={w.reset}

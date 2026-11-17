@@ -1,7 +1,7 @@
-import { useState } from "react";
 import type { ScrClause } from "@/core/clauses";
 import type { PrivacyMode, PrivacyReceipt } from "@/core/gatekeeper";
 import type { Analysis, HistoryEntry, MaskResult } from "@/core/types";
+import { issueLabel, typeLabel } from "@/core/labels";
 import { bySeverity } from "@/core/severity";
 import { restore, splitPlaceholders } from "@/core/placeholders";
 import { Callout } from "@/components/Callout";
@@ -9,8 +9,8 @@ import { SeverityMark } from "@/components/Severity";
 import { contractTypes } from "@/infra/config";
 import type { Perspective } from "./agent";
 import { ClauseTable } from "./ClauseTable";
-import type { Report } from "./exportReport";
-import { VerifierNote } from "./VerifierNote";
+import { SEVERITY_LABEL, type Report } from "./exportReport";
+import { privacyNote } from "./privacyNote";
 
 interface Props {
   analysis: Analysis;
@@ -40,21 +40,13 @@ export function Result({
   meta,
   onDownload,
 }: Props) {
-  const [raw, setRaw] = useState(false);
   const onDevice = analysis.source === "on-device";
 
   const view = (text: string) =>
     splitPlaceholders(text).map((seg, i) => {
       if (typeof seg === "string") return seg;
       const original = masked.map.get(seg.placeholder);
-      if (raw || original === undefined)
-        return raw ? (
-          <span key={i} className="tok static">
-            {seg.placeholder}
-          </span>
-        ) : (
-          seg.placeholder
-        );
+      if (original === undefined) return seg.placeholder;
       return (
         <span key={i} className="rest" title={`Restored on this device from ${seg.placeholder}`}>
           {original}
@@ -81,6 +73,12 @@ export function Result({
         clauseRef: r.clauseRef && real(r.clauseRef),
         issue: real(r.issue),
         suggestion: r.suggestion && real(r.suggestion),
+      })),
+      clauses: scrClauses.map((c) => ({
+        heading: real(c.heading),
+        topic: typeLabel(c.clauseType),
+        finding: issueLabel(c.issueCode),
+        risk: c.severity === "NONE" ? "None" : SEVERITY_LABEL[c.severity],
       })),
     });
   };
@@ -117,8 +115,7 @@ export function Result({
           );
         })()}
 
-      <p className="summary">{view(analysis.summary)}</p>
-      {!cloudPending && <VerifierNote check={analysis.verifier} />}
+      {analysis.summary && <p className="summary">{view(analysis.summary)}</p>}
 
       <p className="sevtxt">
         {count === 0
@@ -135,14 +132,6 @@ export function Result({
 
       <div className="toolbar">
         <h2>Risks to review</h2>
-        <div className="seg" role="group" aria-label="Name display">
-          <button className="is-dev" aria-pressed={!raw} onClick={() => setRaw(false)}>
-            Real names
-          </button>
-          <button className="is-cloud" aria-pressed={raw} onClick={() => setRaw(true)}>
-            As Gemini wrote it
-          </button>
-        </div>
       </div>
 
       <ul className="risks">
@@ -151,20 +140,10 @@ export function Result({
             <SeverityMark severity={r.severity} />
             <div>
               {r.clauseRef && <h3>{view(r.clauseRef)}</h3>}
-              {r.evidence && (
-                <p className="evidence">
-                  Evidence:{" "}
-                  {r.evidence === "ask_device"
-                    ? "Verified on-device (ask_device)"
-                    : r.evidence === "get_clause"
-                      ? "Masked clause inspected (get_clause)"
-                      : "SCR screening"}
-                </p>
-              )}
               <p>{view(r.issue)}</p>
               {r.suggestion && (
                 <p className="sugg">
-                  <b>Playbook position</b> {view(r.suggestion)}
+                  <b>Suggested change</b> {view(r.suggestion)}
                 </p>
               )}
             </div>
@@ -175,50 +154,15 @@ export function Result({
       {scrClauses.length > 0 && (
         <ClauseTable
           scrClauses={scrClauses}
-          receipt={receipt}
           strict={(receipt?.mode ?? privacyMode) === "strict"}
           view={view}
         />
       )}
 
       {receipt && (
-        <section className="receipt" aria-label="Privacy Receipt">
-          <h2>Privacy Receipt</h2>
-          <dl className="receipt-stats">
-            <div>
-              <dt>Mode</dt>
-              <dd>{receipt.mode === "strict" ? "Strict (SCR only)" : "Standard (Hybrid)"}</dd>
-            </div>
-            <div>
-              <dt>Bytes sent to cloud</dt>
-              <dd>{receipt.totalBytesSent} B</dd>
-            </div>
-            <div>
-              <dt>Clauses sent</dt>
-              <dd>
-                {receipt.clausesSent} / {receipt.totalClauses}
-              </dd>
-            </div>
-            <div>
-              <dt>Canary hits</dt>
-              <dd>{receipt.totalCanaryHits}</dd>
-            </div>
-          </dl>
-          {receipt.entries.length > 0 && (
-            <details className="receipt-log">
-              <summary>Outbound log ({receipt.entries.length} steps)</summary>
-              <ul>
-                {receipt.entries.map((entry, idx) => (
-                  <li key={idx}>
-                    <strong>{entry.step}</strong>
-                    {entry.clauseId ? ` (${entry.clauseId})` : ""} — {entry.status},{" "}
-                    {entry.bytesSent} B, {entry.canaryHits} canary hits
-                    {entry.note ? ` · ${entry.note}` : ""}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
+        <section className="receipt" aria-label="Privacy summary">
+          <h2>Privacy summary</h2>
+          <p>{privacyNote(receipt)}</p>
         </section>
       )}
 
@@ -231,13 +175,6 @@ export function Result({
             Analyze another file
           </button>
         </div>
-        <p>
-          {raw
-            ? "Placeholders are shown as the cloud returned them."
-            : "Real names are restored in this tab only."}{" "}
-          The downloaded report contains real names; keep the file private. Results disappear when
-          you close or refresh the page.
-        </p>
       </div>
     </div>
   );

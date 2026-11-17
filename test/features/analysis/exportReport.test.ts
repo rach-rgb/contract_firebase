@@ -82,3 +82,23 @@ describe("buildReportsZip", () => {
     );
   });
 });
+
+describe("buildReport clauses", () => {
+  it("lists every reviewed clause, including those with no issue", () => {
+    const md = buildReport({
+      ...report(),
+      clauses: [
+        {
+          heading: "1. Term",
+          topic: "Term survival",
+          finding: "Perpetual survival",
+          risk: "Medium",
+        },
+        { heading: "2. Law", topic: "Governing law", finding: "No issue", risk: "None" },
+      ],
+    });
+    expect(md).toContain("## Clauses reviewed (2)");
+    expect(md).toContain("| 1 | 1. Term | Term survival | Perpetual survival | Medium |");
+    expect(md).toContain("| 2 | 2. Law | Governing law | No issue | None |");
+  });
+});

@@ -1,0 +1,28 @@
+{
+  "inferenceSource": "on_device",
+  "output": {
+    "clauses": [
+      {
+        "clauseId": "C1",
+        "clauseType": "PARTIES",
+        "issueCode": "NONE",
+        "severity": "NONE",
+        "confidence": "HIGH"
+      },
+      {
+        "clauseId": "C2",
+        "clauseType": "DEFINITION",
+        "issueCode": "MISSING_EXCLUSIONS",
+        "severity": "MEDIUM",
+        "confidence": "MEDIUM"
+      },
+      {
+        "clauseId": "C3",
+        "clauseType": "OBLIGATIONS",
+        "issueCode": "NONE",
+        "severity": "NONE",
+        "confidence": "MEDIUM"
+      }
+    ]
+  }
+}

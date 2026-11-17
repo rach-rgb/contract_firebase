@@ -1,0 +1,36 @@
+{
+  "inferenceSource": "in_cloud",
+  "output": {
+    "functionCall": {
+      "name": "submit_review",
+      "args": {
+        "risks": [
+          {
+            "clauseId": "C4",
+            "clauseRef": "5. Remedies",
+            "issueCode": "EXCESSIVE_LIQUIDATED_DAMAGES",
+            "severity": "HIGH",
+            "evidence": "SCR",
+            "issue": "A fixed liquidated damages amount applies to each breach on top of all other remedies."
+          },
+          {
+            "clauseId": "C2",
+            "clauseRef": "1. Confidential Information",
+            "issueCode": "MISSING_EXCLUSIONS",
+            "severity": "MEDIUM",
+            "evidence": "SCR",
+            "issue": "The definition covers all information in any form and has no standard exclusions."
+          },
+          {
+            "clauseId": "C5",
+            "clauseRef": "7. Term",
+            "issueCode": "PERPETUAL_SURVIVAL",
+            "severity": "MEDIUM",
+            "evidence": "SCR",
+            "issue": "Confidentiality obligations survive termination and continue indefinitely."
+          }
+        ]
+      }
+    }
+  }
+}

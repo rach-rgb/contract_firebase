@@ -22,6 +22,7 @@ Stack, inference modes, on-device limits, data flow and platform expansion: [doc
 
 - UI text and LLM responses are English-first. System prompts must instruct the model to answer in English regardless of the contract's language, unless a requirement says otherwise.
 - Documents in `docs/` are written in Korean.
+- Pull request titles and descriptions are written in Korean.
 
 ## Repository layout
 
@@ -52,4 +53,5 @@ Stack, inference modes, on-device limits, data flow and platform expansion: [doc
 
 - Tests: `npm test` (watch: `npm run test:watch`); mock the Firebase module when testing code that imports it.
 - Formatting: `npm run format` to fix, `npm run format:check` to verify.
+- Run the app with `npm run dev` and open it in Chrome (`http://localhost:5173`). Do not add `.claude/launch.json` or use the built-in preview browser.
 - A Husky `pre-push` hook runs `npm run verify` (format check + tests) and aborts the push on failure. Do not bypass it with `--no-verify`.

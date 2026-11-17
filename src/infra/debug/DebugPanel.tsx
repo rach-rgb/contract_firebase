@@ -12,7 +12,7 @@ import {
 } from "@/infra/debug";
 import type { CallLabel } from "@/infra/modelCalls";
 
-const LABELS: CallLabel[] = ["mask", "cloud", "fallback"];
+const LABELS: CallLabel[] = ["mask", "classify", "ask_device", "agent"];
 
 /** Pretty-print JSON (or a JSON string); fall back to the raw text. */
 function pretty(v: unknown): string {

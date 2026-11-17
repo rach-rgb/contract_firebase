@@ -8,6 +8,8 @@ interface Props {
 
 export function Header({ stage, onHome, onNew }: Props) {
   const onHomeScreen = stage === "home";
+  /** Before the model is ready only the list of earlier analyses can be opened. */
+  const setup = stage === "setup";
   return (
     <header className="topbar">
       <div className="topbar-in">
@@ -29,17 +31,16 @@ export function Header({ stage, onHome, onNew }: Props) {
           </svg>
           Contract Check
         </div>
-        {stage !== "setup" && (
-          <nav aria-label="Main">
-            <button aria-current={onHomeScreen ? "page" : undefined} onClick={onHome}>
-              Analyses
-            </button>
+        <nav aria-label="Main">
+          <button aria-current={onHomeScreen ? "page" : undefined} onClick={onHome}>
+            Past analyses
+          </button>
+          {!setup && (
             <button aria-current={onHomeScreen ? undefined : "page"} onClick={onNew}>
               New analysis
             </button>
-          </nav>
-        )}
-        <span className="topbar-note">Contract text stays in this tab</span>
+          )}
+        </nav>
       </div>
     </header>
   );

@@ -12,7 +12,7 @@ import type {
   StartChatParams,
 } from "firebase/ai";
 
-export type CallLabel = "mask" | "classify" | "ask_device" | "agent" | "cloud" | "fallback";
+export type CallLabel = "mask" | "classify" | "ask_device" | "agent";
 
 export interface GenerateResult {
   response: {

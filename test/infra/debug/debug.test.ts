@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { GenerateResult, Generator } from "@/infra/modelCalls";
 
 async function load(hostname: string | null) {
   vi.resetModules();
@@ -33,9 +34,9 @@ describe("isLocalDebug", () => {
 describe("tracedGenerate off localhost", () => {
   it("passes through, records nothing, ignores mock flags", async () => {
     const d = await load("example.com");
-    d.setFlags({ mock: { mask: "mock", cloud: "mock", fallback: "mock" } });
+    d.setFlags({ mock: { mask: "mock", agent: "mock", classify: "mock" } });
     const model = okModel();
-    await d.tracedGenerate("cloud", model, "hi");
+    await d.tracedGenerate("agent", model, "hi");
     expect(model.generateContent).toHaveBeenCalledOnce();
     expect(d.getDebugSnapshot().traces).toEqual([]);
     expect(d.shouldSkipSetup()).toBe(false);
@@ -50,10 +51,10 @@ describe("tracedGenerate on localhost", () => {
 
   it("records latency, usage, raw output and model name", async () => {
     const model = okModel({ promptTokenCount: 10, candidatesTokenCount: 5, totalTokenCount: 15 });
-    await d.tracedGenerate("cloud", model, "hello", { model: "gemini-x", temperature: 0.2 });
+    await d.tracedGenerate("agent", model, "hello", { model: "gemini-x", temperature: 0.2 });
     const [t] = d.getDebugSnapshot().traces;
     expect(t).toMatchObject({
-      label: "cloud",
+      label: "agent",
       model: "gemini-x",
       promptChars: 5,
       prompt: "hello",
@@ -74,7 +75,7 @@ describe("tracedGenerate on localhost", () => {
   });
 
   it("does not flag cloud traces as sensitive (they only carry masked text)", async () => {
-    await d.tracedGenerate("cloud", okModel(), "masked");
+    await d.tracedGenerate("agent", okModel(), "masked");
     expect(d.getDebugSnapshot().traces[0].sensitive).toBe(false);
   });
 
@@ -86,8 +87,8 @@ describe("tracedGenerate on localhost", () => {
     vi.stubGlobal("LanguageModel", {
       params: async () => ({ defaultTopK: 3, maxTopK: 128, defaultTemperature: 1 }),
     });
-    await d.tracedGenerate("fallback", okModel(), "x");
-    await d.tracedGenerate("cloud", okModel(), "x");
+    await d.tracedGenerate("classify", okModel(), "x");
+    await d.tracedGenerate("agent", okModel(), "x");
     const [dev, cloud] = d.getDebugSnapshot().traces;
     expect(dev.deviceParams).toEqual({ defaultTopK: 3, maxTopK: 128, defaultTemperature: 1 });
     expect(cloud.deviceParams).toBeUndefined();
@@ -95,31 +96,38 @@ describe("tracedGenerate on localhost", () => {
 
   it("records errors and rethrows", async () => {
     const model = { generateContent: vi.fn().mockRejectedValue(new Error("boom")) };
-    await expect(d.tracedGenerate("cloud", model, "x")).rejects.toThrow("boom");
+    await expect(d.tracedGenerate("agent", model, "x")).rejects.toThrow("boom");
     expect(d.getDebugSnapshot().traces[0].error).toBe("boom");
   });
 
-  it("skips the model in mock mode and returns the captured cloud response", async () => {
-    d.setFlags({ mock: { mask: "off", cloud: "mock", fallback: "off" } });
-    const model = okModel();
-    const res = await d.tracedGenerate("cloud", model, "x");
+  it("skips the model in mock mode and returns the agent mock as a submit_review tool call", async () => {
+    d.setFlags({ mock: { agent: "mock" } });
+    const model = okModel() as unknown as Generator<GenerateResult>;
+    const res = await d.tracedGenerate("agent", model, "x");
     expect(model.generateContent).not.toHaveBeenCalled();
-    expect(JSON.parse(res.response.text()).risks).toHaveLength(4);
-    expect(res.response.usageMetadata).toMatchObject({ promptTokenCount: 325 });
+    const [call] = res.response.functionCalls?.() ?? [];
+    expect(call.name).toBe("submit_review");
+    expect((call.args as { risks: unknown[] }).risks.length).toBeGreaterThan(0);
+    expect(res.response.candidates?.[0].content.parts).toEqual([{ functionCall: call }]);
     const [t] = d.getDebugSnapshot().traces;
-    expect(t).toMatchObject({
-      skipped: "mock",
-      modelVersion: "gemini-3.8-flash",
-      usage: { prompt: 325, output: 332, thoughts: 543, total: 1200, estimated: false },
-    });
-    expect(JSON.parse(t.rawResponse!).candidates[0].finishReason).toBe("STOP");
+    expect(t).toMatchObject({ skipped: "mock", where: "cloud", inferenceSource: "in_cloud" });
+  });
+
+  it("mocks every model call, including classify and ask_device", async () => {
+    d.setFlags({ mock: { mask: "mock", classify: "mock", ask_device: "mock", agent: "mock" } });
+    const model = okModel();
+    for (const label of ["mask", "classify", "ask_device", "agent"] as const) {
+      await d.tracedGenerate(label, model, "x");
+    }
+    expect(model.generateContent).not.toHaveBeenCalled();
+    expect(d.getDebugSnapshot().traces.every((t) => t.skipped === "mock")).toBe(true);
   });
 
   it("mocks the on-device steps with on-device responses (estimated tokens)", async () => {
-    d.setFlags({ mock: { mask: "mock", cloud: "off", fallback: "mock" } });
+    d.setFlags({ mock: { mask: "mock", agent: "off", classify: "mock" } });
     const res = await d.tracedGenerate("mask", okModel(), "x");
     expect(JSON.parse(res.response.text()).entities.length).toBeGreaterThan(0);
-    await d.tracedGenerate("fallback", okModel(), "x");
+    await d.tracedGenerate("classify", okModel(), "x");
     for (const t of d.getDebugSnapshot().traces) {
       expect(t.inferenceSource).toBe("on_device");
       expect(t.usage?.estimated).toBe(true);
@@ -133,13 +141,13 @@ describe("tracedGenerate on localhost", () => {
       thoughtsTokenCount: 3,
       totalTokenCount: 6,
     });
-    await d.tracedGenerate("cloud", model, "x");
+    await d.tracedGenerate("agent", model, "x");
     expect(d.getDebugSnapshot().traces[0].usage?.thoughts).toBe(3);
   });
 
   it("mask mock entities all occur in the sample NDA (the masker drops unknown ones)", async () => {
     const { SAMPLE_NDA } = await import("@/features/upload/sample");
-    d.setFlags({ mock: { mask: "mock", cloud: "off", fallback: "off" } });
+    d.setFlags({ mock: { mask: "mock", agent: "off", classify: "off" } });
     const res = await d.tracedGenerate("mask", okModel(), "x");
     for (const e of JSON.parse(res.response.text()).entities) {
       expect(SAMPLE_NDA).toContain(e.text);
@@ -147,9 +155,9 @@ describe("tracedGenerate on localhost", () => {
   });
 
   it("simulates failure without calling the model", async () => {
-    d.setFlags({ mock: { mask: "off", cloud: "fail", fallback: "off" } });
+    d.setFlags({ mock: { mask: "off", agent: "fail", classify: "off" } });
     const model = okModel();
-    await expect(d.tracedGenerate("cloud", model, "x")).rejects.toThrow("simulated");
+    await expect(d.tracedGenerate("agent", model, "x")).rejects.toThrow("simulated");
     expect(model.generateContent).not.toHaveBeenCalled();
   });
 
@@ -176,7 +184,7 @@ describe("installDebug", () => {
     const d = await import("@/infra/debug");
     const { generate } = await import("@/infra/modelCalls");
     d.installDebug();
-    await generate("cloud", okModel(), "hi");
+    await generate("agent", okModel(), "hi");
     expect(d.getDebugSnapshot().traces).toHaveLength(1);
   });
 
@@ -187,7 +195,7 @@ describe("installDebug", () => {
     const { generate } = await import("@/infra/modelCalls");
     d.installDebug();
     const model = okModel();
-    await generate("cloud", model, "hi");
+    await generate("agent", model, "hi");
     expect(model.generateContent).toHaveBeenCalledOnce();
     expect(d.getDebugSnapshot().traces).toEqual([]);
   });

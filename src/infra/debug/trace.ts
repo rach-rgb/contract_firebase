@@ -69,7 +69,7 @@ export async function tracedGenerate<R extends GenerateResult>(
   if (!isLocalDebug) return model.generateContent(request, requestOptions);
 
   const prompt = typeof request === "string" ? request : JSON.stringify(request);
-  const where = label === "cloud" || label === "agent" ? "cloud" : "on-device";
+  const where = label === "agent" ? "cloud" : "on-device";
   const base = {
     id: nextTraceId(),
     label,
@@ -110,9 +110,20 @@ export async function tracedGenerate<R extends GenerateResult>(
       rawText: mock.text,
       rawResponse: mock.rawResponse,
     });
+    const { functionCall } = mock;
     return {
       response: {
         text: () => mock.text,
+        functionCalls: () => (functionCall ? [functionCall] : undefined),
+        candidates: [
+          {
+            content: {
+              role: "model",
+              parts: [functionCall ? { functionCall } : { text: mock.text }],
+            },
+            finishReason: mockFinishReason ?? "STOP",
+          },
+        ],
         usageMetadata: mock.usageMetadata,
         inferenceSource: mock.inferenceSource,
       },
