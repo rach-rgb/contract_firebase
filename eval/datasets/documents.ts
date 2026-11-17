@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { datasetDir, datasetSha256 } from "./paths";
@@ -77,3 +78,40 @@ export const sourceChecksums = () => ({
   [NLI_ID]: datasetSha256(NLI_ID),
   [CUAD_ID]: datasetSha256(CUAD_ID),
 });
+
+export interface CuadDocument {
+  id: string;
+  title: string;
+  text: string;
+  /** Unique trimmed answers to the CUAD "Parties" question, in document order. */
+  parties: string[];
+}
+
+/**
+ * CUAD documents with their "Parties" labels, partitioned deterministically by the SHA-256 of the
+ * document title (the first 32-bit unsigned integer mod 5 === 0 -> "test", otherwise "tuning").
+ */
+export function cuadSplit(split: "tuning" | "test"): CuadDocument[] {
+  const file: {
+    data: {
+      title: string;
+      paragraphs: {
+        context: string;
+        qas: { id: string; answers: { text: string }[] }[];
+      }[];
+    }[];
+  } = JSON.parse(readFileSync(join(datasetDir(CUAD_ID), "CUAD_v1.json"), "utf8"));
+  return file.data
+    .filter((d) => {
+      const isTest = createHash("sha256").update(d.title).digest().readUInt32BE(0) % 5 === 0;
+      return split === "test" ? isTest : !isTest;
+    })
+    .map((d) => {
+      const para = d.paragraphs[0];
+      const partiesQa = para.qas.find((q) => q.id.endsWith("__Parties"));
+      const parties = [
+        ...new Set((partiesQa?.answers ?? []).map((a) => a.text.trim()).filter(Boolean)),
+      ];
+      return { id: `${CUAD_ID}:${d.title}`, title: d.title, text: para.context, parties };
+    });
+}

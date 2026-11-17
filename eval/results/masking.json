@@ -1,0 +1,59 @@
+{
+  "task": "masking",
+  "sources": {
+    "contract-nli": "e03fc77bbf8b53e2976a250e81d8a294bc3d5e5fb014521e477dee9340d6287b",
+    "cuad": "88b694d99007d39777fa44cd72daf8297773d285dc3eab0091ba32078888d18e"
+  },
+  "cuadParties": {
+    "tuning": {
+      "documents": 400,
+      "parties": 707,
+      "leakedInDoc": 551,
+      "fullyMasked": 135,
+      "restorable": 0,
+      "swallowedBeforeParty": 34,
+      "splitAcrossChunks": 0,
+      "rates": {
+        "leakedInDoc": 0.7793,
+        "fullyMasked": 0.1909,
+        "restorable": 0
+      }
+    },
+    "test": {
+      "documents": 110,
+      "parties": 175,
+      "leakedInDoc": 138,
+      "fullyMasked": 31,
+      "restorable": 0,
+      "swallowedBeforeParty": 8,
+      "splitAcrossChunks": 0,
+      "rates": {
+        "leakedInDoc": 0.7886,
+        "fullyMasked": 0.1771,
+        "restorable": 0
+      }
+    },
+    "all": {
+      "documents": 510,
+      "parties": 882,
+      "leakedInDoc": 689,
+      "fullyMasked": 166,
+      "restorable": 0,
+      "swallowedBeforeParty": 42,
+      "splitAcrossChunks": 0,
+      "rates": {
+        "leakedInDoc": 0.7812,
+        "fullyMasked": 0.1882,
+        "restorable": 0
+      }
+    }
+  },
+  "overRedaction": {
+    "documents": 1117,
+    "numRedacted": 16401,
+    "yearsRedacted": 9772,
+    "sectionsRedacted": 107,
+    "isoRedacted": 31,
+    "yearShareOfNumRedacted": 0.5958
+  }
+}

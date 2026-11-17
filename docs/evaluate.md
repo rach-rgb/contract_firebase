@@ -207,6 +207,35 @@ npm run eval:update   # 결과를 다시 저장 (eval/results/<평가>.json)
 - `INJUNCTIVE_RELIEF_NO_BOND`(담보 없는 금지명령)는 ContractNLI에 라벨이 없어 정확도를 재지 못한다. test에서 13건(11%)에 나왔고, train+dev에서 걸린 문장 9개를 읽어 모두 담보 면제 문장임을 확인했다.
 - 문서 단위 검사는 영어 문구만 보므로, 글자의 80% 이상이 라틴 문자인 계약서에만 실행한다. 한국어 계약서에서는 세 항목이 모두 "없음"으로 잘못 나오기 때문이다.
 
+## 마스킹 안전망 평가
+
+대상: 온디바이스 모델(Nano) 없이 동작하는 결정적 마스킹 경로(`maskByRegex` → `guardOutboundText`)와 마스킹 전 청크 분할(`chunkText`, [src/core/chunk.ts](../src/core/chunk.ts)).
+
+앱에서 당사자명을 가리는 주력은 Nano이고, Nano가 없으면 Strict 모드가 강제되어 조항 본문이 클라우드로 나가지 않는다. 따라서 이 평가가 재는 것은 마스킹 전체 정확도가 아니라 **"Standard 모드에서 Nano가 당사자명을 놓쳤을 때 정규식(`shared/masking-rules.json`)과 Gatekeeper([src/core/gatekeeper.ts](../src/core/gatekeeper.ts)) 안전망이 얼마나 막아 주는지, 그리고 본문을 얼마나 과하게 가리는지"**이다. `maskByRegex`는 `src/features/masking/mask.ts` 안에 있던 1차 정규식 마스킹을 함수로 추출한 것이다([src/features/masking/regexMask.ts](../src/features/masking/regexMask.ts)).
+
+### 계약서 개수: CUAD 510개 (당사자명·청크 분할), 전체 1,117개 (과마스킹)
+
+- **당사자명 안전망·청크 경계 (CUAD 510건)**: CUAD `CUAD_v1.json`의 `Parties` 정답 라벨을 쓴다. CUAD에는 공식 train/test 분할이 없으므로 문서 제목의 SHA-256 첫 32비트 정수를 5로 나눈 나머지가 0이면 `test`(110건), 아니면 `tuning`(400건)으로 나눈다.
+- **정답 라벨 정제**: `Parties` 라벨에는 `Distributor`, `Company`, `The seller:` 같은 역할어와 약칭 중복이 섞여 있다. 문서별 고유 답안 중 길이 80자 이하이고 줄바꿈·콜론·괄호가 없으며 법인 접미사(`Inc`, `Incorporated`, `LLC`, `L.L.C`, `Ltd`, `Limited`, `Corp`, `Corporation`, `GmbH`)로 끝나는 당사자명 882건(`tuning` 707건, `test` 175건)만 평가 대상으로 삼는다.
+- **과마스킹 (ContractNLI 607건 + CUAD 510건 = 1,117건)**: 두 데이터셋 전체 본문을 `maskByRegex` → `guardOutboundText`에 통과시켜, 단독 4자리 연도(`19xx`/`20xx`), 조항·법령 번호(`Section`, `Article`, `Rule`, `U.S.C.`, `CFR` 뒤 4자리 이상 숫자), 표준 규격 번호(`ISO` 뒤 4자리 이상 숫자)가 `[NUM_REDACTED]`로 가려진 건수와, 당사자명 앞의 일반 단어·줄바꿈까지 함께 삼킨 건수를 센다.
+
+### 결과 (eval/results/masking.json)
+
+| 항목 (CUAD 당사자명) | tuning (707건) | test (175건) | 전체 (882건) |
+| --- | --- | --- | --- |
+| 본문에 그대로 남은 당사자명 (유출) | 551 (77.9%) | 138 (78.9%) | 689 (78.1%) |
+| 당사자명 전체가 통째로 가려짐 | 135 (19.1%) | 31 (17.7%) | 166 (18.8%) |
+| `[PARTY_N]`으로 가려져 원래 이름 복원 가능 | 0 (0%) | 0 (0%) | 0 (0%) |
+| 앞 단어·줄바꿈까지 함께 삼킨 당사자명 | 34 | 8 | 42 |
+| `chunkText`(5,000자) 경계에 잘린 당사자명 | 0 | 0 | 0 |
+
+| 항목 (전체 1,117건 과마스킹) | 건수 |
+| --- | --- |
+| `[NUM_REDACTED]` 전체 | 16,401 |
+| 그중 단독 4자리 연도 (`19xx`/`20xx`) | 9,772 (59.6%) |
+| 조항·법령 번호 (`Section 1542` 등) | 107 |
+| 표준 규격 번호 (`ISO 27001` 등) | 31 |
+
 ## 앞으로
 
-마스킹, 청크 분할 등은 기존 로직이 `main`에 생기거나 추출된 뒤 같은 규칙으로 추가한다. 규칙을 만들면서 정확도를 재는 평가(빠진 조항 검사 등)는 ContractNLI의 train으로 규칙을 다듬고 test로만 수치를 보고한다.
+규칙을 만들면서 정확도를 재는 평가(빠진 조항 검사, 마스킹 안전망 등)는 튜닝 분할로만 규칙을 다듬고 test로만 수치를 보고한다.
