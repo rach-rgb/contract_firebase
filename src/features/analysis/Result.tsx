@@ -9,6 +9,7 @@ import { SeverityMark } from "@/components/Severity";
 import { contractTypes } from "@/infra/config";
 import type { Perspective } from "./agent";
 import { ClauseTable } from "./ClauseTable";
+import { groupScrRows } from "./clauseView";
 import { SEVERITY_LABEL, type Report } from "./exportReport";
 import { privacyNote } from "./privacyNote";
 
@@ -62,11 +63,13 @@ export function Result({
   const download = () => {
     if (!meta) return;
     const real = (text: string) => restore(text, masked.map);
+    const groups = groupScrRows(scrClauses);
     onDownload({
       title: meta.title,
       contractType: contractTypes.types.find((t) => t.id === meta.contractType)?.label ?? "",
       date: meta.date,
       source: analysis.source,
+      inferenceSource: (analysis as { inferenceSource?: "IN_CLOUD" | "ON_DEVICE" }).inferenceSource,
       summary: real(analysis.summary),
       findings: bySeverity(analysis.risks).map((r) => ({
         severity: r.severity,
@@ -74,11 +77,13 @@ export function Result({
         issue: real(r.issue),
         suggestion: r.suggestion && real(r.suggestion),
       })),
-      clauses: scrClauses.map((c) => ({
-        heading: real(c.heading),
-        topic: typeLabel(c.clauseType),
-        finding: issueLabel(c.issueCode),
-        risk: c.severity === "NONE" ? "None" : SEVERITY_LABEL[c.severity],
+      clauseGroups: groups.map((g) => ({
+        heading: real(g.heading),
+        rows: g.rows.map((r) => ({
+          topic: typeLabel(r.clauseType),
+          finding: issueLabel(r.issueCode),
+          risk: r.severity === "NONE" ? "None" : SEVERITY_LABEL[r.severity],
+        })),
       })),
     });
   };

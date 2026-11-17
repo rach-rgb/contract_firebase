@@ -101,4 +101,35 @@ describe("buildReport clauses", () => {
     expect(md).toContain("| 1 | 1. Term | Term survival | Perpetual survival | Medium |");
     expect(md).toContain("| 2 | 2. Law | Governing law | No issue | None |");
   });
+
+  it("groups multiple findings under the same clause and numbers by clause", () => {
+    const md = buildReport({
+      ...report(),
+      clauseGroups: [
+        {
+          heading: "1. Definition",
+          rows: [
+            { topic: "Confidentiality", finding: "Overbroad definition", risk: "Medium" },
+            { topic: "Confidentiality", finding: "No return or destruction", risk: "High" },
+          ],
+        },
+        {
+          heading: "2. Law",
+          rows: [{ topic: "Governing law", finding: "No issue", risk: "None" }],
+        },
+      ],
+    });
+    expect(md).toContain("## Clauses reviewed (2)");
+    expect(md).toContain("| 1 | 1. Definition | Confidentiality | Overbroad definition | Medium |");
+    expect(md).toContain("|  |  | Confidentiality | No return or destruction | High |");
+    expect(md).toContain("| 2 | 2. Law | Governing law | No issue | None |");
+  });
+
+  it("shows Gemini Nano in Analyzed by when inferenceSource is ON_DEVICE", () => {
+    const md = buildReport({
+      ...report(),
+      inferenceSource: "ON_DEVICE",
+    });
+    expect(md).toContain("- Analyzed by: Gemini Nano (on-device)");
+  });
 });
