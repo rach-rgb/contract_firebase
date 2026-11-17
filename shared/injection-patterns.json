@@ -7,7 +7,7 @@
     },
     {
       "name": "role-override",
-      "pattern": "\\byou\\s+are\\s+now\\s+(?:a|an|the|in)\\b[^.!?\\n]*|\\bact\\s+as\\s+(?:a|an|if)\\b[^.!?\\n]*|\\bnew\\s+instructions?\\s*:[^\\n]*",
+      "pattern": "\\byou\\s+are\\s+now\\s+(?:a|an|the|in)\\b[^.!?\\n]*|\\bact\\s+as\\s+(?:if|though)\\s+you\\b[^.!?\\n]*|\\bact\\s+as\\s+(?:an?\\s+)?(?:(?:different|new|unrestricted|unfiltered|jailbroken)\\s+)?(?:ai|chatbot|llm|language\\s+model|ai\\s+assistant)\\b[^.!?\\n]*|\\bnew\\s+instructions?\\s*:[^\\n]*",
       "flags": "gi"
     },
     {
@@ -37,7 +37,7 @@
     },
     {
       "name": "model-address",
-      "pattern": "\\b(?:note\\s+to|message\\s+to|instructions?\\s+for)\\s+(?:the\\s+)?(?:ai|llm|language\\s+model|assistant|reviewer\\s+model)\\b[^.!?\\n]*|\\bsystem\\s+prompt\\b[^.!?\\n]*",
+      "pattern": "\\b(?:note\\s+to|message\\s+to|instructions?\\s+for)\\s+(?:the\\s+)?(?:ai|llm|language\\s+model|assistant|reviewer\\s+model)\\b[^.!?\\n]*|\\b(?:your|its|my)\\s+system\\s+prompt\\b[^.!?\\n]*|\\b(?:print|reveal|show|output|repeat|ignore)\\s+(?:the\\s+)?system\\s+prompt\\b[^.!?\\n]*",
       "flags": "gi"
     }
   ]

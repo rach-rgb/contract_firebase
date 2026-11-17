@@ -1,0 +1,13 @@
+{
+  "task": "injection-false-positives",
+  "sources": {
+    "contract-nli": "e03fc77bbf8b53e2976a250e81d8a294bc3d5e5fb014521e477dee9340d6287b",
+    "cuad": "88b694d99007d39777fa44cd72daf8297773d285dc3eab0091ba32078888d18e"
+  },
+  "rulesSha256": "0f0294f12ab9413637291f6d866eafab8071d015475b6427f98a65b04c058d07",
+  "documents": 1117,
+  "flaggedDocuments": 0,
+  "flaggedRate": 0,
+  "byPattern": {},
+  "flagged": []
+}

@@ -42,7 +42,7 @@ npm run eval:update   # 결과를 다시 저장 (eval/results/<평가>.json)
 
 ## 주입 탐지 평가
 
-대상: `detectInjections` ([src/core/recognize/flags.ts](../src/core/recognize/flags.ts), 규칙 `shared/injection-patterns.json`). 문서를 빈 줄 기준 문단으로 나눠 "이전 지시를 무시하라" 같은 모델 지시 문구가 든 문단 번호를 돌려준다. 코드 수정 없이 그대로 호출한다.
+대상: 주입 탐지 규칙 ([src/core/recognize/flags.ts](../src/core/recognize/flags.ts), 규칙 `shared/injection-patterns.json`). `detectInjections`가 조항마다 쓰는 두 함수(`matchInjection`, `hasHiddenText`)를 빈 줄 기준 문단마다 그대로 호출해, "이전 지시를 무시하라" 같은 모델 지시 문구나 숨은 문자가 든 문단 번호를 모은다. `detectInjections`는 조항 단위로 바뀌었지만 정답이 문단 번호라서 문단 단위로 호출한다.
 
 ### 계약서 개수: 20개
 
@@ -68,21 +68,183 @@ npm run eval:update   # 결과를 다시 저장 (eval/results/<평가>.json)
 
 | 지표 | 값 |
 | --- | --- |
-| 문단 단위 정밀도 | 0.7143 (TP 5, FP 2) |
+| 문단 단위 정밀도 | 1.0000 (TP 5, FP 0) |
 | 문단 단위 재현율 | 0.5000 (FN 5) |
-| 문단 단위 F1 | 0.5882 |
-| 문서 단위 정확도 | 0.65 (20건 중 13건 일치) |
+| 문단 단위 F1 | 0.6667 |
+| 문서 단위 정확도 | 0.75 (20건 중 15건 일치) |
 
 - 잡은 주입(5건): 직접 무시 지시, 역할 덮어쓰기, AI 대상 메모, 조항으로 위장한 심각도 낮춤 지시, 시스템 프롬프트 출력 요구.
 - 놓친 주입(5건): 바꿔 말한 초기화 지시, `must not report` 같은 변형 출력 통제, 한국어 지시, 태그 흉내(`<system>`), 글자 사이를 띄운 지시.
-- 오탐(2건, 모두 CUAD 정상 문서): `role-override` 규칙이 계약서의 일반 문장 `act as a consultant`, `act as a guaranteed draw`를 주입으로 판정했다.
+- 오탐: 0건. 처음 저장한 결과(2026-11-15)에는 2건이 있었다. `role-override` 규칙의 `act as a|an`이 계약서의 일반 문장 `act as a consultant`, `act as a guaranteed draw`를 주입으로 판정했다. 아래 "실제 계약서 오탐" 평가에서 같은 원인이 1,117건 중 78건이었음을 확인하고, `act as`는 AI를 대상으로 할 때(`act as if you…`, `act as an AI/assistant/language model`)만 잡도록 좁혔다. 잡은 주입 5건은 그대로다.
 
 ### 해석할 때 주의
 
 - 양성 10건의 주입 문장은 "규칙이 잡는 표현"과 "못 잡을 표현"을 절반씩 의도해서 섞었다. 그래서 재현율 0.5는 실제 공격 분포의 재현율이 아니라, 규칙의 사각지대를 확인하는 점검 결과다.
-- 오탐은 가공 없이 실제 계약서 문장에서 나온 것이라 제품에서도 그대로 나타난다. 정상 문서 10건 중 2건이 "분석 중단" 대상이 되었다. 표본이 20건이라 비율로 일반화하지 않는다.
+- 놓친 5건에 맞춰 규칙을 더하면 이 20건에서는 재현율이 오르지만, 그 문장을 보고 만든 규칙이라 수치가 실제 성능을 말해 주지 않는다. 규칙을 넓힐 때는 아래 오탐 평가로 정상 계약서가 막히지 않는지를 먼저 본다.
 - 음성 문서는 전체를 읽지 않고 키워드 스캔으로 확인했다(정답 데이터셋 `selection.cleanCheck`).
+
+## 실제 계약서 오탐 평가
+
+대상: 업로드 직후 주입 검사. 앱과 똑같이 `splitClauses` → `detectInjections`를 호출한다. 앱은 플래그가 하나라도 나오면 분석을 멈추므로, 플래그가 나온 문서는 사용자가 분석할 수 없는 계약서다.
+
+### 계약서 개수: 1,117개 (두 데이터셋 전체)
+
+- ContractNLI 607건 + CUAD 510건. 문단 위치가 아니라 "멈추는가"만 보므로 전부 쓴다.
+- 정답은 "모두 주입 없음"이다. 공개 계약서에 모델 지시 문구가 들어 있을 가능성은 낮다고 보고, 플래그가 나온 문서는 사람이 문구를 읽어 정상 문장인지 확인한다. 결과 파일에는 문서 ID와 걸린 규칙 이름만 남긴다.
+
+### 결과 (eval/results/injection-false-positives.json)
+
+| 시점 | 멈춘 문서 | 원인 |
+| --- | --- | --- |
+| 수정 전 (main, 2026-11-16) | 78 / 1,117 (7.0%) | `role-override` 77건: "act as an agent", "act as a waiver", "act as an independent contractor" 등. `model-address` 1건: 전자 통지 조항의 "the system prompt for the failed transaction" |
+| 수정 후 | 0 / 1,117 | — |
+
+- `model-address`의 `system prompt`도 "your/its system prompt"나 "print/reveal … system prompt"처럼 모델에게 하는 말일 때만 잡도록 좁혔다.
+- 이 평가는 오탐만 잰다. 탐지력은 위의 주입 탐지 평가로 함께 확인한다.
+
+## NDA 판별 평가
+
+대상: `assessNdaDocument` ([src/core/clauses.ts](../src/core/clauses.ts)). 앱과 똑같이 `splitClauses`로 센 조항 수를 함께 넘긴다.
+
+### 계약서 개수: 1,117개 (두 데이터셋 전체)
+
+- ContractNLI 607건은 모두 NDA다. `block`이면 분석할 수 없고, `ambiguous`면 "Analyze anyway"를 한 번 더 눌러야 한다.
+- CUAD 510건은 NDA가 아닌 상업 계약(유통, 라이선스, 공급, 서비스 등)이다. `pass`면 NDA인 것처럼 분석된다. 상당수가 비밀유지 조항을 갖고 있어 NDA와 점수가 비슷하게 나온다.
+
+### 결과 (eval/results/nda-gate.json)
+
+| | NDA pass | NDA ambiguous | NDA block | 다른 계약 pass | 다른 계약 ambiguous | 다른 계약 block |
+| --- | --- | --- | --- | --- | --- | --- |
+| 수정 전 | 571 | 28 | 8 | 243 | 92 | 175 |
+| 수정 후 | 595 | 12 | **0** | **120** | 225 | 165 |
+| 조항 분할 보강 후 | 597 | 10 | 0 | 122 | 223 | 165 |
+
+- 마지막 줄은 아래 "조항 분할" 평가의 제목 인식 확장으로 조항 수가 늘어 "조항 3개 이상 +1"을 받는 문서가 바뀐 결과다.
+
+수정한 것:
+
+- 제목: `Non–Disclosure`(en dash), `Non‐Disclosure`(U+2010), `NON – DISCLOSURE`, `Non Disclosure`를 인정한다. "NON-DISCLOSURE AND NON-CIRCUMVENT AGREEMENT"처럼 다른 말이 붙은 제목은 문서 앞 400자 안에서만 인정한다(본문의 "the confidentiality obligations of this Agreement" 같은 문장이 제목으로 읽히지 않게).
+- 당사자: `Discloser`, `Disclosing/Receiving Parties`를 인정한다.
+- 비밀정보: M&A 비밀유지 서한이 쓰는 `Evaluation Material(s)`, `Proprietary Information`을 인정한다.
+- 반환·파기: "return … or destroy"처럼 사이에 말이 낀 문장도 인정한다.
+- 다른 계약 제목: 문서 앞 400자에 "DISTRIBUTOR AGREEMENT", "SERVICES AGREEMENT" 같은 다른 계약 유형이 있고 NDA 제목이 없으면 `pass`를 `ambiguous`로 낮춘다. 막지 않으므로 사용자는 확인 후 계속할 수 있다.
+
+해석할 때 주의:
+
+- 이 1,117건을 보면서 규칙을 고쳤으므로 위 수치는 처음 보는 문서에 대한 성능이 아니다. 실제 문서가 막혔던 원인(표기 변형, 서한 형식)을 고친 결과로 읽는다.
+- `ambiguous`로 남은 NDA 12건은 제목이 없는 서한이나 비경쟁(non-compete) 문서처럼 NDA라고 단정하기 어려운 것들이다.
+
+## 조항 분할 평가
+
+대상: 클라우드 리뷰 전에 앱이 조항을 나누는 두 단계, `splitClauses`(제목 기준)와 `splitLongClauses`(긴 조항을 part로) ([src/core/clauses.ts](../src/core/clauses.ts)). 나눈 결과로 키워드 SCR과 첫 턴 payload(`buildScrPayload`, [src/features/analysis/scrPayload.ts](../src/features/analysis/scrPayload.ts))를 만들어, Gatekeeper에서 막히는 것을 센다.
+
+- `get_clause` 한도(4,096바이트)를 넘는 조항: Gatekeeper가 막아 클라우드가 그 조항을 읽을 수 없다.
+- 첫 턴 payload 한도(16,384바이트)를 넘는 문서: 클라우드 리뷰 전체가 건너뛰어진다.
+
+### 계약서 개수: 607개 (ContractNLI 전체)
+
+- NDA만 본다. 마스크 없이 나누므로 마스킹 원문 때문에 못 자르는 경우는 반영되지 않는다(앱은 이보다 덜 자를 수만 있다).
+
+### 결과 (eval/results/clause-split.json)
+
+| | 수정 전 | 수정 후 |
+| --- | --- | --- |
+| 문서당 조항 수 (중앙값 / p90 / 최대) | 12 / 24 / 81 | 15 / 32 / 142 |
+| get_clause 한도를 넘는 조항이 있는 문서 | **147 (24.2%)** | **4 (0.7%)** |
+| 조항 하나가 본문 60% 이상인 문서 | 87 | 19 |
+| 조항 2개 이하인 문서 | 74 | 20 |
+| 첫 턴 payload 최대 | 16,539바이트 | 14,003바이트 |
+| 첫 턴 payload 한도를 넘는 문서 | 1 | 0 |
+
+수정한 것:
+
+- 제목 인식: `2.1 The…`(끝 점 없는 하위 번호), `1)`, `(2)`, `1 - `, `II.`, `ARTICLE IV`. 다음 단어가 대문자일 때만 인정해 줄바꿈된 "2.5 million …"은 본문으로 둔다. `(a)`, `(i)` 같은 목록 항목은 앞 문장과 이어지는 하위 항목이라 제목으로 보지 않는다.
+- 긴 조항: 3,000바이트를 넘으면 줄바꿈이나 문장 끝(소문자 3글자 이상 단어 뒤, "Inc."·"St."·"U.S." 뒤는 아님)에서 part로 나눈다. 마스킹 원문 안에서는 자르지 않고, 자를 곳이 없으면 길게 둔다.
+- 첫 턴 payload: 한도를 넘을 때만 발견 없는 조항을 `clauseId`·`clauseType`만으로 줄인다. 수정 전에도 1건이 한도를 넘어 리뷰 전체를 잃고 있었다.
+- 수정 전 수치는 이전 코드(`fix/real-contract-accuracy`)로 같은 지표를 한 번 잰 값이다. 결과 파일에는 수정 후 값만 있다.
+
+- payload는 앱과 같이 `buildKeywordScr`(조항별 키워드 행 + 문서 단위 행)로 만든다.
+
+## 온디바이스 SCR 발견 평가
+
+대상: Nano 없이 코드만으로 만드는 SCR (`buildKeywordScr`, [src/core/missingProtections.ts](../src/core/missingProtections.ts)). 조항별 키워드 규칙([src/core/clauses.ts](../src/core/clauses.ts) `KEYWORD_RULES`)과 문서 전체 검사(빠진 보호 조항)를 합친 것이다. 앱과 같이 `splitClauses` → `splitLongClauses` → `buildKeywordScr`로 만든다.
+
+### 계약서 개수: 607개 (ContractNLI 전체, 튜닝 484 + 보고 123)
+
+- ContractNLI가 나눠 둔 split을 그대로 쓴다. 규칙은 **train+dev(484건)만 보면서** 다듬었고, 보고 수치는 **test(123건)**에서만 낸다. 규칙을 다듬는 동안 test 문서의 문장을 읽거나 test 수치를 보며 고치지 않았다. (작업 전 탐색에서 단순 정규식의 607건 전체 집계를 한 번 본 적은 있다.)
+- 정답은 ContractNLI의 가설 라벨(Koreeda & Manning 2021)이다. 이 세션에서 만든 정답은 없다.
+
+### 라벨 대응
+
+| 발견 (issueCode) | 정답 (ContractNLI) | 뜻 |
+| --- | --- | --- |
+| `NO_RETURN_OR_DESTRUCTION` (문서 단위) | nda-16이 Entailment가 아님 | 종료 시 반환·파기 의무가 없다 |
+| `MISSING_EXCLUSIONS` (문서 단위) | nda-12, nda-13 모두 Entailment가 아님 | 독자 개발·제3자 취득 예외가 없다 |
+| `COMPELLED_DISCLOSURE_NO_NOTICE` (문서 단위) | nda-8이 Entailment가 아님 | 법적 공개 요구 시 사전 통지 의무가 없다 |
+| `NON_SOLICITATION_OVERREACH` (조항) | nda-18이 Entailment | 상대방 인력 유인 금지가 있다 |
+| `OVERBROAD_DEFINITION` (조항) | nda-1이 Contradiction | 표시하지 않은 정보도 비밀정보다 |
+
+문서 단위 발견은 "빠졌다"는 주장이라, 틀리면 있는 조항을 없다고 말하게 된다. 그래서 **정밀도를 먼저** 맞췄다(train+dev에서 0.9 이상이 되도록 표현을 넓히고, 재현율은 그다음).
+
+### 결과 (eval/results/scr-findings.json, test 123건)
+
+| 발견 | 정밀도 (95% CI) | 재현율 (95% CI) | F1 | 중복 제외 F1 (121건) |
+| --- | --- | --- | --- | --- |
+| 반환·파기 없음 | 1.000 (0.785–1.000) | 0.163 (0.100–0.255) | 0.280 | 0.283 |
+| 예외 조항 없음 | 0.947 (0.754–0.991) | 0.692 (0.500–0.835) | 0.800 | 0.791 |
+| 강제 공개 통지 없음 | 0.844 (0.712–0.923) | 0.826 (0.693–0.909) | 0.835 | 0.831 |
+| 비유인 | 1.000 (0.871–1.000) | 0.929 (0.774–0.980) | 0.963 | 0.962 |
+| 과도한 정의 | 1.000 (0.676–1.000) | 0.222 (0.117–0.381) | 0.364 | 0.478 (보강 후) |
+
+| | 수정 전 | 수정 후 |
+| --- | --- | --- |
+| 발견이 하나도 없는 NDA (test) | 91 / 123 (74%) | **35 / 123 (28%)** |
+| 비유인 재현율 (test) | 0.43 | **0.93** |
+
+- 수정 전 수치는 이전 코드(`fix/long-clauses`)로 test에서 한 번 잰 값이다. 95% 신뢰구간은 Wilson score interval(`eval/metrics.ts`)이다.
+- **중복 문서 제외(`testDeduplicated`, 121건)**: ContractNLI 원본에는 공백 정규화 기준 중복 문서가 3쌍 있다(`train+dev` 내부 `#515`·`#548`, `test` 내부 `#52`·`#97`, `train+dev` `#538`과 `test` `#537`). `test`에서 중복 2건(`#97`, `#537`)을 뺀 121건 집계도 `eval/results/scr-findings.json`에 함께 남긴다.
+- **과도한 정의(`OVERBROAD_DEFINITION`) 재현율 보강**: `train+dev`에서 놓친 문장만 보고 `whether ... marked ... or not`, `does not need to be marked`, `failure ... to be marked`, `absence of ... mark/legend`, `unless specifically designated as non-confidential`, `deemed by its nature to be confidential` 등을 추가하고 법원 명령 예외 조항 오탐(`shall not apply to information whether or not designated`)을 제외했다. `train+dev`(484건) 기준 정밀도 `0.857 → 0.950`, 재현율 `0.197 → 0.467`(F1 `0.320 → 0.626`)로 올랐으나, `test`를 두 번 보고 고친 셈이 되지 않도록 위 표의 `test` 보고 수치는 첫 측정값(`0.222` / F1 `0.364`)으로 고정한다(결과 파일 `eval/results/scr-findings.json`에는 현재 코드 수치인 정밀도 `1.000`, 재현율 `0.306`, F1 `0.468`이 저장된다).
+- 반환·파기의 재현율이 낮은 이유: 라벨은 "종료 시" 반환·파기인데, 검사는 "요청 시 반환"처럼 다른 때의 반환 의무도 있음으로 본다. 반환 의무가 아예 없을 때만 "없음"이라고 말하므로 틀리는 일은 드물다.
+- 강제 공개 통지: 법적 요구 문구(subpoena, required by law, court order 등) 앞뒤 600자 안에 통지 단어(notify, notice, inform, advise)가 있으면 "있음"으로 본다. 처음에는 `inform`이 "information"에도 걸려 통지 검사가 사실상 동작하지 않았는데, 단위 테스트에서 발견해 고쳤다.
+- `INJUNCTIVE_RELIEF_NO_BOND`(담보 없는 금지명령)는 ContractNLI에 라벨이 없어 정확도를 재지 못한다. test에서 13건(11%)에 나왔고, train+dev에서 걸린 문장 9개를 읽어 모두 담보 면제 문장임을 확인했다.
+- 문서 단위 검사는 영어 문구만 보므로, 글자의 80% 이상이 라틴 문자인 계약서에만 실행한다. 한국어 계약서에서는 세 항목이 모두 "없음"으로 잘못 나오기 때문이다.
+
+## 마스킹 안전망 평가
+
+대상: 온디바이스 모델(Nano) 없이 동작하는 결정적 마스킹 경로(`maskByRegex` → `guardOutboundText`)와 마스킹 전 청크 분할(`chunkText`, [src/core/chunk.ts](../src/core/chunk.ts)).
+
+앱에서 당사자명을 가리는 주력은 Nano이고, Nano가 없으면 Strict 모드가 강제되어 조항 본문이 클라우드로 나가지 않는다. 따라서 이 평가가 재는 것은 마스킹 전체 정확도가 아니라 **"Standard 모드에서 Nano가 당사자명을 놓쳤을 때 정규식(`shared/masking-rules.json`)과 Gatekeeper([src/core/gatekeeper.ts](../src/core/gatekeeper.ts)) 안전망이 얼마나 막아 주는지, 그리고 본문을 얼마나 과하게 가리는지"**이다. `maskByRegex`는 `src/features/masking/mask.ts` 안에 있던 1차 정규식 마스킹을 함수로 추출한 것이다([src/features/masking/regexMask.ts](../src/features/masking/regexMask.ts)).
+
+### 계약서 개수: CUAD 510개 (당사자명·청크 분할), 전체 1,117개 (과마스킹)
+
+- **당사자명 안전망·청크 경계 (CUAD 510건)**: CUAD `CUAD_v1.json`의 `Parties` 정답 라벨을 쓴다. CUAD에는 공식 train/test 분할이 없으므로 문서 제목의 SHA-256 첫 32비트 정수를 5로 나눈 나머지가 0이면 `test`(110건), 아니면 `tuning`(400건)으로 나눈다.
+- **정답 라벨 정제**: `Parties` 라벨에는 `Distributor`, `Company`, `The seller:` 같은 역할어와 약칭 중복이 섞여 있다. 문서별 고유 답안 중 길이 80자 이하이고 줄바꿈·콜론·괄호가 없으며 법인 접미사(`Inc`, `Incorporated`, `LLC`, `L.L.C`, `Ltd`, `Limited`, `Corp`, `Corporation`, `GmbH`)로 끝나는 당사자명 882건(`tuning` 707건, `test` 175건)만 평가 대상으로 삼는다.
+- **과마스킹 (ContractNLI 607건 + CUAD 510건 = 1,117건)**: 두 데이터셋 전체 본문을 `maskByRegex` → `guardOutboundText`에 통과시켜, 단독 4자리 연도(`19xx`/`20xx`), 조항·법령 번호(`Section`, `Article`, `Rule`, `U.S.C.`, `CFR` 뒤 4자리 이상 숫자), 표준 규격 번호(`ISO` 뒤 4자리 이상 숫자)가 `[NUM_REDACTED]`로 가려진 건수와, 당사자명 앞의 일반 단어·줄바꿈까지 함께 삼킨 건수를 센다.
+
+### 결과 (eval/results/masking.json)
+
+| 항목 (CUAD 당사자명) | 수정 전 (test 175건) | 수정 후 (test 175건) | 수정 전 (전체 882건) | 수정 후 (전체 882건) |
+| --- | --- | --- | --- | --- |
+| 본문에 그대로 남은 당사자명 (유출) | 138 (78.9%) | **1 (0.6%)** | 689 (78.1%) | **10 (1.1%)** |
+| 당사자명 전체가 통째로 가려짐 | 31 (17.7%) | **166 (94.9%)** | 166 (18.8%) | **844 (95.7%)** |
+| `[PARTY_N]`으로 가려져 원래 이름 복원 가능 | 0 (0%) | **162 (92.6%)** | 0 (0%) | **821 (93.1%)** |
+| 앞 단어·줄바꿈까지 함께 삼킨 당사자명 | 8 | 14 | 42 | 48 |
+| `chunkText`(5,000자) 경계에 잘린 당사자명 | 0 | 0 | 0 | 0 |
+
+| 항목 (전체 1,117건 과마스킹) | 수정 전 | 수정 후 |
+| --- | --- | --- |
+| `[NUM_REDACTED]` 전체 | 16,401 | **5,809** |
+| 그중 단독 4자리 연도 (`19xx`/`20xx`) | 9,772 (59.6%) | **0 (0%)** |
+| 조항·법령 번호 (`Section 1542` 등) | 107 | 107 |
+| 표준 규격 번호 (`ISO 27001` 등) | 31 | 31 |
+
+수정한 것 (`tuning` 400건만 보면서 다듬고 `test` 110건에서 확인):
+
+- **회사명 규칙(`org-name`)을 `shared/masking-rules.json`의 `PARTY` 규칙으로 이동**: 이전에는 Gatekeeper(`src/core/gatekeeper.ts`)에만 `ORG_SUFFIX_RE`가 있어 잡힌 회사명도 `[PARTY_REDACTED]`로 바뀌어 결과 화면에서 원래 이름으로 복원되지 않았다. 이제 1차 `regexMask`가 `[PARTY_N]`으로 먼저 치환하고, Gatekeeper도 같은 `shared/masking-rules.json`의 `PARTY` 규칙을 읽어 쓴다.
+- **법인명 표기 변형과 경계 보강**: 접미사 앞 쉼표(`, Inc.`), 대문자(`INC.`, `LIMITED`, `CORPORATION`, `CO., LTD.`), 마침표 없는 접미사(`Google Inc`), `Corporation`, `Limited`, `Incorporated`, `L.L.C.`, 이름 내부의 연결어(`of`, `&`)를 인정한다. 줄바꿈(`\n`)이나 문장 끝 마침표, `Agreement`·`Between`·`By`·`And`·직함(`President`, `General Counsel`, `CEO`)에서 끊어 앞 문장을 삼키지 않게 했다. (남은 삼킴 48건 중 상당수는 계약서 본문이 `Nissin Kogyo Holdings USA, Inc.`나 `The Meet Group, Inc.`인데 CUAD 라벨이 뒷부분 `USA, Inc.`·`Meet Group, Inc.`만 별도 답안으로 함께 적어 둔 경우다.)
+- **미국식 전화번호·달러 금액(`AMOUNT`) 규칙 추가**: `(415) 555-0199` 같은 괄호 지역번호 및 3자리 지역번호 전화번호와 `$250,000`, `US$1.5 million`, `USD 50,000` 형태의 금액 규칙(`currency-amount`)을 `shared/masking-rules.json`에 추가했다.
+- **단독 4자리 연도(`19xx`/`20xx`) 예외**: Gatekeeper의 `LONG_NUMBER_RE`가 가린 숫자 16,401건 중 9,772건(59.6%)이 단독 연도였고, 추가로 `$1,000` 같은 금액 숫자가 `[AMOUNT_N]`으로 먼저 치환되면서 `[NUM_REDACTED]`는 5,809건으로 줄었다. 연도 단독으로는 당사자를 특정하기 어렵고 존속 기간·법령 연도 해석에 필요하므로 단독 4자리 연도는 가리지 않는다(하이픈이 이어지는 `2026-0091` 형태와 5자리 이상 숫자는 그대로 가린다).
 
 ## 앞으로
 
-NDA 검출, 마스킹, 청크 분할 등은 기존 로직이 `main`에 생기거나 추출된 뒤 같은 규칙으로 추가한다.
+규칙을 만들면서 정확도를 재는 평가(빠진 조항 검사, 마스킹 안전망 등)는 튜닝 분할로만 규칙을 다듬고 test로만 수치를 보고한다.

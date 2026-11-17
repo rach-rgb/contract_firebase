@@ -17,6 +17,7 @@ import {
   type PrivacyMode,
   type PrivacyReceipt,
 } from "@/core/gatekeeper";
+import { buildScrPayload, MAX_SCR_PAYLOAD_BYTES } from "./scrPayload";
 import { verifyReview } from "./verify";
 
 export type { Perspective };
@@ -188,21 +189,13 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   let getClauseCount = 0;
   let askDeviceCount = 0;
 
-  const initialPayload = JSON.stringify({
-    perspective: opts.perspective,
-    mode: opts.mode,
-    clauses: opts.scrClauses.map((c) => ({
-      clauseId: c.clauseId,
-      ...(opts.mode === "strict" ? {} : { heading: c.heading }),
-      clauseType: c.clauseType,
-      issueCode: c.issueCode,
-      severity: c.severity,
-      confidence: c.confidence,
-      injectionFlag: c.injectionFlag,
-    })),
-  });
-
-  const initialGuard = guardOutboundText(initialPayload, opts.knownSecrets, canary, 16384);
+  const initialPayload = buildScrPayload(opts.scrClauses, opts.mode, opts.perspective);
+  const initialGuard = guardOutboundText(
+    initialPayload,
+    opts.knownSecrets,
+    canary,
+    MAX_SCR_PAYLOAD_BYTES,
+  );
   if (!initialGuard.allowed) {
     receipt.totalCanaryHits += initialGuard.canaryHits;
     receipt.entries.push({

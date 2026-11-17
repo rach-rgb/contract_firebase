@@ -3,9 +3,14 @@ import { classifyModel } from "@/infra/firebase";
 import { generate, type GenerateResult, type Generator } from "@/infra/modelCalls";
 import { classifyParams } from "@/infra/modelParams";
 import type { ScrClause } from "@/core/clauses";
+import { fitsClause } from "./verify";
 
-const VALID_TYPES = new Set(scr.clauseTypes);
-const VALID_ISSUES = new Set([...scr.issueCodes, "NONE"]);
+// DOCUMENT is for whole-document rows made by code, never a type of a single clause.
+const VALID_TYPES = new Set(scr.clauseTypes.filter((t) => t !== "DOCUMENT"));
+// Injection is decided by the upload rules, never by a model reading the clause.
+const VALID_ISSUES = new Set(
+  [...scr.issueCodes, "NONE"].filter((c) => c !== "PROMPT_INJECTION_DETECTED"),
+);
 const VALID_SEVS = new Set([...scr.severities, "NONE"]);
 const VALID_CONFS = new Set(scr.confidences);
 
@@ -21,7 +26,9 @@ interface NanoClauseUpdate {
 
 /**
  * Refine LOW-confidence SCR clauses using the on-device classifyModel.
- * Never alters injectionFlag and fails silently back to keyword SCR if Nano errors.
+ * Only the rows sent to Nano can change, and only to an issue that fits the clause type, so a
+ * keyword finding is never overwritten. Never alters injectionFlag and fails silently back to
+ * keyword SCR if Nano errors.
  */
 export async function classifyLowConfidenceClauses(
   scrClauses: ScrClause[],
@@ -58,8 +65,10 @@ export async function classifyLowConfidenceClauses(
     }
 
     return scrClauses.map((c) => {
-      const upd = byId.get(c.clauseId);
+      const upd = lowClauses.includes(c) ? byId.get(c.clauseId) : undefined;
       if (!upd) return c;
+      // An issue we refuse (unknown, or injection) discards the whole update, not just the code.
+      if (typeof upd.issueCode === "string" && !VALID_ISSUES.has(upd.issueCode)) return c;
       const clauseType =
         typeof upd.clauseType === "string" && VALID_TYPES.has(upd.clauseType)
           ? upd.clauseType
@@ -76,6 +85,9 @@ export async function classifyLowConfidenceClauses(
         typeof upd.confidence === "string" && VALID_CONFS.has(upd.confidence)
           ? (upd.confidence as ScrClause["confidence"])
           : c.confidence;
+      if (issueCode !== "NONE" && !fitsClause({ clauseType, injectionFlag: false }, issueCode)) {
+        return c;
+      }
       return { ...c, clauseType, issueCode, severity, confidence };
     });
   } catch {

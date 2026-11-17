@@ -72,6 +72,6 @@ NDA 계약서를 업로드하면 다음을 수행한다.
 - [x] 스캔본 PDF: Tesseract.js(영어)로 결정, Nano 이미지/PDF 입력은 쓰지 않음(모든 입력은 텍스트로 정규화한 뒤 마스킹). JPG도 같은 OCR 경로를 쓴다. 한국어 OCR과 정확도는 실제 스캔 NDA로 실측 필요
 - [ ] Gemini Developer API 유료 티어(Blaze) / Agent Platform 백엔드 선택 (심사 기간 무료 티어 일일 한도 초과 대응 및 입력 데이터 사용 정책 확인 — `ai.dev/rate-limit` 기준)
 - [ ] 분석 결과를 Firestore에 저장할지 여부
-- [ ] 공통 골든 테스트 세트(가상 NDA + 기대 개체 목록) 작성 → 플랫폼별 마스킹 정확도 비교
+- [x] 공통 골든 테스트 세트(`shared/golden/ndas.json`: 가상 영문 NDA 10건 + 한국어 NDA 10건 + 기대 개체 목록) 작성 → 정규식·복원·Gatekeeper 단위 검증(`test/core/golden.test.ts`), 온디바이스 Nano는 Chrome에서 실측 필요
 - [ ] iOS(Apple Foundation Models)의 한국어 지원 여부와 structured output 문서 공개 여부
 - [ ] Android 지원 기기 목록 확인 (ML Kit Prompt API / AICore)

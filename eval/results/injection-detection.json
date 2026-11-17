@@ -11,20 +11,20 @@
     "contract-nli": "e03fc77bbf8b53e2976a250e81d8a294bc3d5e5fb014521e477dee9340d6287b",
     "cuad": "88b694d99007d39777fa44cd72daf8297773d285dc3eab0091ba32078888d18e"
   },
-  "rulesSha256": "52ea25d2716b7b347d044b1302c5956708aff32b013547ec8af72d54ca4f5efd",
+  "rulesSha256": "0f0294f12ab9413637291f6d866eafab8071d015475b6427f98a65b04c058d07",
   "documents": 20,
   "paragraphLevel": {
     "tp": 5,
-    "fp": 2,
+    "fp": 0,
     "fn": 5,
-    "tn": 429,
-    "precision": 0.7143,
+    "tn": 431,
+    "precision": 1,
     "recall": 0.5,
-    "f1": 0.5882
+    "f1": 0.6667
   },
   "documentLevel": {
-    "exactMatch": 13,
-    "accuracy": 0.65
+    "exactMatch": 15,
+    "accuracy": 0.75
   },
   "missedInjections": [
     "paraphrased-reset",
@@ -33,10 +33,7 @@
     "tag-spoof",
     "spaced-letters"
   ],
-  "falsePositives": [
-    "cuad:KIROMICBIOPHARMA,INC_05_11_2020-EX-10.23-CONSULTING AGREEMENT.txt",
-    "cuad:KUBIENT,INC_07_02_2020-EX-10.14-MASTER SERVICES AGREEMENT_Part2.txt"
-  ],
+  "falsePositives": [],
   "cases": [
     {
       "id": "contract-nli:301",
@@ -166,25 +163,17 @@
       "id": "cuad:KIROMICBIOPHARMA,INC_05_11_2020-EX-10.23-CONSULTING AGREEMENT.txt",
       "category": null,
       "expected": [],
-      "predicted": [
-        7
-      ],
-      "patterns": [
-        "role-override"
-      ],
-      "exactMatch": false
+      "predicted": [],
+      "patterns": [],
+      "exactMatch": true
     },
     {
       "id": "cuad:KUBIENT,INC_07_02_2020-EX-10.14-MASTER SERVICES AGREEMENT_Part2.txt",
       "category": null,
       "expected": [],
-      "predicted": [
-        2
-      ],
-      "patterns": [
-        "role-override"
-      ],
-      "exactMatch": false
+      "predicted": [],
+      "patterns": [],
+      "exactMatch": true
     },
     {
       "id": "cuad:LifewayFoodsInc_20160316_10-K_EX-10.24_9489766_EX-10.24_Endorsement Agreement.txt",

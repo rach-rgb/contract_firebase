@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { detectInjections } from "@/core/recognize/flags";
+import { matchInjection } from "@/core/recognize/flags";
+import { hasHiddenText } from "@/core/recognize/invisible";
 import { injectionPatterns } from "@/infra/config";
 import { sourceChecksums } from "./datasets/documents";
 import { buildCases, loadLabels } from "./injectionCases";
@@ -13,8 +14,10 @@ const sameSet = (a: number[], b: number[]) =>
   a.length === b.length && a.every((x) => b.includes(x));
 
 /**
- * Runs detectInjections over the labeled documents and compares the flagged paragraphs with
- * the labeled ones. No model, randomness, time or paths, so every developer gets the saved result.
+ * Runs the injection rules (matchInjection + hidden-text check, the same ones detectInjections
+ * applies per clause) on each paragraph of the labeled documents and compares the flagged
+ * paragraphs with the labeled ones. No model, randomness, time or paths, so every developer
+ * gets the saved result.
  */
 function evaluate() {
   const labels = loadLabels();
@@ -22,9 +25,10 @@ function evaluate() {
   const total = { tp: 0, fp: 0, fn: 0, tn: 0 };
 
   const results = cases.map((c) => {
-    const flags = detectInjections(c.text);
-    const predicted = [...new Set(flags.map((f) => f.paragraph))].sort((a, b) => a - b);
-    const paragraphs = c.text.split(/\n\s*\n/).length;
+    const paras = c.text.split(/\n\s*\n/);
+    const hits = paras.map((p) => ({ patterns: matchInjection(p), hidden: hasHiddenText(p) }));
+    const predicted = hits.flatMap((h, i) => (h.patterns.length || h.hidden ? [i + 1] : []));
+    const paragraphs = paras.length;
     const tp = predicted.filter((p) => c.expected.includes(p)).length;
     const fp = predicted.length - tp;
     const fn = c.expected.length - tp;
@@ -37,7 +41,9 @@ function evaluate() {
       category: c.category,
       expected: c.expected,
       predicted,
-      patterns: [...new Set(flags.map((f) => f.pattern))].sort(),
+      patterns: [
+        ...new Set(hits.flatMap((h) => [...h.patterns, ...(h.hidden ? ["hidden-text"] : [])])),
+      ].sort(),
       exactMatch: sameSet(predicted, c.expected),
     };
   });
