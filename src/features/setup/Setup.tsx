@@ -1,46 +1,42 @@
 import { Callout } from "@/components/Callout";
+import { DeviceStatus } from "./DeviceStatus";
+import type { DeviceDiagnosis } from "./env";
 
 export function Setup({
+  diagnosis,
   blockedNote,
   downloading,
   onStart,
   onContinueStrict,
+  onRecheck,
 }: {
+  /** `null` while the device is being checked. */
+  diagnosis: DeviceDiagnosis | null;
   blockedNote: string | null;
   downloading: number | null;
   onStart: () => void;
-  onContinueStrict?: () => void;
+  onContinueStrict: () => void;
+  onRecheck: () => void;
 }) {
+  const state = diagnosis?.availability;
   return (
     <>
-      <h1>Get the on-device model ready</h1>
+      <h1>Check this device</h1>
       <p className="lead">
-        Chrome downloads Gemini Nano once and keeps it.
+        The on-device model masks your contract without uploading it. It is optional.
         <br />
         <strong>Your contract is never uploaded for this step.</strong>
-        <br />
-        It can take a few minutes.
       </p>
       {blockedNote && (
         <Callout kind="warn" title="Setup is not finished">
           {blockedNote}
         </Callout>
       )}
-      {downloading === null ? (
-        <div className="actions">
-          <button className="btn" disabled={!!blockedNote} onClick={onStart}>
-            Download model
-          </button>
-          {onContinueStrict && (
-            <button className="btn line" onClick={onContinueStrict}>
-              Continue in Strict mode (SCR only)
-            </button>
-          )}
-        </div>
-      ) : (
+      <DeviceStatus diagnosis={diagnosis} />
+      {downloading !== null ? (
         <div className="dl" role="group" aria-label="Download progress">
           <div className="dl-top">
-            <span>{downloading >= 1 ? "Model ready" : "Downloading model"}</span>
+            <span>{downloading >= 1 ? "Model ready" : "Preparing model"}</span>
             <span>{Math.round(downloading * 100)}%</span>
           </div>
           <div
@@ -53,6 +49,27 @@ export function Setup({
             <i style={{ width: `${downloading * 100}%` }} />
           </div>
         </div>
+      ) : (
+        diagnosis && (
+          <div className="actions">
+            {state !== "unavailable" && (
+              <button className="btn" disabled={!!blockedNote} onClick={onStart}>
+                {state === "available" ? "Continue" : "Download model"}
+              </button>
+            )}
+            <button
+              className={state === "unavailable" ? "btn" : "btn line"}
+              onClick={onContinueStrict}
+            >
+              Continue in Strict mode (SCR only)
+            </button>
+            {state === "unavailable" && (
+              <button className="btn line" onClick={onRecheck}>
+                Check again
+              </button>
+            )}
+          </div>
+        )
       )}
     </>
   );
