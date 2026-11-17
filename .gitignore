@@ -46,3 +46,7 @@ public/ocr/
 
 # Real contract datasets (never commit)
 data/
+
+# Personal-only skill (not shared in this repo)
+.claude/skills/video-shotcraft/
+.agents/skills/video-shotcraft/
