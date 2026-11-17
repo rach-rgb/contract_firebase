@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { FunctionCall } from "firebase/ai";
+import { InferenceSource, type FunctionCall, type GenerateContentRequest } from "firebase/ai";
 import {
   isRetryableAgentError,
   parseAskDeviceResponse,
@@ -499,7 +499,7 @@ describe("429 / timeout fallback model switching and fallbackReason", () => {
       generateContent: vi.fn().mockResolvedValue({
         response: {
           text: () => JSON.stringify({ risks: [] }),
-          inferenceSource: "IN_CLOUD",
+          inferenceSource: InferenceSource.IN_CLOUD,
         },
       }),
     };
@@ -571,7 +571,7 @@ describe("429 / timeout fallback model switching and fallbackReason", () => {
                   },
                 ],
               }),
-            inferenceSource: "ON_DEVICE",
+            inferenceSource: InferenceSource.ON_DEVICE,
           },
         }),
       }),
@@ -608,7 +608,7 @@ describe("429 / timeout fallback model switching and fallbackReason", () => {
               },
             ],
           }),
-        inferenceSource: "ON_DEVICE",
+        inferenceSource: InferenceSource.ON_DEVICE,
       },
     });
 
@@ -635,5 +635,92 @@ describe("429 / timeout fallback model switching and fallbackReason", () => {
     expect(analysis.inferenceSource).toBe("ON_DEVICE");
     expect(receipt.inferenceSource).toBe("ON_DEVICE");
     expect(analysis.risks[0].issue).toBe("Reviewed on-device after cloud timeout.");
+  });
+
+  it("preserves model turn in contents so functionResponse follows functionCall in multi-turn conversation", async () => {
+    const recordedRequests: GenerateContentRequest[] = [];
+    const model: Generator<GenerateResult> = {
+      async generateContent(req: GenerateContentRequest) {
+        recordedRequests.push(JSON.parse(JSON.stringify(req)));
+        if (recordedRequests.length === 1) {
+          return {
+            response: {
+              text: () => "",
+              functionCalls: () => [
+                { name: "get_clause", args: { clauseId: "C1", reason: "verify" } },
+              ],
+              candidates: [
+                {
+                  content: {
+                    role: "model",
+                    parts: [
+                      {
+                        type: "functionCall",
+                        functionCall: {
+                          name: "get_clause",
+                          args: { clauseId: "C1", reason: "verify" },
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          };
+        }
+        return {
+          response: {
+            text: () => "",
+            functionCalls: () => [
+              {
+                name: "submit_review",
+                args: { risks: [] },
+              },
+            ],
+            candidates: [
+              {
+                content: {
+                  role: "model",
+                  parts: [
+                    {
+                      type: "functionCall",
+                      functionCall: {
+                        name: "submit_review",
+                        args: { risks: [] },
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        };
+      },
+    };
+
+    await runHybridAgent({
+      scrClauses: makeScr(),
+      maskedClauses: new Map([["C1", "Masked clause 1"]]),
+      rawClauses: new Map([["C1", "Raw clause 1"]]),
+      knownSecrets: [],
+      mode: "standard",
+      perspective: "RECEIVING",
+      deviceReady: true,
+      createModel: () => model,
+    });
+
+    expect(recordedRequests.length).toBe(2);
+    // Turn 1 sends the initial prompt
+    expect(recordedRequests[0].contents.length).toBe(1);
+    expect(recordedRequests[0].contents[0].role).toBe("user");
+
+    // Turn 2 MUST have 3 turns in order: user prompt -> model functionCall -> user functionResponse
+    const turn2Contents = recordedRequests[1].contents;
+    expect(turn2Contents.length).toBe(3);
+    expect(turn2Contents[0].role).toBe("user");
+    expect(turn2Contents[1].role).toBe("model");
+    expect(turn2Contents[1].parts[0]).toHaveProperty("functionCall");
+    expect(turn2Contents[2].role).toBe("user");
+    expect(turn2Contents[2].parts[0]).toHaveProperty("functionResponse");
   });
 });

@@ -19,7 +19,7 @@ interface Fixture {
 const FIXTURES: Record<CallLabel, Fixture> = {
   mask,
   classify,
-  ask_device: { output: { answer: "UNCLEAR" }, inferenceSource: "ON_DEVICE" },
+  ask_device: { output: { answer: "UNCLEAR" }, inferenceSource: "on_device" },
   agent,
 };
 

@@ -1,5 +1,6 @@
 import {
   FunctionCallingMode,
+  InferenceSource,
   type Content,
   type FunctionCall,
   type GenerateContentRequest,
@@ -248,8 +249,10 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
 
   /** Check the cloud or on-device review's claims against the on-device SCR before anything is shown. */
   function finish(rawRisks: unknown, rawInferenceSource?: string): AgentResult {
-    const inferenceSource: InferenceSourceType =
-      rawInferenceSource === "ON_DEVICE" ? "ON_DEVICE" : "IN_CLOUD";
+    const isOnDevice =
+      rawInferenceSource === InferenceSource.ON_DEVICE ||
+      rawInferenceSource?.toLowerCase() === "on_device";
+    const inferenceSource: InferenceSourceType = isOnDevice ? "ON_DEVICE" : "IN_CLOUD";
     receipt.inferenceSource = inferenceSource;
     if (inferenceSource === "ON_DEVICE") {
       receipt.entries.push({
@@ -387,6 +390,9 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
         const res =
           turn === 0 && prefetchedFirstRes ? prefetchedFirstRes : await callAgentWithRetry(allowed);
         prefetchedFirstRes = null;
+
+        const modelContent = res.response.candidates?.[0]?.content;
+        if (modelContent) contents.push(modelContent);
 
         const calls: FunctionCall[] = res.response.functionCalls?.() ?? [];
         if (calls.length === 0) break;
@@ -548,7 +554,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
             buildStrictOnDeviceParams(opts.perspective),
           );
           const rawRisks = parseStrictResponse(deviceRes);
-          return finish(rawRisks, "ON_DEVICE");
+          return finish(rawRisks, InferenceSource.ON_DEVICE);
         } catch {
           // If the on-device review also fails, fall through to the static SCR playbook.
         }
