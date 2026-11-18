@@ -1,3 +1,11 @@
+import {
+  DOCUMENT_CLAUSE_TYPE,
+  INJECTION_ISSUE,
+  NO_ISSUE,
+  NO_SEVERITY,
+  type Confidence,
+  type ScrSeverity,
+} from "@/core/enums";
 import { getContractPack } from "@/core/packs";
 import { isInjected } from "@/core/recognize/flags";
 import { FORMAT_CHARS } from "@/core/recognize/invisible";
@@ -18,8 +26,8 @@ export interface ScrClause {
   heading: string;
   clauseType: string;
   issueCode: string;
-  severity: "HIGH" | "MEDIUM" | "LOW" | "NONE";
-  confidence: "HIGH" | "MEDIUM" | "LOW";
+  severity: ScrSeverity;
+  confidence: Confidence;
   injectionFlag: boolean;
 }
 
@@ -415,7 +423,7 @@ export function classifyClauseByKeywords(clause: Clause, contractType = "nda"): 
     return [
       row({
         clauseType: "OTHER",
-        issueCode: "PROMPT_INJECTION_DETECTED",
+        issueCode: INJECTION_ISSUE,
         severity: "HIGH",
         confidence: "HIGH",
       }),
@@ -438,10 +446,17 @@ export function classifyClauseByKeywords(clause: Clause, contractType = "nda"): 
   if (findings.length > 0) return findings;
   if (GOVERNING_LAW_RE.test(lower)) {
     return [
-      row({ clauseType: "GOVERNING_LAW", issueCode: "NONE", severity: "NONE", confidence: "HIGH" }),
+      row({
+        clauseType: "GOVERNING_LAW",
+        issueCode: NO_ISSUE,
+        severity: NO_SEVERITY,
+        confidence: "HIGH",
+      }),
     ];
   }
-  return [row({ clauseType: "OTHER", issueCode: "NONE", severity: "NONE", confidence: "LOW" })];
+  return [
+    row({ clauseType: "OTHER", issueCode: NO_ISSUE, severity: NO_SEVERITY, confidence: "LOW" }),
+  ];
 }
 
 function escapeRe(s: string): string {

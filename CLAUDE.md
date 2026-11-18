@@ -41,6 +41,7 @@ Stack, inference modes, on-device limits, data flow and platform expansion: [doc
 - Do not add shallow abstractions in anticipation of future extension.
 - Declare constants at the top of the file.
 - Move shared types and constants into common files.
+- Define each magic string, contract-analysis constant (severity, confidence, perspective, sentinel codes such as `NONE`/`DOCUMENT`), and type in exactly one place; import it everywhere else instead of retyping the literal or restating the union. Per-contract-type values live in the ContractPack JSON, not repeated in code or schemas.
 - Split files by feature. Keep files small by reusing common UI components, validation functions, and parsing functions instead of duplicating them.
 - Manage configuration values through environment variables (`.env`; document each in `.env.example`).
 - Components: keep state and event logic in a `use*` hook and rendering in small prop-driven components; consider splitting a component past ~150 lines.

@@ -1,4 +1,5 @@
 import { classifyClauseByKeywords, DOC_CLAUSE_ID, type Clause, type ScrClause } from "./clauses";
+import { DOCUMENT_CLAUSE_TYPE } from "./enums";
 import { getContractPack } from "./packs";
 
 // Each check looks for wording that PROVIDES the protection anywhere in the contract. A contract
@@ -91,7 +92,7 @@ export function findMissingProtections(text: string, contractType = "nda"): ScrC
   return missingProtections(text, contractType).map((issueCode) => ({
     clauseId: DOC_CLAUSE_ID,
     heading: "Whole document",
-    clauseType: "DOCUMENT",
+    clauseType: DOCUMENT_CLAUSE_TYPE,
     issueCode,
     severity: "MEDIUM",
     confidence: "MEDIUM",

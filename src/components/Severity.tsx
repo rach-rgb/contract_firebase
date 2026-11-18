@@ -1,4 +1,4 @@
-import type { Severity } from "@/core/types";
+import type { Severity } from "@/core/enums";
 
 export const SEVERITY_ICON: Record<Severity, React.ReactNode> = {
   HIGH: (

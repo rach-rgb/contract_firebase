@@ -44,7 +44,7 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
 - **전송 등급**:
   - **Strict**: SCR(조항 유형/이슈 enum, 심각도)만 전송하며 계약서 본문은 0바이트 유출 (`get_clause` 도구 제외). 단, 온디바이스 모델이 준비되어 있고 확인 필요 조항(`HIGH` / `LOW` 확신도)이 있으면 `ask_device` 도구로 질문당 `YES | NO | UNCLEAR` 한 값만 클라우드에 전달해 검증한다. Nano 미지원 시 기본 강제.
   - **Standard (기본값)**: SCR 전송 후, 에이전트가 요청한 조항만 Gatekeeper 검사·재마스킹을 거쳐 마스킹된 원문으로 반환.
-- **에이전트 구성**: 사용자 관점 한 줄과 issueCode별 정의(`shared/scr.json`의 `issueDescriptions`)를 `systemInstruction`에 고정한 클라우드 플래너 + 기기 도구 2종(`get_clause`, `ask_device`) + 종료 도구(`submit_review`). 플레이북 대응 문구(`shared/playbook.json`)는 클라우드에 보내지 않고 결과에 로컬에서만 붙인다. 모델이 대응 문구를 "이슈"로 베끼는 문제(2026-11-15 lite 모델에서 확인)를 막기 위해서다.
+- **에이전트 구성**: 사용자 관점 한 줄과 issueCode별 정의(Pack의 `issueDescriptions`)를 `systemInstruction`에 고정한 클라우드 플래너 + 기기 도구 2종(`get_clause`, `ask_device`) + 종료 도구(`submit_review`). 플레이북 대응 문구(각 Pack의 `playbook.json`)는 클라우드에 보내지 않고 결과에 로컬에서만 붙인다. 모델이 대응 문구를 "이슈"로 베끼는 문제(2026-11-15 lite 모델에서 확인)를 막기 위해서다.
 - **결과 검증 (`src/features/analysis/verify.ts`)**: 판정은 코드가 하고 모델은 추가만 한다.
   - 없는 clauseId·issueCode, 중복은 버린다.
   - 조항의 로컬 SCR과 다른 이슈는 그 조항을 실제로 확인한 경우(Receipt에 `get_clause` 전송 또는 `ask_device` 기록)에만, 그리고 조항 유형에 맞을 때(`issuesByClauseType`)만 인정한다. Strict 모드에서도 `ask_device`로 확인한 조항은 그 근거로 이슈 추가가 인정되며, 확인하지 않은 조항의 다른 이슈는 버려진다.
@@ -131,7 +131,7 @@ shared/
   schemas/                 # 응답 스키마 템플릿 (classify enum은 Pack에서 주입)
   packs/
     nda/
-      pack.json            # clauseTypes, issueCodes, issueDescriptions, issuesByClauseType, checkIds, checkDescriptions, perspectiveLines, gateError
+      pack.json            # clauseTypes, clauseTypeDescriptions, issueCodes, issueDescriptions, issuesByClauseType, checkIds, checkDescriptions, perspectiveLines, gateError
       prompts.json         # agent, agentStrict, classify, askDevice
       playbook.json        # 관점별(DISCLOSING / RECEIVING / MUTUAL) 권고 문구
     msa/
@@ -142,7 +142,9 @@ shared/
 
 - `getContractPack(contractType)`(`src/core/packs.ts`)이 선택된 계약 유형(`"nda"` 기본값, `"msa"` 등)의 Pack을 반환한다.
 - 문서 게이트(`assessContractDocument`), 키워드 SCR(`classifyClauseByKeywords`, `buildKeywordScr`), 빠진 보호 조항 검사(`missingProtections`), 온디바이스 재분류(`classifyLowConfidenceClauses`), 하이브리드 에이전트(`runHybridAgent`), 결과 검증기(`verifyReview`)가 모두 `contractType`에 맞는 Pack으로 동작한다.
-- `classify.json`의 `clauseType`·`issueCode` enum과 `tools.json`의 `ask_device.checkId` enum은 `modelParams.ts`에서 해당 Pack의 목록으로 동적 주입한다.
+- `classify.json`의 `clauseType`·`issueCode`와 `tools.json`의 `ask_device.checkId`는 enum을 직접 선언하지 않고(`classify.json`은 `type: string`만), `modelParams.ts`에서 해당 Pack의 목록으로 enum을 주입한다.
+- 계약 유형과 무관한 공통 값(severity·confidence·관점, `NONE`/`DOCUMENT`/인젝션 이슈 같은 sentinel)과 타입은 `src/core/enums.ts`에 한 번만 정의한다. JSON 스키마의 enum은 같은 값을 적어야 하며 `test/core/enums.test.ts`가 일치를 검사한다.
+- 온디바이스 분류 프롬프트(`buildClassifyPrompt`)에는 Pack의 `clauseTypeDescriptions`(clauseType별 정의)가 포함된다. 온디바이스 입력 예산 안에 들도록 정의는 한 줄로 짧게 유지한다.
 
 ## 플랫폼 확장 (Android / iOS)
 
@@ -181,7 +183,7 @@ AI Logic 공식 지원 대상이 아니므로, 온디바이스 마스킹을 위�
    | 파일 | 내용 |
    |------|------|
    | `shared/masking-rules.json` | 1차 정규식, 개체 유형 enum, placeholder 규칙 |
-   | `shared/prompts.json` | 마스킹·분석·간이 분석 프롬프트 본문 |
+   | `shared/prompts.json` | 마스킹 프롬프트 본문 (분석·분류·기기 질의 프롬프트는 각 Pack의 `prompts.json`) |
    | `shared/schemas/*.json` | 구조화 출력 JSON schema ([prompts.md](prompts.md)) |
    | `shared/budgets.json` | 플랫폼별 온디바이스 입력/출력 토큰 한도와 공통 예산 |
    | `shared/golden/` | 가상 NDA + 기대 개체 목록 (플랫폼별 마스킹 정확도 측정용) |

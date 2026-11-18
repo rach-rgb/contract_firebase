@@ -1,6 +1,6 @@
 import type { ScrClause } from "@/core/clauses";
 import type { PrivacyMode } from "@/core/gatekeeper";
-import type { Perspective } from "@/infra/modelParams";
+import { NO_ISSUE, type Perspective } from "@/core/enums";
 
 /** Largest first-turn SCR payload the Gatekeeper lets through; above it nothing is sent. */
 export const MAX_SCR_PAYLOAD_BYTES = 16384;
@@ -18,7 +18,7 @@ function payload(
     mode,
     ...(compact ? { compact: "Clauses with no finding list only clauseId and clauseType." } : {}),
     clauses: scrClauses.map((c) =>
-      compact && c.issueCode === "NONE"
+      compact && c.issueCode === NO_ISSUE
         ? { clauseId: c.clauseId, clauseType: c.clauseType }
         : {
             clauseId: c.clauseId,

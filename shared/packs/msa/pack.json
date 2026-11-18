@@ -26,6 +26,22 @@
     "OTHER",
     "DOCUMENT"
   ],
+  "clauseTypeDescriptions": {
+    "PARTIES": "Who the Provider and Customer are.",
+    "SCOPE_SERVICES": "The services, deliverables, milestones and Statements of Work.",
+    "PAYMENT": "Fees, invoicing, payment deadlines, late fees and suspension.",
+    "WARRANTY": "Promises about service quality and disclaimers of warranties.",
+    "LIABILITY_CAP": "Limits or exclusions of liability and damages.",
+    "INDEMNITY": "Who must cover the other party's losses from third-party claims.",
+    "IP_OWNERSHIP": "Who owns the work product and pre-existing IP; licenses granted.",
+    "TERM_TERMINATION": "Contract length, renewal, and how either party can end it.",
+    "NON_SOLICIT": "Limits on hiring or soliciting staff or customers, or on competing.",
+    "GOVERNING_LAW": "Which law applies and where disputes are settled.",
+    "AMENDMENT": "How the agreement or scope can be changed.",
+    "BOILERPLATE": "Standard terms: notices, assignment, entire agreement, severability.",
+    "OTHER": "Anything that fits none of the other types.",
+    "DOCUMENT": "Whole-document finding made by code, never the type of a single clause."
+  },
   "issueCodes": [
     "UNILATERAL_AMENDMENT",
     "UNCAPPED_LIABILITY",
@@ -83,8 +99,6 @@
       "NO_PREEXISTING_IP_CARVEOUT"
     ]
   },
-  "severities": ["HIGH", "MEDIUM", "LOW"],
-  "confidences": ["HIGH", "MEDIUM", "LOW"],
   "checkIds": [
     "HAS_LIABILITY_CAP",
     "WAIVES_CONSEQUENTIAL_DAMAGES",

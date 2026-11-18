@@ -26,6 +26,22 @@
     "OTHER",
     "DOCUMENT"
   ],
+  "clauseTypeDescriptions": {
+    "PARTIES": "Who the parties are and which role each plays.",
+    "DEFINITION": "What counts as Confidential Information.",
+    "OBLIGATIONS": "How the receiving party must protect and use the information.",
+    "EXCLUSIONS": "Information that is not confidential (public, already known, independently developed).",
+    "TERM_SURVIVAL": "How long the agreement and the confidentiality duty last; return or destruction at the end.",
+    "REMEDIES": "What happens on breach: damages, indemnity, injunctions.",
+    "IP_OWNERSHIP": "Who owns the information and any rights or licenses granted in it.",
+    "RESIDUALS": "Freedom to use information retained in memory.",
+    "NON_SOLICIT": "Limits on hiring or soliciting staff or customers, or on competing.",
+    "GOVERNING_LAW": "Which law applies and where disputes are settled.",
+    "AMENDMENT": "How the agreement can be changed.",
+    "BOILERPLATE": "Standard terms: notices, assignment, entire agreement, severability.",
+    "OTHER": "Anything that fits none of the other types.",
+    "DOCUMENT": "Whole-document finding made by code, never the type of a single clause."
+  },
   "issueCodes": [
     "UNILATERAL_AMENDMENT",
     "EXCESSIVE_LIQUIDATED_DAMAGES",
@@ -87,8 +103,6 @@
     "BOILERPLATE": ["UNILATERAL_AMENDMENT", "UNFAVORABLE_JURISDICTION"],
     "DOCUMENT": ["MISSING_EXCLUSIONS", "NO_RETURN_OR_DESTRUCTION", "COMPELLED_DISCLOSURE_NO_NOTICE"]
   },
-  "severities": ["HIGH", "MEDIUM", "LOW"],
-  "confidences": ["HIGH", "MEDIUM", "LOW"],
   "checkIds": [
     "HAS_RESIDUALS_EXCEPTION",
     "IS_MUTUAL_OBLIGATION",

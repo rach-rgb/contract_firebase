@@ -1,5 +1,7 @@
 /** Domain types shared by the lib layer and the UI. Types only: no runtime code. */
 
+import type { Severity } from "@/core/enums";
+
 // ---- masking ----
 
 export interface Entity {
@@ -32,8 +34,6 @@ export interface MaskResult {
 }
 
 // ---- analysis ----
-
-export type Severity = "HIGH" | "MEDIUM" | "LOW";
 
 export type RiskEvidence = "SCR" | "ask_device" | "get_clause";
 

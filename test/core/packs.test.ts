@@ -9,6 +9,7 @@ import {
   buildAgentDeclarations,
   buildAgentSystemInstruction,
   buildAskDevicePrompt,
+  buildClassifyPrompt,
   buildClassifySchema,
 } from "@/infra/modelParams";
 
@@ -45,6 +46,12 @@ describe("Contract Packs (NDA & MSA)", () => {
     expect(getContractPack("unknown").id).toBe("nda");
     expect(msa.issueCodes).toContain("UNCAPPED_LIABILITY");
     expect(msa.checkIds).toContain("HAS_LIABILITY_CAP");
+  });
+
+  it.each(["nda", "msa"])("%s pack defines every clauseType and checkId", (id) => {
+    const pack = getContractPack(id);
+    expect(Object.keys(pack.clauseTypeDescriptions).sort()).toEqual([...pack.clauseTypes].sort());
+    expect(Object.keys(pack.checkDescriptions).sort()).toEqual([...pack.checkIds].sort());
   });
 
   it("gates MSA documents with assessContractDocument and blocks resumes/invoices", () => {
@@ -102,6 +109,12 @@ describe("Contract Packs (NDA & MSA)", () => {
       parameters: { properties: { checkId: { enum: string[] } } };
     };
     expect(askDecl.parameters.properties.checkId.enum).toContain("HAS_LIABILITY_CAP");
+
+    const classifyPrompt = buildClassifyPrompt("[C1] Fees are due in 30 days.", "msa");
+    expect(classifyPrompt).toContain(
+      `- PAYMENT: ${getContractPack("msa").clauseTypeDescriptions.PAYMENT}`,
+    );
+    expect(classifyPrompt).not.toContain("- DOCUMENT:");
 
     const sys = buildAgentSystemInstruction("DISCLOSING", false, "msa");
     expect(sys).toContain("Master Services Agreement (MSA)");

@@ -3,7 +3,7 @@
 모델·모드 결정은 [architecture.md](architecture.md) 참고. 프롬프트 본문은 PoC 후 확정한다.
 
 - **언어**: 스키마의 `description`과 모델 출력은 영어로 한다. 분석·간이 분석 프롬프트에는 계약서 언어와 관계없이 영어로 응답하라고 명시한다. 단, 마스킹 개체의 `text`는 원문 그대로(번역 금지) 반환해야 치환할 수 있다.
-- 프롬프트 본문과 스키마의 원본은 `shared/prompts.json`, `shared/schemas/*.json`에 둔다. 이 문서는 설계 설명용이다.
+- 프롬프트 본문의 원본은 마스킹은 `shared/prompts.json`, 그 외는 `shared/packs/*/prompts.json`에, 스키마는 `shared/schemas/*.json`에 둔다. 이 문서는 설계 설명용이다.
 - 온디바이스 요청(1, 3번)은 **플랫폼 공통 예산**을 지킨다: 입력 프롬프트 포함 약 3,000 토큰 이하, 출력 256 토큰 이하.
 
 ## 1. 마스킹 개체 추출 (온디바이스 모델, `ONLY_ON_DEVICE`)

@@ -1,4 +1,5 @@
-import type { HistoryEntry, Severity } from "@/core/types";
+import type { Severity } from "@/core/enums";
+import type { HistoryEntry } from "@/core/types";
 import { bySeverity } from "@/core/severity";
 import { buildZip } from "@/core/zip";
 

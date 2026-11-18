@@ -1,3 +1,10 @@
+import {
+  DOCUMENT_CLAUSE_TYPE,
+  INJECTION_ISSUE,
+  NO_ISSUE,
+  type Perspective,
+  type Severity,
+} from "./enums";
 import ndaPackJson from "../../shared/packs/nda/pack.json";
 import ndaPromptsJson from "../../shared/packs/nda/prompts.json";
 import ndaPlaybookJson from "../../shared/packs/nda/playbook.json";
@@ -18,7 +25,7 @@ export interface KeywordRule {
   re: RegExp;
   clauseType: string;
   issueCode: string;
-  severity: "HIGH" | "MEDIUM" | "LOW";
+  severity: Severity;
 }
 
 export interface MissingProtectionCheck {
@@ -30,13 +37,12 @@ export interface ContractPack {
   id: string;
   label: string;
   gateError: { title: string; hint: string };
-  perspectiveLines: Record<"MUTUAL" | "DISCLOSING" | "RECEIVING", string>;
+  perspectiveLines: Record<Perspective, string>;
   clauseTypes: string[];
+  clauseTypeDescriptions: Record<string, string>;
   issueCodes: string[];
   issueDescriptions: Record<string, string>;
   issuesByClauseType: Record<string, string[]>;
-  severities: string[];
-  confidences: string[];
   checkIds: string[];
   checkDescriptions: Record<string, string>;
   prompts: PackPrompts;
@@ -130,6 +136,16 @@ const PACKS: Record<string, ContractPack> = {
   nda: NDA_PACK,
   msa: MSA_PACK,
 };
+
+/** Clause types a model may assign to a single clause (DOCUMENT rows are made by code). */
+export const classifiableClauseTypes = (pack: ContractPack) =>
+  pack.clauseTypes.filter((t) => t !== DOCUMENT_CLAUSE_TYPE);
+
+/** Issue codes a model may assign, plus "no issue". Injection is decided by upload rules, never a model. */
+export const classifiableIssueCodes = (pack: ContractPack) => [
+  ...pack.issueCodes.filter((c) => c !== INJECTION_ISSUE),
+  NO_ISSUE,
+];
 
 /** Resolve the ContractPack for a contractType id; defaults to the NDA pack. */
 export function getContractPack(contractType = "nda"): ContractPack {

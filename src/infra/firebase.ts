@@ -14,8 +14,8 @@ import {
   buildStrictOnDeviceParams,
   classifyParams,
   maskParams,
-  type Perspective,
 } from "./modelParams";
+import { DEFAULT_PERSPECTIVE, type Perspective } from "@/core/enums";
 
 export const firebaseConfigured = Boolean(
   import.meta.env.VITE_FIREBASE_API_KEY && import.meta.env.VITE_FIREBASE_PROJECT_ID,
@@ -83,7 +83,7 @@ export function createAgentModel(opts: {
   contractType?: string;
 }) {
   const isStrict = !opts.allowGetClause && !opts.allowAskDevice;
-  const perspective = opts.perspective ?? "MUTUAL";
+  const perspective = opts.perspective ?? DEFAULT_PERSPECTIVE;
   const inCloudParams = isStrict
     ? buildStrictAgentModelParams(perspective, opts.model, opts.contractType)
     : buildAgentModelParams(opts);
@@ -99,7 +99,7 @@ export function createAgentModel(opts: {
 
 // Direct on-device Strict review model, used when a cloud timeout (AbortError) bypasses SDK fallback.
 export function createStrictOnDeviceModel(
-  perspective: Perspective = "MUTUAL",
+  perspective: Perspective = DEFAULT_PERSPECTIVE,
   contractType = "nda",
 ) {
   return getGenerativeModel(ai, {

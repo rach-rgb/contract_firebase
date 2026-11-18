@@ -1,8 +1,9 @@
 import { classifyModel } from "@/infra/firebase";
 import { generate, type GenerateResult, type Generator } from "@/infra/modelCalls";
-import { buildClassifyParams } from "@/infra/modelParams";
+import { buildClassifyParams, buildClassifyPrompt } from "@/infra/modelParams";
 import type { ScrClause } from "@/core/clauses";
-import { getContractPack } from "@/core/packs";
+import { CONFIDENCES, NO_ISSUE, NO_SEVERITY, SEVERITIES } from "@/core/enums";
+import { classifiableClauseTypes, classifiableIssueCodes, getContractPack } from "@/core/packs";
 import { fitsClause } from "./verify";
 
 const MAX_NANO_CLASSIFY_CLAUSES = 6;
@@ -36,14 +37,10 @@ export async function classifyLowConfidenceClauses(
   if (lowClauses.length === 0) return scrClauses;
 
   const pack = getContractPack(contractType);
-  // DOCUMENT is for whole-document rows made by code, never a type of a single clause.
-  const validTypes = new Set(pack.clauseTypes.filter((t) => t !== "DOCUMENT"));
-  // Injection is decided by the upload rules, never by a model reading the clause.
-  const validIssues = new Set(
-    [...pack.issueCodes, "NONE"].filter((c) => c !== "PROMPT_INJECTION_DETECTED"),
-  );
-  const validSevs = new Set([...pack.severities, "NONE"]);
-  const validConfs = new Set(pack.confidences);
+  const validTypes = new Set(classifiableClauseTypes(pack));
+  const validIssues = new Set(classifiableIssueCodes(pack));
+  const validSevs = new Set<string>([...SEVERITIES, NO_SEVERITY]);
+  const validConfs = new Set<string>(CONFIDENCES);
 
   const payload = lowClauses
     .map((c) => `[${c.clauseId}] ${maskedClauses.get(c.clauseId) ?? c.heading}`.slice(0, 600))
@@ -53,7 +50,7 @@ export async function classifyLowConfidenceClauses(
     const res = await generate(
       "classify",
       model,
-      `${pack.prompts.classify}\n\nClauses:\n${payload}`,
+      buildClassifyPrompt(payload, contractType),
       buildClassifyParams(contractType),
     );
     const parsed = JSON.parse(res.response.text()) as { clauses?: NanoClauseUpdate[] };
@@ -88,7 +85,7 @@ export async function classifyLowConfidenceClauses(
           ? (upd.confidence as ScrClause["confidence"])
           : c.confidence;
       if (
-        issueCode !== "NONE" &&
+        issueCode !== NO_ISSUE &&
         !fitsClause({ clauseType, injectionFlag: false }, issueCode, contractType)
       ) {
         return c;

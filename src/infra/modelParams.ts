@@ -1,5 +1,6 @@
 import { FunctionCallingMode, ThinkingLevel, type FunctionDeclaration } from "firebase/ai";
-import { getContractPack } from "@/core/packs";
+import { DEFAULT_PERSPECTIVE, type Perspective } from "@/core/enums";
+import { classifiableClauseTypes, classifiableIssueCodes, getContractPack } from "@/core/packs";
 import {
   CHUNK_MAX_CHARS,
   CLOUD_MODEL,
@@ -10,8 +11,6 @@ import {
   reviewSchema,
   tools,
 } from "./config";
-
-export type Perspective = "MUTUAL" | "DISCLOSING" | "RECEIVING";
 
 /** Model params in one place: used to build the models and shown in the debug panel. */
 export const onDeviceCreate = {
@@ -27,8 +26,8 @@ export const maskParams = {
 /** Build a contract-type-specific classify schema from the ContractPack's clauseTypes and issueCodes. */
 export function buildClassifySchema(contractType = "nda") {
   const pack = getContractPack(contractType);
-  const clauseTypes = pack.clauseTypes.filter((t) => t !== "DOCUMENT");
-  const issueCodes = [...pack.issueCodes.filter((c) => c !== "PROMPT_INJECTION_DETECTED"), "NONE"];
+  const clauseTypes = classifiableClauseTypes(pack);
+  const issueCodes = classifiableIssueCodes(pack);
   return {
     ...classifySchema,
     properties: {
@@ -56,6 +55,15 @@ export function buildClassifyParams(contractType = "nda") {
 }
 
 export const classifyParams = buildClassifyParams("nda");
+
+/** Build the on-device classify prompt: the ContractPack's prompt, clauseType definitions, then the clauses. */
+export function buildClassifyPrompt(payload: string, contractType = "nda"): string {
+  const pack = getContractPack(contractType);
+  const types = classifiableClauseTypes(pack).map(
+    (t) => `- ${t}: ${pack.clauseTypeDescriptions[t]}`,
+  );
+  return `${pack.prompts.classify}\n\nClause types:\n${types.join("\n")}\n\nClauses:\n${payload}`;
+}
 
 export const askDeviceParams = {
   createOptions: onDeviceCreate,
@@ -91,7 +99,7 @@ export const strictOnDeviceReviewSchema = {
 };
 
 export function buildStrictOnDeviceParams(
-  perspective: Perspective = "MUTUAL",
+  perspective: Perspective = DEFAULT_PERSPECTIVE,
   contractType = "nda",
 ) {
   return {
@@ -147,7 +155,7 @@ export function buildAgentDeclarations(opts: {
  * not sent; they are attached locally, so the model cannot copy one as an "issue".
  */
 export function buildAgentSystemInstruction(
-  perspective: Perspective = "MUTUAL",
+  perspective: Perspective = DEFAULT_PERSPECTIVE,
   strict = false,
   contractType = "nda",
 ): string {
@@ -160,7 +168,7 @@ export function buildAgentSystemInstruction(
 }
 
 export function buildStrictAgentModelParams(
-  perspective: Perspective = "MUTUAL",
+  perspective: Perspective = DEFAULT_PERSPECTIVE,
   model = CLOUD_MODEL,
   contractType = "nda",
 ) {
@@ -187,7 +195,7 @@ export function buildAgentModelParams(opts: {
   return {
     model: opts.model ?? CLOUD_MODEL,
     systemInstruction: buildAgentSystemInstruction(
-      opts.perspective ?? "MUTUAL",
+      opts.perspective ?? DEFAULT_PERSPECTIVE,
       false,
       opts.contractType,
     ),

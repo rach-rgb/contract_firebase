@@ -4,14 +4,16 @@ import {
   type ModelParams,
   type SingleRequestOptions,
 } from "firebase/ai";
-import { CLOUD_FALLBACK_MODEL, CLOUD_MODEL, scr, tools } from "@/infra/config";
+import { DEFAULT_PERSPECTIVE, NO_ISSUE, NO_SEVERITY } from "@/core/enums";
+import { getContractPack } from "@/core/packs";
+import { CLOUD_FALLBACK_MODEL, CLOUD_MODEL, tools } from "@/infra/config";
 import { buildAgentSystemInstruction, buildStrictAgentModelParams } from "@/infra/modelParams";
 import { nextTraceId, pushTrace } from "./store";
 
 export const PROBE_TIMEOUT_MS = 120_000;
 export const PROBE_COMPARISON_MODEL = CLOUD_FALLBACK_MODEL;
 const VALID_SAMPLE_CLAUSE_IDS = new Set(["C1", "C2", "C3", "C4", "C5"]);
-const VALID_ISSUE_CODES = new Set(scr.issueCodes);
+const VALID_ISSUE_CODES = new Set(getContractPack().issueCodes);
 
 export interface ProbeSpec {
   id: "P1" | "P2" | "P3" | "P4";
@@ -42,14 +44,14 @@ export interface ProbeResult {
 
 /** Synthetic 5-clause SCR metadata only (zero contract/masked text). */
 export const SAMPLE_SCR_PAYLOAD = JSON.stringify({
-  perspective: "MUTUAL",
+  perspective: DEFAULT_PERSPECTIVE,
   mode: "strict",
   clauses: [
     {
       clauseId: "C1",
       clauseType: "DEFINITION",
-      issueCode: "NONE",
-      severity: "NONE",
+      issueCode: NO_ISSUE,
+      severity: NO_SEVERITY,
       confidence: 0.9,
       injectionFlag: false,
     },
@@ -72,16 +74,16 @@ export const SAMPLE_SCR_PAYLOAD = JSON.stringify({
     {
       clauseId: "C4",
       clauseType: "TERM",
-      issueCode: "NONE",
-      severity: "NONE",
+      issueCode: NO_ISSUE,
+      severity: NO_SEVERITY,
       confidence: 0.88,
       injectionFlag: false,
     },
     {
       clauseId: "C5",
       clauseType: "GOVERNING_LAW",
-      issueCode: "NONE",
-      severity: "NONE",
+      issueCode: NO_ISSUE,
+      severity: NO_SEVERITY,
       confidence: 0.95,
       injectionFlag: false,
     },
@@ -89,7 +91,7 @@ export const SAMPLE_SCR_PAYLOAD = JSON.stringify({
 });
 
 export function buildProbeSpecs(): ProbeSpec[] {
-  const strictFixed = buildStrictAgentModelParams("MUTUAL");
+  const strictFixed = buildStrictAgentModelParams(DEFAULT_PERSPECTIVE);
   const scrRequest: GenerateContentRequest = {
     contents: [{ role: "user", parts: [{ type: "text", text: SAMPLE_SCR_PAYLOAD }] }],
   };
@@ -109,7 +111,7 @@ export function buildProbeSpecs(): ProbeSpec[] {
       expectJson: true,
       inCloudParams: {
         model: CLOUD_MODEL,
-        systemInstruction: buildAgentSystemInstruction("MUTUAL", false),
+        systemInstruction: buildAgentSystemInstruction(DEFAULT_PERSPECTIVE, false),
         generationConfig: {
           responseMimeType: "application/json",
           responseJsonSchema: tools.submit_review.parameters,

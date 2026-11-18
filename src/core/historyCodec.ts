@@ -1,4 +1,5 @@
-import type { HistoryEntry, HistoryFinding, Severity } from "@/core/types";
+import type { Severity } from "@/core/enums";
+import type { HistoryEntry, HistoryFinding } from "@/core/types";
 import { HISTORY_CAP, TITLE_MAX } from "./historyEntry";
 import { bySeverity } from "./severity";
 
