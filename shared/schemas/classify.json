@@ -15,7 +15,7 @@
           },
           "confidence": {
             "type": "string",
-            "enum": ["HIGH", "MEDIUM", "LOW"]
+            "enum": ["HIGH", "MEDIUM", "LOW", "UNKNOWN"]
           }
         },
         "required": ["clauseId", "clauseType", "issueCode", "severity", "confidence"]

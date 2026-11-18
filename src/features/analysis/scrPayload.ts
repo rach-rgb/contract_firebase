@@ -1,6 +1,6 @@
 import type { ScrClause } from "@/core/clauses";
 import type { PrivacyMode } from "@/core/gatekeeper";
-import { NO_ISSUE, type Perspective } from "@/core/enums";
+import { NO_ISSUE, UNKNOWN_CONFIDENCE, type Perspective } from "@/core/enums";
 
 /** Largest first-turn SCR payload the Gatekeeper lets through; above it nothing is sent. */
 export const MAX_SCR_PAYLOAD_BYTES = 16384;
@@ -16,10 +16,19 @@ function payload(
   return JSON.stringify({
     perspective,
     mode,
-    ...(compact ? { compact: "Clauses with no finding list only clauseId and clauseType." } : {}),
+    ...(compact
+      ? {
+          compact:
+            "Clauses with no finding list only clauseId and clauseType (plus confidence when UNKNOWN).",
+        }
+      : {}),
     clauses: scrClauses.map((c) =>
       compact && c.issueCode === NO_ISSUE
-        ? { clauseId: c.clauseId, clauseType: c.clauseType }
+        ? {
+            clauseId: c.clauseId,
+            clauseType: c.clauseType,
+            ...(c.confidence === UNKNOWN_CONFIDENCE ? { confidence: c.confidence } : {}),
+          }
         : {
             clauseId: c.clauseId,
             ...(mode === "strict" ? {} : { heading: c.heading }),
@@ -48,7 +57,9 @@ export function buildScrPayload(
   return payload(scrClauses, mode, perspective, true);
 }
 
-/** Whether any clause in the SCR carries a HIGH risk or LOW confidence that warrants verification. */
+/** Whether any clause in the SCR carries a HIGH risk or LOW/UNKNOWN confidence that warrants verification. */
 export function needsClauseVerification(scrClauses: readonly ScrClause[]): boolean {
-  return scrClauses.some((c) => c.severity === "HIGH" || c.confidence === "LOW");
+  return scrClauses.some(
+    (c) => c.severity === "HIGH" || c.confidence === "LOW" || c.confidence === UNKNOWN_CONFIDENCE,
+  );
 }

@@ -3,6 +3,7 @@ import {
   INJECTION_ISSUE,
   NO_ISSUE,
   NO_SEVERITY,
+  UNKNOWN_CONFIDENCE,
   type Confidence,
   type ScrSeverity,
 } from "@/core/enums";
@@ -455,7 +456,12 @@ export function classifyClauseByKeywords(clause: Clause, contractType = "nda"): 
     ];
   }
   return [
-    row({ clauseType: "OTHER", issueCode: NO_ISSUE, severity: NO_SEVERITY, confidence: "LOW" }),
+    row({
+      clauseType: "OTHER",
+      issueCode: NO_ISSUE,
+      severity: NO_SEVERITY,
+      confidence: UNKNOWN_CONFIDENCE,
+    }),
   ];
 }
 

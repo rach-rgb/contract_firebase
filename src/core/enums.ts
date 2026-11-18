@@ -7,7 +7,10 @@
 export const SEVERITIES = ["HIGH", "MEDIUM", "LOW"] as const;
 export type Severity = (typeof SEVERITIES)[number];
 
-export const CONFIDENCES = ["HIGH", "MEDIUM", "LOW"] as const;
+/** The clause was not judged: no rule matched and no model has seen it, or the model could not decide. */
+export const UNKNOWN_CONFIDENCE = "UNKNOWN";
+/** LOW means judged but unsure; UNKNOWN means not judged. */
+export const CONFIDENCES = ["HIGH", "MEDIUM", "LOW", UNKNOWN_CONFIDENCE] as const;
 export type Confidence = (typeof CONFIDENCES)[number];
 
 export const PERSPECTIVES = ["MUTUAL", "DISCLOSING", "RECEIVING"] as const;

@@ -33,7 +33,7 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
 | 마스킹 (`maskModel`) | `InferenceMode.ONLY_ON_DEVICE` | Nano를 못 쓰면 예외. 원문이 클라우드로 새는 경로 차단 |
 | 조항 분류 / 로컬 검증 (`classifyModel`, `askDeviceModel`) | `InferenceMode.ONLY_ON_DEVICE` | 조항별 SCR 생성 및 `ask_device` O/X 응답 (structured output, 단발) |
 | 하이브리드 에이전트 — Standard (`createAgentModel`) | `InferenceMode.ONLY_IN_CLOUD` | `tools` + `thinkingLevel` 기반 멀티턴 추론 루프 (온디바이스는 function calling 미지원) |
-| 하이브리드 에이전트 — Strict (`createAgentModel`, `createStrictOnDeviceModel`) | `ONLY_IN_CLOUD` (확인 필요 조항이 있어 `ask_device` 멀티턴 사용 시 또는 예산 초과·Nano 미지원) / `InferenceMode.PREFER_IN_CLOUD` (확인 필요 조항 없음 + 예산 내 단발) / `ONLY_ON_DEVICE` (클라우드 실패·타임아웃 대체) | 계약서 원문 0바이트 전송(SCR enum + 필요 시 `ask_device`의 `YES`/`NO`/`UNCLEAR` 응답만 클라우드로 이동). 확인 필요 조항(`HIGH` 위험 또는 `LOW` 확신도)이 있으면 `ask_device` 멀티턴으로 검증하고, 클라우드 실패 시 초기 SCR 텍스트만 Nano(`maxItems: 3`)에 넘겨 직접 리뷰 |
+| 하이브리드 에이전트 — Strict (`createAgentModel`, `createStrictOnDeviceModel`) | `ONLY_IN_CLOUD` (확인 필요 조항이 있어 `ask_device` 멀티턴 사용 시 또는 예산 초과·Nano 미지원) / `InferenceMode.PREFER_IN_CLOUD` (확인 필요 조항 없음 + 예산 내 단발) / `ONLY_ON_DEVICE` (클라우드 실패·타임아웃 대체) | 계약서 원문 0바이트 전송(SCR enum + 필요 시 `ask_device`의 `YES`/`NO`/`UNCLEAR` 응답만 클라우드로 이동). 확인 필요 조항(`HIGH` 위험 또는 `LOW`·`UNKNOWN` 확신도)이 있으면 `ask_device` 멀티턴으로 검증하고, 클라우드 실패 시 초기 SCR 텍스트만 Nano(`maxItems: 3`)에 넘겨 직접 리뷰 |
 
 - **금지**: 마스킹 및 분류에 `PREFER_ON_DEVICE`를 쓰지 않는다. Nano가 없거나 다운로드 중이면 원문을 클라우드로 보낸다.
 - **금지**: 정규식만으로 마스킹한 텍스트는 외부로 보내지 않는다. Nano가 없으면 **Strict 모드(SCR만 전송)**를 강제하거나, 사용자가 마커 편집 UI로 직접 확인한 조항만 허용한다.
@@ -42,7 +42,7 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
 ## 하이브리드 에이전트 및 전송 등급 (SCR + Gatekeeper)
 
 - **전송 등급**:
-  - **Strict**: SCR(조항 유형/이슈 enum, 심각도)만 전송하며 계약서 본문은 0바이트 유출 (`get_clause` 도구 제외). 단, 온디바이스 모델이 준비되어 있고 확인 필요 조항(`HIGH` / `LOW` 확신도)이 있으면 `ask_device` 도구로 질문당 `YES | NO | UNCLEAR` 한 값만 클라우드에 전달해 검증한다. Nano 미지원 시 기본 강제.
+  - **Strict**: SCR(조항 유형/이슈 enum, 심각도)만 전송하며 계약서 본문은 0바이트 유출 (`get_clause` 도구 제외). 단, 온디바이스 모델이 준비되어 있고 확인 필요 조항(`HIGH` 위험 / `LOW`·`UNKNOWN` 확신도)이 있으면 `ask_device` 도구로 질문당 `YES | NO | UNCLEAR` 한 값만 클라우드에 전달해 검증한다. Nano 미지원 시 기본 강제.
   - **Standard (기본값)**: SCR 전송 후, 에이전트가 요청한 조항만 Gatekeeper 검사·재마스킹을 거쳐 마스킹된 원문으로 반환.
 - **에이전트 구성**: 사용자 관점 한 줄과 issueCode별 정의(Pack의 `issueDescriptions`)를 `systemInstruction`에 고정한 클라우드 플래너 + 기기 도구 2종(`get_clause`, `ask_device`) + 종료 도구(`submit_review`). 플레이북 대응 문구(각 Pack의 `playbook.json`)는 클라우드에 보내지 않고 결과에 로컬에서만 붙인다. 모델이 대응 문구를 "이슈"로 베끼는 문제(2026-11-15 lite 모델에서 확인)를 막기 위해서다.
 - **결과 검증 (`src/features/analysis/verify.ts`)**: 판정은 코드가 하고 모델은 추가만 한다.
@@ -57,7 +57,7 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
   - `submit_review(...)` *(로컬 함수)*: 최종 구조화 결과(`evidence` 포함)를 인자로 받아 에이전트 루프 종료. `evidence`는 로컬 `Receipt`의 실제 실행 기록과 대조해 검증되지 않으면 `"SCR"`로 강등.
 - **에이전트 설정**:
   - `generateContent` 요청 단위 `toolConfig`를 사용해 **최대 2회 호출**로 제한.
-  - SCR에 `HIGH` 또는 `LOW` 확신도 조항이 있고 사용 가능한 기기 도구가 있으면, 1번째 호출의 `allowedFunctionNames`를 `["ask_device", "get_clause"]`(지원 범위 내)로 제한해 검증 턴을 보장하고 2번째 호출은 `["submit_review"]`만 허용.
+  - SCR에 `HIGH` 위험 또는 `LOW`·`UNKNOWN` 확신도 조항이 있고 사용 가능한 기기 도구가 있으면, 1번째 호출의 `allowedFunctionNames`를 `["ask_device", "get_clause"]`(지원 범위 내)로 제한해 검증 턴을 보장하고 2번째 호출은 `["submit_review"]`만 허용.
   - `toolConfig.functionCallingConfig.mode = "ANY"`로 자유 서술을 차단.
   - `thinkingConfig.thinkingLevel` 사용 (`includeThoughts: false`, `thinkingBudget`은 Gemini 4에서 400 오류가 나므로 사용하지 않음).
   - `agentModel`에는 `responseMimeType`/`responseJsonSchema`를 두지 않고 `submit_review` 인자 스키마로 출력을 강제.
@@ -77,7 +77,7 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
      ├─▶ 민감 개체 마스킹 + 사용자 Marker 편집 반영 (`masked.map` 기준 조항 정렬)
      ├─▶ 긴 조항 나누기 (`splitLongClauses`): 3,000바이트를 넘는 조항을 줄바꿈·문장 끝에서 part로 나눈다. 마스킹 원문 안에서는 자르지 않는다(조항별 `applyMaskMap`이 반쪽 값을 못 가리므로). 분석 직전 최종 마스크로 다시 나누고, 결과가 다르면 Nano 분류 대신 키워드 SCR을 쓴다
      ├─▶ 빠진 보호 조항 검사 (`missingProtections.ts`, 코드만): 반환·파기 의무, 표준 예외, 강제 공개 시 통지가 계약서 어디에도 없으면 clauseId `DOC`(clauseType `DOCUMENT`) 행으로 SCR에 추가. 영어 계약서만. 조항 수에는 세지 않고, 클라우드는 enum만 받으며 새 문서 단위 발견을 추가할 수 없다(Verifier)
-     └─▶ SCR 생성: 발견 사항마다 1행(한 조항에 위험이 여럿이면 같은 clauseId로 여러 행), 키워드 1차 + 확신도 LOW 조항 백그라운드 Nano 분류, 마스킹된 헤딩 사용
+     └─▶ SCR 생성: 발견 사항마다 1행(한 조항에 위험이 여럿이면 같은 clauseId로 여러 행), 키워드 1차 + 확신도 UNKNOWN 조항 백그라운드 Nano 분류, 마스킹된 헤딩 사용
      │
      ▼ (첫 요청: SCR + 관점만 전송, systemInstruction = 관점 + issueCode 정의. 16,384바이트를 넘으면 발견 없는 조항은 clauseId·clauseType만 보냄)
 [클라우드 Gemini 에이전트: ONLY_IN_CLOUD + generateContent(최대 2턴) + tools + thinkingLevel]
@@ -144,6 +144,7 @@ shared/
 - 문서 게이트(`assessContractDocument`), 키워드 SCR(`classifyClauseByKeywords`, `buildKeywordScr`), 빠진 보호 조항 검사(`missingProtections`), 온디바이스 재분류(`classifyLowConfidenceClauses`), 하이브리드 에이전트(`runHybridAgent`), 결과 검증기(`verifyReview`)가 모두 `contractType`에 맞는 Pack으로 동작한다.
 - `classify.json`의 `clauseType`·`issueCode`와 `tools.json`의 `ask_device.checkId`는 enum을 직접 선언하지 않고(`classify.json`은 `type: string`만), `modelParams.ts`에서 해당 Pack의 목록으로 enum을 주입한다.
 - 계약 유형과 무관한 공통 값(severity·confidence·관점, `NONE`/`DOCUMENT`/인젝션 이슈 같은 sentinel)과 타입은 `src/core/enums.ts`에 한 번만 정의한다. JSON 스키마의 enum은 같은 값을 적어야 하며 `test/core/enums.test.ts`가 일치를 검사한다.
+- 확신도: `LOW`는 판단했지만 확신이 낮음, `UNKNOWN`은 판단하지 못함(규칙에 안 걸렸고 모델도 안 봤거나, 모델이 결정하지 못함)을 뜻한다. 키워드 SCR은 규칙에 안 걸린 조항을 `UNKNOWN`으로 만들고, Nano 재분류는 `UNKNOWN` 조항만 보낸다(이미 모델이 본 `LOW` 조항은 다시 보내지 않는다). 둘 다 `needsClauseVerification` 대상이다.
 - 온디바이스 분류 프롬프트(`buildClassifyPrompt`)에는 Pack의 `clauseTypeDescriptions`(clauseType별 정의)가 포함된다. 온디바이스 입력 예산 안에 들도록 정의는 한 줄로 짧게 유지한다.
 
 ## 플랫폼 확장 (Android / iOS)

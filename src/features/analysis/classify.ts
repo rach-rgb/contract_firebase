@@ -2,7 +2,7 @@ import { classifyModel } from "@/infra/firebase";
 import { generate, type GenerateResult, type Generator } from "@/infra/modelCalls";
 import { buildClassifyParams, buildClassifyPrompt } from "@/infra/modelParams";
 import type { ScrClause } from "@/core/clauses";
-import { CONFIDENCES, NO_ISSUE, NO_SEVERITY, SEVERITIES } from "@/core/enums";
+import { CONFIDENCES, NO_ISSUE, NO_SEVERITY, SEVERITIES, UNKNOWN_CONFIDENCE } from "@/core/enums";
 import { classifiableClauseTypes, classifiableIssueCodes, getContractPack } from "@/core/packs";
 import { fitsClause } from "./verify";
 
@@ -17,7 +17,8 @@ interface NanoClauseUpdate {
 }
 
 /**
- * Refine LOW-confidence SCR clauses using the on-device classifyModel.
+ * Refine UNKNOWN-confidence SCR clauses (not yet judged) using the on-device classifyModel. A clause
+ * the model already judged, even with LOW confidence, is not sent again.
  * Only the rows sent to Nano can change, and only to an issue that fits the clause type, so a
  * keyword finding is never overwritten. Never alters injectionFlag and fails silently back to
  * keyword SCR if Nano errors.
@@ -32,7 +33,7 @@ export async function classifyLowConfidenceClauses(
   if (!deviceReady) return scrClauses;
 
   const lowClauses = scrClauses
-    .filter((c) => c.confidence === "LOW" && !c.injectionFlag)
+    .filter((c) => c.confidence === UNKNOWN_CONFIDENCE && !c.injectionFlag)
     .slice(0, MAX_NANO_CLASSIFY_CLAUSES);
   if (lowClauses.length === 0) return scrClauses;
 
