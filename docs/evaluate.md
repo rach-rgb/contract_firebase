@@ -245,6 +245,33 @@ npm run eval:update   # 결과를 다시 저장 (eval/results/<평가>.json)
 - **미국식 전화번호·달러 금액(`AMOUNT`) 규칙 추가**: `(415) 555-0199` 같은 괄호 지역번호 및 3자리 지역번호 전화번호와 `$250,000`, `US$1.5 million`, `USD 50,000` 형태의 금액 규칙(`currency-amount`)을 `shared/masking-rules.json`에 추가했다.
 - **단독 4자리 연도(`19xx`/`20xx`) 예외**: Gatekeeper의 `LONG_NUMBER_RE`가 가린 숫자 16,401건 중 9,772건(59.6%)이 단독 연도였고, 추가로 `$1,000` 같은 금액 숫자가 `[AMOUNT_N]`으로 먼저 치환되면서 `[NUM_REDACTED]`는 5,809건으로 줄었다. 연도 단독으로는 당사자를 특정하기 어렵고 존속 기간·법령 연도 해석에 필요하므로 단독 4자리 연도는 가리지 않는다(하이픈이 이어지는 `2026-0091` 형태와 5자리 이상 숫자는 그대로 가린다).
 
+## 에이전트 안전 불변식 및 Strict 라우팅 평가
+
+대상: Strict 모드 경로 분기(`needsClauseVerification`, [src/features/analysis/scrPayload.ts](../src/features/analysis/scrPayload.ts)), 결과 검증기(`verifyReview`, [src/features/analysis/verify.ts](../src/features/analysis/verify.ts)), 그리고 원문 조항 맵 오송신 감지기(`plantCanary` → `guardOutboundText`, [src/core/gatekeeper.ts](../src/core/gatekeeper.ts)).
+
+### 계약서 개수: 골든 NDA 20개 + ContractNLI 607개
+
+- **Strict 라우팅 비율 (골든 20건 + ContractNLI 607건)**: 키워드 SCR 생성 후 확인 필요 조항(`severity: HIGH` 또는 `confidence: LOW`) 유무와 온디바이스 3,000 토큰 예산(`ON_DEVICE_MAX_TOTAL_CHARS = 6,000자`) 적합 여부를 측정한다.
+- **Verifier·Gatekeeper 적대적 시나리오 (골든 20건)**: 각 문서의 SCR에 대해 ① 미조사 조항에 새 이슈 추가 시도(환각), ② `ask_device` 로컬 확인 기록이 있을 때 새 이슈 추가, ③ 로컬 발견 전체 누락, ④ 심각도 하향(`LOW`) 시도, ⑤ 플레이북 권고 문구 그대로 복붙(`echoesPlaybook`), ⑥ Canary가 심어진 `rawClauses` 본문이 아웃바운드로 새는 시도를 주입해 방어율을 측정한다.
+
+### 결과 (eval/results/agent-safety-and-routing.json)
+
+| 데이터셋 | 전체 문서 | `ask_device` 멀티턴 경로 (`needsVerification`) | `PREFER_IN_CLOUD` 단발 경로 (`calmInBudget`) | 클라우드 실패 시 Nano 직접 리뷰 대체 가능 (`fitsOnDeviceBudget`) |
+| --- | --- | --- | --- | --- |
+| 골든 NDA (`shared/golden/ndas.json`) | 20 | **20 (100.0%)** | 0 (0.0%) | **20 (100.0%)** |
+| ContractNLI (`contract-nli:*`) | 607 | **605 (99.67%)** | 2 (0.33%) | **540 (88.96%)** |
+
+| 안전 불변식 (골든 NDA 20건) | 통과 / 전체 |
+| --- | --- |
+| 미조사 조항의 새 이슈 주장 거부 (`uninspectedClaimsRejected`) | **20 / 20 (100%)** |
+| `ask_device` 확인 조항의 새 이슈 인정 및 `evidence: "ask_device"` 부여 (`askDeviceClaimsAccepted`) | **20 / 20 (100%)** |
+| 로컬 발견 심각도 하향 차단 (`severityFloorEnforced`) | **20 / 20 (100%)** |
+| 클라우드가 빠뜨린 로컬 발견 복원 (`omittedFindingsRestored`) | **20 / 20 (100%)** |
+| 플레이북 문구 복붙을 표준 이슈 정의로 치환 (`playbookEchoesReplaced`) | **20 / 20 (100%)** |
+| `rawClauses` Canary tripwire 아웃바운드 차단 (`canaryLeaksBlocked`) | **20 / 20 (100%)** |
+
+- 실제 계약서에서는 키워드 SCR 단계에서 `LOW` 확신도(미분류 `OTHER` 조항)나 `HIGH` 위험 조항이 거의 항상 1개 이상 나오므로(ContractNLI 607건 중 605건, 99.67%), 온디바이스 모델이 준비된 Strict 모드에서는 대부분 **클라우드 멀티턴 + `ask_device` 경로**를 탄다. `PREFER_IN_CLOUD` 단발 경로는 모든 조항이 명확하고 고위험이 없는 경우(2건, 0.33%)에만 실행되며, 대신 클라우드가 실패하거나 타임아웃될 때는 **88.96%(540건)**의 계약서가 온디바이스 예산 안에 들어와 Nano 직접 리뷰(`createStrictOnDeviceModel`, 초기 SCR 텍스트만 전달)로 대체된다.
+
 ## 앞으로
 
 규칙을 만들면서 정확도를 재는 평가(빠진 조항 검사, 마스킹 안전망 등)는 튜닝 분할로만 규칙을 다듬고 test로만 수치를 보고한다.

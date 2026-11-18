@@ -33,7 +33,7 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
 | 마스킹 (`maskModel`) | `InferenceMode.ONLY_ON_DEVICE` | Nano를 못 쓰면 예외. 원문이 클라우드로 새는 경로 차단 |
 | 조항 분류 / 로컬 검증 (`classifyModel`, `askDeviceModel`) | `InferenceMode.ONLY_ON_DEVICE` | 조항별 SCR 생성 및 `ask_device` O/X 응답 (structured output, 단발) |
 | 하이브리드 에이전트 — Standard (`createAgentModel`) | `InferenceMode.ONLY_IN_CLOUD` | `tools` + `thinkingLevel` 기반 멀티턴 추론 루프 (온디바이스는 function calling 미지원) |
-| 하이브리드 에이전트 — Strict (`createAgentModel`, `createStrictOnDeviceModel`) | `InferenceMode.PREFER_IN_CLOUD` (예산 내) / `ONLY_IN_CLOUD` (예산 초과·Nano 미지원) / `ONLY_ON_DEVICE` (타임아웃 대체) | 원문 0바이트(SCR enum만 전송) 단발 JSON 리뷰. 클라우드 `FETCH_ERROR`(429·오프라인 등) 시 SDK가 온디바이스 Nano(`maxItems: 3`)로 자동 전환하고, 타임아웃(`AbortError`) 시에는 `hydrogen` 시도 후 Nano를 직접 호출 |
+| 하이브리드 에이전트 — Strict (`createAgentModel`, `createStrictOnDeviceModel`) | `ONLY_IN_CLOUD` (확인 필요 조항이 있어 `ask_device` 멀티턴 사용 시 또는 예산 초과·Nano 미지원) / `InferenceMode.PREFER_IN_CLOUD` (확인 필요 조항 없음 + 예산 내 단발) / `ONLY_ON_DEVICE` (클라우드 실패·타임아웃 대체) | 계약서 원문 0바이트 전송(SCR enum + 필요 시 `ask_device`의 `YES`/`NO`/`UNCLEAR` 응답만 클라우드로 이동). 확인 필요 조항(`HIGH` 위험 또는 `LOW` 확신도)이 있으면 `ask_device` 멀티턴으로 검증하고, 클라우드 실패 시 초기 SCR 텍스트만 Nano(`maxItems: 3`)에 넘겨 직접 리뷰 |
 
 - **금지**: 마스킹 및 분류에 `PREFER_ON_DEVICE`를 쓰지 않는다. Nano가 없거나 다운로드 중이면 원문을 클라우드로 보낸다.
 - **금지**: 정규식만으로 마스킹한 텍스트는 외부로 보내지 않는다. Nano가 없으면 **Strict 모드(SCR만 전송)**를 강제하거나, 사용자가 마커 편집 UI로 직접 확인한 조항만 허용한다.
@@ -42,12 +42,12 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
 ## 하이브리드 에이전트 및 전송 등급 (SCR + Gatekeeper)
 
 - **전송 등급**:
-  - **Strict**: SCR(조항 유형/이슈 enum, 심각도)만 전송. 원문 0바이트 유출 (`get_clause` 도구 제외). Nano 미지원 시 기본 강제.
+  - **Strict**: SCR(조항 유형/이슈 enum, 심각도)만 전송하며 계약서 본문은 0바이트 유출 (`get_clause` 도구 제외). 단, 온디바이스 모델이 준비되어 있고 확인 필요 조항(`HIGH` / `LOW` 확신도)이 있으면 `ask_device` 도구로 질문당 `YES | NO | UNCLEAR` 한 값만 클라우드에 전달해 검증한다. Nano 미지원 시 기본 강제.
   - **Standard (기본값)**: SCR 전송 후, 에이전트가 요청한 조항만 Gatekeeper 검사·재마스킹을 거쳐 마스킹된 원문으로 반환.
 - **에이전트 구성**: 사용자 관점 한 줄과 issueCode별 정의(`shared/scr.json`의 `issueDescriptions`)를 `systemInstruction`에 고정한 클라우드 플래너 + 기기 도구 2종(`get_clause`, `ask_device`) + 종료 도구(`submit_review`). 플레이북 대응 문구(`shared/playbook.json`)는 클라우드에 보내지 않고 결과에 로컬에서만 붙인다. 모델이 대응 문구를 "이슈"로 베끼는 문제(2026-11-15 lite 모델에서 확인)를 막기 위해서다.
 - **결과 검증 (`src/features/analysis/verify.ts`)**: 판정은 코드가 하고 모델은 추가만 한다.
   - 없는 clauseId·issueCode, 중복은 버린다.
-  - 조항의 로컬 SCR과 다른 이슈는 그 조항을 실제로 확인한 경우(Receipt에 `get_clause` 전송 또는 `ask_device` 기록)에만, 그리고 조항 유형에 맞을 때(`issuesByClauseType`)만 인정한다. Strict 모드에서 모델은 본문을 못 보므로 다른 이슈는 모두 버려진다.
+  - 조항의 로컬 SCR과 다른 이슈는 그 조항을 실제로 확인한 경우(Receipt에 `get_clause` 전송 또는 `ask_device` 기록)에만, 그리고 조항 유형에 맞을 때(`issuesByClauseType`)만 인정한다. Strict 모드에서도 `ask_device`로 확인한 조항은 그 근거로 이슈 추가가 인정되며, 확인하지 않은 조항의 다른 이슈는 버려진다.
   - 같은 이슈의 심각도는 로컬 SCR보다 낮아질 수 없고, 모델이 빠뜨린 로컬 판정(인젝션 포함)은 다시 넣는다.
   - 조항 이름은 모델의 `clauseRef`가 아니라 로컬 제목을 쓴다. 모델 `issue`가 플레이북 문구와 거의 같으면 issueCode 정의 문장으로 바꾼다.
   - 바뀐 내용은 Receipt `verifier` 단계와 결과 화면 한 줄로 보여준다.

@@ -1,6 +1,6 @@
 import type { ScrClause } from "@/core/clauses";
 import type { PrivacyMode, PrivacyReceipt } from "@/core/gatekeeper";
-import type { Analysis, HistoryEntry, MaskResult } from "@/core/types";
+import type { Analysis, HistoryEntry, MaskResult, RiskEvidence } from "@/core/types";
 import { issueLabel, typeLabel } from "@/core/labels";
 import { bySeverity } from "@/core/severity";
 import { restore, splitPlaceholders } from "@/core/placeholders";
@@ -12,6 +12,12 @@ import { ClauseTable } from "./ClauseTable";
 import { groupScrRows } from "./clauseView";
 import { SEVERITY_LABEL, type Report } from "./exportReport";
 import { privacyFacts } from "./privacyFacts";
+
+const EVIDENCE_LABEL: Record<RiskEvidence, string> = {
+  ask_device: "Verified on-device (ask_device)",
+  get_clause: "Verified masked clause",
+  SCR: "On-device SCR",
+};
 
 interface Props {
   analysis: Analysis;
@@ -145,7 +151,12 @@ export function Result({
           <li key={i} className="risk">
             <SeverityMark severity={r.severity} />
             <div>
-              {r.clauseRef && <h3>{view(r.clauseRef)}</h3>}
+              <div className="risk-head">
+                {r.clauseRef && <h3>{view(r.clauseRef)}</h3>}
+                {r.evidence && (
+                  <span className={`evid ${r.evidence}`}>{EVIDENCE_LABEL[r.evidence]}</span>
+                )}
+              </div>
               <p>{view(r.issue)}</p>
               {r.suggestion && (
                 <p className="sugg">

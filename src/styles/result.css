@@ -66,9 +66,31 @@
   color: var(--low);
 }
 .risk h3 {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 1rem;
   font-weight: 600;
+}
+.risk-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.evid {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 99px;
+  padding: 1px 9px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--panel);
+  color: var(--muted);
+  border: 1px solid var(--rule);
+}
+.evid.ask_device {
+  color: var(--device);
+  border-color: var(--device);
 }
 .risk p {
   margin: 0 0 8px;

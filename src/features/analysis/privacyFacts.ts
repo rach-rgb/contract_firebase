@@ -5,13 +5,17 @@ export function privacyFacts(receipt: PrivacyReceipt): { label: string; value: s
   const onDevice =
     receipt.inferenceSource === "ON_DEVICE" ||
     (receipt.inferenceSource === undefined && receipt.totalBytesSent === 0);
+  const usedAskDevice = receipt.entries.some(
+    (e) => e.step === "ask_device" && e.status === "local-only",
+  );
+  const strictValue = usedAskDevice
+    ? "Strict: clause summaries + on-device yes/no checks (0 contract bytes)"
+    : "Strict: clause summaries only";
   return [
     {
       label: "Sharing mode",
       value:
-        receipt.mode === "strict"
-          ? "Strict: clause summaries only"
-          : "Standard: summaries + masked text when needed",
+        receipt.mode === "strict" ? strictValue : "Standard: summaries + masked text when needed",
     },
     {
       label: "Reviewed on",

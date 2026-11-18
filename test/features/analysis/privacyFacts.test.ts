@@ -25,4 +25,24 @@ describe("privacyFacts", () => {
       "This device (Gemini Nano)",
     );
   });
+
+  it("notes on-device yes/no checks when ask_device ran in Strict mode", () => {
+    expect(
+      privacyFacts(
+        receipt({
+          mode: "strict",
+          inferenceSource: "IN_CLOUD",
+          entries: [
+            {
+              step: "ask_device",
+              clauseId: "C1",
+              bytesSent: 0,
+              canaryHits: 0,
+              status: "local-only",
+            },
+          ],
+        }),
+      )[0].value,
+    ).toBe("Strict: clause summaries + on-device yes/no checks (0 contract bytes)");
+  });
 });

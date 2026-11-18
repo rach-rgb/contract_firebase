@@ -25,9 +25,10 @@ import {
   type PrivacyMode,
   type PrivacyReceipt,
 } from "@/core/gatekeeper";
-import { buildScrPayload, MAX_SCR_PAYLOAD_BYTES } from "./scrPayload";
+import { buildScrPayload, MAX_SCR_PAYLOAD_BYTES, needsClauseVerification } from "./scrPayload";
 import { verifyReview } from "./verify";
 
+export { needsClauseVerification };
 export type { Perspective };
 
 export interface AgentOptions {
@@ -191,8 +192,7 @@ export function shouldForceVerificationTurn(
   if (allowAskDevice) usable.push("ask_device");
   if (allowGetClause) usable.push("get_clause");
   if (usable.length === 0) return undefined;
-  const needsVerification = scrClauses.some((c) => c.severity === "HIGH" || c.confidence === "LOW");
-  return needsVerification ? usable : undefined;
+  return needsClauseVerification(scrClauses) ? usable : undefined;
 }
 
 /** Build a fallback Analysis directly from the on-device SCR when cloud agent fails. */
@@ -231,7 +231,8 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   };
 
   const allowGetClause = opts.mode === "standard";
-  const allowAskDevice = opts.mode === "standard" && opts.deviceReady;
+  const needsVerification = needsClauseVerification(opts.scrClauses);
+  const allowAskDevice = opts.deviceReady && (opts.mode === "standard" || needsVerification);
   const factory = opts.createModel ?? createAgentModel;
   const strictDeviceFactory = opts.createStrictDeviceModel ?? createStrictOnDeviceModel;
   const askDevice = opts.askDeviceFn ?? defaultAskDevice;
@@ -288,6 +289,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   const fitsOnDeviceBudget =
     strictSystemChars + initialGuard.safeText.length <= ON_DEVICE_MAX_TOTAL_CHARS;
   const canUseOnDeviceReview = noToolsAvailable && opts.deviceReady && fitsOnDeviceBudget;
+  const canFallbackToOnDevice = opts.mode === "strict" && opts.deviceReady && fitsOnDeviceBudget;
 
   /** Check the cloud or on-device review's claims against the on-device SCR before anything is shown. */
   function finish(rawRisks: unknown, rawInferenceSource?: string): AgentResult {
@@ -432,7 +434,17 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
         if (modelContent) contents.push(modelContent);
 
         const calls: FunctionCall[] = res.response.functionCalls?.() ?? [];
-        if (calls.length === 0) break;
+        if (calls.length === 0) {
+          try {
+            const rawRisks = parseStrictResponse(res);
+            if (Array.isArray(rawRisks)) {
+              return finish(rawRisks, res.response.inferenceSource);
+            }
+          } catch {
+            // Not a direct JSON review response; exit loop.
+          }
+          break;
+        }
 
         const responseParts: Part[] = [];
         let submittedRisks: unknown[] | null = null;
@@ -593,15 +605,19 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
         return runWithModel(fallbackModel);
       }
 
-      // SDK PREFER_IN_CLOUD does not catch client timeout AbortErrors; fall back to on-device Nano
-      // directly when Strict review timed out and the payload fits within the on-device budget.
-      if (canUseOnDeviceReview && isTimeoutError(err) && deadlineAt - Date.now() > 1000) {
+      // When Strict review fails or times out (either 1-shot or multi-turn with ask_device),
+      // fall back to on-device Nano directly using ONLY the initial SCR payload (never multi-turn
+      // functionCall/functionResponse contents, which the on-device model cannot parse).
+      if (canFallbackToOnDevice && deadlineAt - Date.now() > 1000) {
         try {
           const deviceModel = strictDeviceFactory(opts.perspective);
+          const initialContents: Content[] = [
+            { role: "user", parts: [{ type: "text", text: initialGuard.safeText }] },
+          ];
           const deviceRes = await generate(
             "agent",
             deviceModel,
-            { contents },
+            { contents: initialContents },
             buildStrictOnDeviceParams(opts.perspective),
             { timeout: Math.max(1000, deadlineAt - Date.now()) },
           );

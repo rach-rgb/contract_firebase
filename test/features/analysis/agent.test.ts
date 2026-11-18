@@ -511,7 +511,7 @@ describe("429 / timeout fallback model switching and fallbackReason", () => {
     expect(analysis.inferenceSource).toBe("IN_CLOUD");
   });
 
-  it("enables PREFER_IN_CLOUD only in Strict mode when deviceReady and payload fits on-device budget", async () => {
+  it("enables PREFER_IN_CLOUD only in Strict mode when deviceReady, no verification is needed, and payload fits on-device budget", async () => {
     const preferFlags: Array<boolean | undefined> = [];
     const okModel = {
       generateContent: vi.fn().mockResolvedValue({
@@ -522,7 +522,34 @@ describe("429 / timeout fallback model switching and fallbackReason", () => {
       }),
     };
 
-    // 1. Strict + deviceReady + small SCR -> preferOnDevice: true
+    const calmScr: ScrClause[] = [
+      {
+        clauseId: "C1",
+        heading: "1. Confidentiality",
+        clauseType: "OBLIGATIONS",
+        issueCode: "OVERBROAD_DEFINITION",
+        severity: "MEDIUM",
+        confidence: "HIGH",
+        injectionFlag: false,
+      },
+    ];
+
+    // 1. Strict + deviceReady + calm SCR (no HIGH severity or LOW confidence) -> preferOnDevice: true
+    await runHybridAgent({
+      scrClauses: calmScr,
+      maskedClauses: new Map(),
+      rawClauses: new Map(),
+      knownSecrets: [],
+      mode: "strict",
+      perspective: "MUTUAL",
+      deviceReady: true,
+      createModel: (opts) => {
+        preferFlags.push(opts.preferOnDevice);
+        return okModel;
+      },
+    });
+
+    // 2. Strict + deviceReady + HIGH/LOW SCR (needs verification via ask_device) -> preferOnDevice: false
     await runHybridAgent({
       scrClauses: makeScr(),
       maskedClauses: new Map(),
@@ -537,11 +564,11 @@ describe("429 / timeout fallback model switching and fallbackReason", () => {
       },
     });
 
-    // 2. Strict + deviceReady + oversized SCR (> 3,000 token budget) -> preferOnDevice: false
+    // 3. Strict + deviceReady + oversized SCR (> 3,000 token budget) -> preferOnDevice: false
     const largeScr: ScrClause[] = Array.from({ length: 55 }, (_, i) => ({
       clauseId: `C${i + 1}`,
       heading: `${i + 1}. Clause`,
-      clauseType: "CONFIDENTIALITY_OBLIGATION",
+      clauseType: "CONFIDENTIALITY_OBLIGATIONS",
       issueCode: "OVERBROAD_DEFINITION",
       severity: "MEDIUM",
       confidence: "MEDIUM",
@@ -561,7 +588,141 @@ describe("429 / timeout fallback model switching and fallbackReason", () => {
       },
     });
 
-    expect(preferFlags).toEqual([true, false]);
+    expect(preferFlags).toEqual([true, false, false]);
+  });
+
+  it("allows ask_device in Strict mode when verification is needed, keeps 0 contract bytes sent, and accredits ask_device evidence in Verifier", async () => {
+    const model = makeFakeModel([
+      [{ name: "ask_device", args: { clauseId: "C1", checkId: "ALLOWS_UNILATERAL_CHANGE" } }],
+      [
+        {
+          name: "submit_review",
+          args: {
+            risks: [
+              {
+                clauseId: "C1",
+                clauseRef: "1. Amendment",
+                issueCode: "OTHER_RISK",
+                severity: "HIGH",
+                evidence: "ask_device",
+                issue: "Confirmed unilateral change right via on-device check.",
+              },
+            ],
+          },
+        },
+      ],
+    ]);
+
+    const askDeviceFn = vi.fn().mockResolvedValue("YES");
+    const { analysis, receipt } = await runHybridAgent({
+      scrClauses: makeScr(),
+      maskedClauses: new Map(),
+      rawClauses: new Map([["C1", "Acme may amend this agreement at any time."]]),
+      knownSecrets: ["Acme"],
+      mode: "strict",
+      perspective: "RECEIVING",
+      deviceReady: true,
+      createModel: () => model,
+      askDeviceFn,
+    });
+
+    expect(askDeviceFn).toHaveBeenCalledOnce();
+    expect(receipt.clausesSent).toBe(0);
+    expect(
+      receipt.entries.some(
+        (e) => e.step === "ask_device" && e.clauseId === "C1" && e.status === "local-only",
+      ),
+    ).toBe(true);
+    // Verifier kept the new OTHER_RISK on C1 because C1 was inspected via ask_device, and accredited evidence: "ask_device"
+    const addedRisk = analysis.risks.find(
+      (r) => r.clauseId === "C1" && r.issueCode === "OTHER_RISK",
+    );
+    expect(addedRisk).toBeDefined();
+    expect(addedRisk?.evidence).toBe("ask_device");
+  });
+
+  it("passes only initial SCR text (without functionCall/functionResponse history) to Nano when Strict multi-turn fails on Turn 2", async () => {
+    let cloudCalls = 0;
+    const strictDeviceRequests: GenerateContentRequest[] = [];
+    const strictDeviceCall = vi.fn().mockImplementation(async (req: GenerateContentRequest) => {
+      strictDeviceRequests.push(JSON.parse(JSON.stringify(req)));
+      return {
+        response: {
+          text: () =>
+            JSON.stringify({
+              risks: [
+                {
+                  clauseId: "C1",
+                  clauseRef: "Clause 1",
+                  issueCode: "OTHER_RISK",
+                  severity: "HIGH",
+                  evidence: "ask_device",
+                  issue: "Confirmed on-device after Turn 2 cloud failure.",
+                },
+              ],
+            }),
+          inferenceSource: InferenceSource.ON_DEVICE,
+        },
+      };
+    });
+
+    const { analysis, receipt } = await runHybridAgent({
+      scrClauses: makeScr(),
+      maskedClauses: new Map(),
+      rawClauses: new Map([["C1", "Raw C1 text"]]),
+      knownSecrets: [],
+      mode: "strict",
+      perspective: "MUTUAL",
+      deviceReady: true,
+      askDeviceFn: vi.fn().mockResolvedValue("YES"),
+      createModel: () => ({
+        generateContent: vi.fn().mockImplementation(async () => {
+          cloudCalls++;
+          if (cloudCalls === 1) {
+            return {
+              response: {
+                text: () => "",
+                functionCalls: (): FunctionCall[] => [
+                  {
+                    name: "ask_device",
+                    args: { clauseId: "C1", checkId: "ALLOWS_UNILATERAL_CHANGE" },
+                  },
+                ],
+                candidates: [
+                  {
+                    content: {
+                      role: "model",
+                      parts: [
+                        {
+                          type: "functionCall",
+                          functionCall: {
+                            name: "ask_device",
+                            args: { clauseId: "C1", checkId: "ALLOWS_UNILATERAL_CHANGE" },
+                          },
+                        },
+                      ],
+                    },
+                  },
+                ],
+              },
+            };
+          }
+          throw new Error("Timeout has expired");
+        }),
+      }),
+      createStrictDeviceModel: () => ({ generateContent: strictDeviceCall }),
+    });
+
+    expect(strictDeviceCall).toHaveBeenCalledTimes(1);
+    // Nano received ONLY the single user SCR message, never the multi-turn functionCall/functionResponse parts
+    expect(strictDeviceRequests[0].contents).toHaveLength(1);
+    expect(strictDeviceRequests[0].contents[0].role).toBe("user");
+    expect(strictDeviceRequests[0].contents[0].parts).toHaveLength(1);
+    expect(strictDeviceRequests[0].contents[0].parts[0]).toHaveProperty("text");
+    // And Turn 1's ask_device receipt entry is preserved, so Verifier accredits OTHER_RISK on C1 with evidence "ask_device"
+    expect(analysis.inferenceSource).toBe("ON_DEVICE");
+    expect(receipt.entries.some((e) => e.step === "ask_device" && e.clauseId === "C1")).toBe(true);
+    expect(analysis.risks.find((r) => r.issueCode === "OTHER_RISK")?.evidence).toBe("ask_device");
   });
 
   it("records ON_DEVICE inferenceSource and verifies output when PREFER_IN_CLOUD falls back to Nano", async () => {

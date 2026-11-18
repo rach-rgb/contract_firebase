@@ -47,3 +47,8 @@ export function buildScrPayload(
   if (utf8.encode(full).length <= MAX_SCR_PAYLOAD_BYTES) return full;
   return payload(scrClauses, mode, perspective, true);
 }
+
+/** Whether any clause in the SCR carries a HIGH risk or LOW confidence that warrants verification. */
+export function needsClauseVerification(scrClauses: readonly ScrClause[]): boolean {
+  return scrClauses.some((c) => c.severity === "HIGH" || c.confidence === "LOW");
+}
