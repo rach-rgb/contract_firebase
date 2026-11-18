@@ -78,7 +78,6 @@ export function createAgentModel(opts: {
   allowGetClause: boolean;
   allowAskDevice: boolean;
   perspective?: Perspective;
-  allowedFunctionNames?: string[];
   model?: string;
   preferOnDevice?: boolean;
 }) {

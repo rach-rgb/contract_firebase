@@ -1,5 +1,4 @@
 import {
-  FunctionCallingMode,
   InferenceSource,
   type Content,
   type FunctionCall,
@@ -10,8 +9,9 @@ import { generate, type GenerateResult, type Generator } from "@/infra/modelCall
 import { askDeviceModel, createAgentModel, createStrictOnDeviceModel } from "@/infra/firebase";
 import {
   askDeviceParams,
-  buildAgentDeclarations,
   buildAgentSystemInstruction,
+  buildAgentTurnToolsConfig,
+  buildAskDevicePrompt,
   buildStrictOnDeviceParams,
   type Perspective,
 } from "@/infra/modelParams";
@@ -21,6 +21,7 @@ import { countClauses, type ScrClause } from "@/core/clauses";
 import {
   createCanary,
   guardOutboundText,
+  stripCanary,
   type PrivacyMode,
   type PrivacyReceipt,
 } from "@/core/gatekeeper";
@@ -34,6 +35,7 @@ export interface AgentOptions {
   maskedClauses: Map<string, string>;
   rawClauses: Map<string, string>;
   knownSecrets: Iterable<string>;
+  canary?: string;
   mode: PrivacyMode;
   perspective: Perspective;
   deviceReady: boolean;
@@ -41,7 +43,6 @@ export interface AgentOptions {
     allowGetClause: boolean;
     allowAskDevice: boolean;
     perspective?: Perspective;
-    allowedFunctionNames?: string[];
     model?: string;
     preferOnDevice?: boolean;
   }) => Generator<GenerateResult>;
@@ -82,12 +83,27 @@ export function parseAskDeviceResponse(raw: string): "YES" | "NO" | "UNCLEAR" {
   return "UNCLEAR";
 }
 
-/** Detect HTTP 429 quota/rate-limit errors via SDK customErrorData.status first, then message text. */
+interface SdkErrorShape {
+  code?: string;
+  status?: number;
+  name?: string;
+  customErrorData?: { status?: number; statusText?: string };
+}
+
+function extractErrorMeta(err: unknown): { status?: number; code?: string; name?: string } {
+  if (!err || typeof err !== "object") return {};
+  const e = err as SdkErrorShape;
+  const status = e.customErrorData?.status ?? e.status;
+  const code = typeof e.code === "string" ? e.code.toLowerCase() : undefined;
+  const name = typeof e.name === "string" ? e.name : undefined;
+  return { status, code, name };
+}
+
+/** Detect HTTP 429 quota/rate-limit errors via SDK status/code first, then message text. */
 export function isQuotaError(err: unknown): boolean {
-  if (err && typeof err === "object") {
-    const e = err as { customErrorData?: { status?: number }; status?: number };
-    if (e.customErrorData?.status === 429 || e.status === 429) return true;
-  }
+  const { status, code } = extractErrorMeta(err);
+  if (status === 429) return true;
+  if (code && (code.includes("quota") || code.includes("resource-exhausted"))) return true;
   const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
   return (
     /\b429\b/.test(msg) ||
@@ -97,8 +113,12 @@ export function isQuotaError(err: unknown): boolean {
   );
 }
 
-/** Detect client or server timeout errors. */
+/** Detect client or server timeout errors via SDK error name/status/code first, then message text. */
 export function isTimeoutError(err: unknown): boolean {
+  const { status, code, name } = extractErrorMeta(err);
+  if (name === "AbortError" || name === "TimeoutError") return true;
+  if (status === 408 || status === 504) return true;
+  if (code && (code.includes("timeout") || code.includes("deadline-exceeded"))) return true;
   const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
   return (
     msg.includes("timeout has expired") ||
@@ -117,6 +137,30 @@ export function classifyFallbackReason(err: unknown): CloudFallbackReason {
 /** Retry only transient 503/server-deadline/network errors; never retry 400/403/429 or client timeout. */
 export function isRetryableAgentError(err: unknown): boolean {
   if (isQuotaError(err) || isTimeoutError(err)) return false;
+  const { status, code } = extractErrorMeta(err);
+  if (status !== undefined) {
+    if (status === 500 || status === 502 || status === 503) return true;
+    if (status >= 400 && status < 500) return false;
+  }
+  if (code !== undefined) {
+    if (
+      code === "fetch-error" ||
+      code.endsWith("/fetch-error") ||
+      code === "unavailable" ||
+      code.endsWith("/unavailable")
+    ) {
+      return true;
+    }
+    if (
+      code.includes("invalid-argument") ||
+      code.includes("permission-denied") ||
+      code.includes("unauthenticated") ||
+      code.includes("not-found") ||
+      code.includes("app-check")
+    ) {
+      return false;
+    }
+  }
   const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
   if (/\b(400|401|403|404)\b/.test(msg)) return false;
   return (
@@ -132,7 +176,7 @@ async function defaultAskDevice(
   rawText: string,
   checkId: string,
 ): Promise<"YES" | "NO" | "UNCLEAR"> {
-  const prompt = `Answer ONLY with JSON {"answer":"YES"|"NO"|"UNCLEAR"}. Does this NDA clause satisfy "${checkId}"?\n\nClause:\n${rawText.slice(0, 3000)}`;
+  const prompt = buildAskDevicePrompt(rawText, checkId);
   const res = await generate("ask_device", askDeviceModel, prompt, askDeviceParams);
   return parseAskDeviceResponse(res.response.text());
 }
@@ -174,7 +218,7 @@ export function buildScrFallbackAnalysis(
  *   and pass through the Gatekeeper.
  */
 export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
-  const canary = createCanary();
+  const canary = opts.canary ?? createCanary();
   // SCR has one row per finding; count clauses, not rows.
   const clauseCount = countClauses(opts.scrClauses);
   const receipt: PrivacyReceipt = {
@@ -325,15 +369,11 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
         ? { contents }
         : {
             contents,
-            tools: [
-              { functionDeclarations: buildAgentDeclarations({ allowGetClause, allowAskDevice }) },
-            ],
-            toolConfig: {
-              functionCallingConfig: {
-                mode: FunctionCallingMode.ANY,
-                ...(allowedFunctionNames ? { allowedFunctionNames } : {}),
-              },
-            },
+            ...buildAgentTurnToolsConfig({
+              allowGetClause,
+              allowAskDevice,
+              allowedFunctionNames,
+            }),
           };
 
       for (let attempt = 0; attempt < 2; attempt++) {
@@ -465,6 +505,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
           } else if (call.name === "ask_device") {
             const clauseId = String(args.clauseId ?? "");
             const checkId = String(args.checkId ?? "");
+            const meta = scrMap.get(clauseId);
             const rawText = opts.rawClauses.get(clauseId);
 
             if (!allowAskDevice) {
@@ -473,13 +514,26 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
               toolOut = { error: `Unsupported checkId: ${checkId}` };
             } else if (!rawText) {
               toolOut = { error: `Unknown clauseId: ${clauseId}` };
+            } else if (meta?.injectionFlag) {
+              receipt.entries.push({
+                step: "ask_device",
+                clauseId,
+                bytesSent: 0,
+                canaryHits: 0,
+                status: "blocked",
+                note: "Injection flag detected",
+              });
+              toolOut = {
+                answer: "UNCLEAR",
+                note: "Blocked by Gatekeeper: suspected prompt injection.",
+              };
             } else if (askDeviceCount >= MAX_ASK_DEVICE) {
               toolOut = { answer: "UNCLEAR", note: "On-device query limit reached." };
             } else if (Date.now() >= deadlineAt) {
               toolOut = { answer: "UNCLEAR", note: "Overall deadline reached." };
             } else {
               askDeviceCount++;
-              const answer = await askDevice(rawText, checkId);
+              const answer = await askDevice(stripCanary(rawText, canary), checkId);
               receipt.entries.push({
                 step: "ask_device",
                 clauseId,

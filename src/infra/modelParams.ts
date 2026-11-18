@@ -1,5 +1,6 @@
 import { FunctionCallingMode, ThinkingLevel, type FunctionDeclaration } from "firebase/ai";
 import {
+  CHUNK_MAX_CHARS,
   CLOUD_MODEL,
   askDeviceSchema,
   budgets,
@@ -33,6 +34,14 @@ export const askDeviceParams = {
   createOptions: onDeviceCreate,
   promptOptions: { responseConstraint: askDeviceSchema },
 };
+
+/** Build the on-device verification prompt from shared prompts, check descriptions, and token budget. */
+export function buildAskDevicePrompt(rawText: string, checkId: string): string {
+  const descriptions = (scr as { checkDescriptions?: Record<string, string> }).checkDescriptions;
+  const question = descriptions?.[checkId] ?? `Does this NDA clause satisfy "${checkId}"?`;
+  const excerpt = rawText.slice(0, CHUNK_MAX_CHARS);
+  return `${prompts.askDevice}\n\nQuestion (${checkId}): ${question}\n\nClause:\n${excerpt}`;
+}
 
 /**
  * On-device Strict review schema: caps `risks` at 3 items so the JSON output fits inside the
@@ -124,14 +133,7 @@ export function buildStrictAgentModelParams(
   };
 }
 
-export function buildAgentModelParams(opts: {
-  allowGetClause: boolean;
-  allowAskDevice: boolean;
-  perspective?: Perspective;
-  allowedFunctionNames?: string[];
-  model?: string;
-}) {
-  const functionDeclarations = buildAgentDeclarations(opts);
+export function buildAgentModelParams(opts: { perspective?: Perspective; model?: string }) {
   return {
     model: opts.model ?? CLOUD_MODEL,
     systemInstruction: buildAgentSystemInstruction(opts.perspective ?? "MUTUAL"),
@@ -141,7 +143,16 @@ export function buildAgentModelParams(opts: {
         includeThoughts: false,
       },
     },
-    tools: [{ functionDeclarations }],
+  };
+}
+
+export function buildAgentTurnToolsConfig(opts: {
+  allowGetClause: boolean;
+  allowAskDevice: boolean;
+  allowedFunctionNames?: string[];
+}) {
+  return {
+    tools: [{ functionDeclarations: buildAgentDeclarations(opts) }],
     toolConfig: {
       functionCallingConfig: {
         mode: FunctionCallingMode.ANY,

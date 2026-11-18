@@ -11,7 +11,7 @@ import {
   type Clause,
   type ScrClause,
 } from "@/core/clauses";
-import type { PrivacyMode } from "@/core/gatekeeper";
+import { createCanary, plantCanary, type PrivacyMode } from "@/core/gatekeeper";
 import { buildKeywordScr } from "@/core/missingProtections";
 import { detectInjections, injectionNotice } from "@/core/recognize/flags";
 import { cleanInvisible } from "@/core/recognize/invisible";
@@ -212,7 +212,10 @@ export function useWorkflow(notify: (message: string) => void) {
         rawClausesRef.current.length > 0 ? rawClausesRef.current : splitClauses(masked.maskedText);
       // Cut again with the reviewed mask: a value the user masked in Review must not be split.
       const rawClauseList = splitLongClauses(headed, masked.map.values());
-      const rawClauses = new Map(rawClauseList.map((c) => [c.clauseId, c.text]));
+      const canary = createCanary();
+      const rawClauses = new Map(
+        rawClauseList.map((c) => [c.clauseId, plantCanary(c.text, canary)]),
+      );
       const maskedClauses = new Map(
         rawClauseList.map((c) => [c.clauseId, applyMaskMap(c.text, masked.map)]),
       );
@@ -239,6 +242,7 @@ export function useWorkflow(notify: (message: string) => void) {
         maskedClauses,
         rawClauses,
         knownSecrets: masked.map.values(),
+        canary,
         mode: effectivePrivacyMode,
         perspective,
         deviceReady,

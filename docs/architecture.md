@@ -70,7 +70,7 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
  업로드(txt/PDF) ─▶ 텍스트 추출 ─▶ 인젝션 탐지(업로드 원문, 조항 단위) ─▶ 보이지 않는 문자 정리 ─▶ NDA 문서 게이트 ─▶ 원문 1회 조항 분할 (Clause[])
      │
      ▼
- 1차 정규식 마스킹 + Canary 토큰 주입 (이메일, 전화, 계좌, 금액 등)
+ 1차 정규식 마스킹 (이메일, 전화, 계좌, 금액 등) + 원문 조항 맵(`rawClauses`)에 Canary tripwire 부착
      │
      ▼
  Gemini Nano [ONLY_ON_DEVICE] (미지원 시 Strict 강제, 로컬 키워드 규칙 사용)
