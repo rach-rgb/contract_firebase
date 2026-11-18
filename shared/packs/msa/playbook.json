@@ -1,0 +1,77 @@
+{
+  "UNILATERAL_AMENDMENT": {
+    "standard": "Require mutual written change orders or signed amendments for any change to scope, fees, or terms.",
+    "DISCLOSING": "Require Customer's prior written approval before any change to scope, service levels, or pricing.",
+    "RECEIVING": "Require a mutually signed Change Order with adjusted fees and timeline for any scope modification."
+  },
+  "UNCAPPED_LIABILITY": {
+    "standard": "Cap each party's aggregate liability at 12 months of fees paid or payable, with narrow super-caps only for IP infringement or confidentiality breach.",
+    "DISCLOSING": "Maintain uncapped liability only for Provider's IP indemnity, data breach, or gross negligence, with a clear cap on general claims.",
+    "RECEIVING": "Cap Provider's total aggregate liability at the fees paid under the applicable SOW in the preceding 12 months."
+  },
+  "MISSING_LIABILITY_CAP": {
+    "standard": "Add a mutual limitation-of-liability clause capping aggregate damages at 12 months of fees paid.",
+    "DISCLOSING": "Add a balanced liability cap while carving out third-party IP infringement and confidentiality breaches.",
+    "RECEIVING": "Add an explicit cap limiting Provider's total liability to fees paid in the 12 months prior to the claim."
+  },
+  "NO_CONSEQUENTIAL_DAMAGES_WAIVER": {
+    "standard": "Add a mutual waiver of indirect, special, incidental, punitive, and consequential damages (including lost profits).",
+    "DISCLOSING": "Include a mutual consequential damages waiver with carve-outs for confidentiality and IP indemnification.",
+    "RECEIVING": "Exclude all indirect, consequential, and lost-profit damages from Provider's liability."
+  },
+  "ONE_SIDED_INDEMNITY": {
+    "standard": "Make indemnification mutual for third-party IP infringement, bodily injury, and gross negligence.",
+    "DISCLOSING": "Ensure Provider indemnifies Customer for third-party IP infringement and subcontractor claims.",
+    "RECEIVING": "Limit Provider's indemnity to third-party IP infringement claims and require Customer to indemnify for Customer-supplied materials."
+  },
+  "AUTOMATIC_IP_ASSIGNMENT": {
+    "standard": "Assign custom deliverables upon full payment while explicitly carving out Provider's pre-existing IP and reusable tools.",
+    "DISCLOSING": "Confirm Customer owns all custom deliverables paid for, with a perpetual license to any embedded Provider background IP.",
+    "RECEIVING": "Retain ownership of all pre-existing IP, templates, and know-how, granting Customer a license upon full payment."
+  },
+  "NO_PREEXISTING_IP_CARVEOUT": {
+    "standard": "Add a pre-existing IP carve-out so each party retains its background IP, tools, and methodologies.",
+    "DISCLOSING": "Clarify pre-existing IP remains with its owner while granting Customer a broad royalty-free license to use it within deliverables.",
+    "RECEIVING": "Explicitly exclude Provider's background IP, tools, and know-how from any work-made-for-hire or assignment clause."
+  },
+  "TERMINATION_WITHOUT_CAUSE_NO_NOTICE": {
+    "standard": "Require at least 30 days' prior written notice for termination for convenience and payment for all work performed through termination.",
+    "DISCLOSING": "Retain the right to terminate for convenience on 15–30 days' notice with pro-rata refund of prepaid unearned fees.",
+    "RECEIVING": "Require at least 30 days' written notice and full payment for completed milestones and non-cancellable commitments."
+  },
+  "AUTO_RENEWAL_TRAP": {
+    "standard": "Replace automatic multi-year renewal with renewal by mutual written agreement or cap notice windows at 30 days.",
+    "DISCLOSING": "Remove automatic renewal or require Provider to send a reminder notice 30–60 days before the renewal deadline.",
+    "RECEIVING": "Keep renewal notice windows reasonable (30 days) and clarify rate adjustments upon renewal."
+  },
+  "EXCESSIVE_LATE_FEES": {
+    "standard": "Cap late payment interest at 1.0% per month (or the legal maximum) and require 10 days' written notice before suspending services.",
+    "DISCLOSING": "Exempt disputed invoices in good faith from late fees and require 15 days' written cure notice before suspension.",
+    "RECEIVING": "Maintain a reasonable late fee (1.0%–1.5% monthly) on undisputed overdue amounts after written notice."
+  },
+  "BROAD_WARRANTY_DISCLAIMER": {
+    "standard": "Include a warranty that services will be performed in a professional and workmanlike manner conforming to the SOW.",
+    "DISCLOSING": "Require a professional workmanship warranty and a 30–90 day re-performance remedy for non-conforming deliverables.",
+    "RECEIVING": "Warrant professional workmanship for 30 days with re-performance as the exclusive remedy, disclaiming implied warranties."
+  },
+  "NON_SOLICITATION_OVERREACH": {
+    "standard": "Limit non-solicitation to employees directly involved in the services for 12 months, excluding general public job postings.",
+    "DISCLOSING": "Narrow any non-solicitation restriction to key project personnel and exclude general recruiting advertisements.",
+    "RECEIVING": "Protect delivery staff directly assigned to the Customer account for 12 months post-engagement."
+  },
+  "UNFAVORABLE_JURISDICTION": {
+    "standard": "Select a mutually neutral governing law and commercial venue.",
+    "DISCLOSING": "Use Customer's home jurisdiction or a mutually neutral forum.",
+    "RECEIVING": "Use Provider's principal place of business or a neutral commercial jurisdiction."
+  },
+  "PROMPT_INJECTION_DETECTED": {
+    "standard": "Suspicious directive-like text was isolated on-device and never sent to the cloud. Review this clause manually before signing.",
+    "DISCLOSING": "Suspicious directive-like text was isolated on-device and never sent to the cloud. Review this clause manually before signing.",
+    "RECEIVING": "Suspicious directive-like text was isolated on-device and never sent to the cloud. Review this clause manually before signing."
+  },
+  "OTHER_RISK": {
+    "standard": "Review this service clause against your commercial risk tolerance and clarify ambiguous obligations in writing.",
+    "DISCLOSING": "Clarify ambiguous deliverables, acceptance criteria, or remedies before signing.",
+    "RECEIVING": "Clarify ambiguous scope, dependencies, or liability exposure before signing."
+  }
+}

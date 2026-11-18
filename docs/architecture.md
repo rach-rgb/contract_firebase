@@ -117,6 +117,33 @@ const agentModel = getGenerativeModel(ai, {
 });
 ```
 
+## 계약 유형 확장 구조 (Contract Packs)
+
+계약 유형과 무관한 공통 엔진(마스킹, 인젝션 탐지, Gatekeeper, 에이전트 루프, Verifier)과 계약 유형별 도메인 지식(`shared/packs/<id>/`)을 분리한다.
+
+```text
+shared/
+  budgets.json             # 공통 토큰·업로드 예산
+  contract-types.json      # 활성 계약 유형 목록 (nda, msa 등)
+  injection-patterns.json  # 공통 프롬프트 인젝션 탐지 규칙
+  masking-rules.json       # 공통 정규식 마스킹 규칙
+  tools.json               # 에이전트 도구 선언 템플릿 (ask_device.checkId enum은 Pack에서 주입)
+  schemas/                 # 응답 스키마 템플릿 (classify enum은 Pack에서 주입)
+  packs/
+    nda/
+      pack.json            # clauseTypes, issueCodes, issueDescriptions, issuesByClauseType, checkIds, checkDescriptions, perspectiveLines, gateError
+      prompts.json         # agent, agentStrict, classify, askDevice
+      playbook.json        # 관점별(DISCLOSING / RECEIVING / MUTUAL) 권고 문구
+    msa/
+      pack.json            # MSA(용역·서비스 계약) 조항 유형·이슈·체크 정의 (SLA, LIABILITY_CAP, IP_OWNERSHIP, PAYMENT, TERMINATION 등)
+      prompts.json
+      playbook.json
+```
+
+- `getContractPack(contractType)`(`src/core/packs.ts`)이 선택된 계약 유형(`"nda"` 기본값, `"msa"` 등)의 Pack을 반환한다.
+- 문서 게이트(`assessContractDocument`), 키워드 SCR(`classifyClauseByKeywords`, `buildKeywordScr`), 빠진 보호 조항 검사(`missingProtections`), 온디바이스 재분류(`classifyLowConfidenceClauses`), 하이브리드 에이전트(`runHybridAgent`), 결과 검증기(`verifyReview`)가 모두 `contractType`에 맞는 Pack으로 동작한다.
+- `classify.json`의 `clauseType`·`issueCode` enum과 `tools.json`의 `ask_device.checkId` enum은 `modelParams.ts`에서 해당 Pack의 목록으로 동적 주입한다.
+
 ## 플랫폼 확장 (Android / iOS)
 
 1차는 Web. 이후 **Android → iOS** 순으로 확장한다. 서버가 없으므로 Firebase 프로젝트·AI Logic·클라우드 모델은 그대로

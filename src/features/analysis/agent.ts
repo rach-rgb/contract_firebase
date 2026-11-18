@@ -15,7 +15,7 @@ import {
   buildStrictOnDeviceParams,
   type Perspective,
 } from "@/infra/modelParams";
-import { CLOUD_FALLBACK_MODEL, CLOUD_MODEL, ON_DEVICE_MAX_TOTAL_CHARS, scr } from "@/infra/config";
+import { CLOUD_FALLBACK_MODEL, CLOUD_MODEL, ON_DEVICE_MAX_TOTAL_CHARS } from "@/infra/config";
 import type { Analysis, CloudFallbackReason, InferenceSourceType } from "@/core/types";
 import { countClauses, type ScrClause } from "@/core/clauses";
 import {
@@ -25,6 +25,7 @@ import {
   type PrivacyMode,
   type PrivacyReceipt,
 } from "@/core/gatekeeper";
+import { getContractPack } from "@/core/packs";
 import { buildScrPayload, MAX_SCR_PAYLOAD_BYTES, needsClauseVerification } from "./scrPayload";
 import { verifyReview } from "./verify";
 
@@ -37,6 +38,7 @@ export interface AgentOptions {
   rawClauses: Map<string, string>;
   knownSecrets: Iterable<string>;
   canary?: string;
+  contractType?: string;
   mode: PrivacyMode;
   perspective: Perspective;
   deviceReady: boolean;
@@ -46,8 +48,12 @@ export interface AgentOptions {
     perspective?: Perspective;
     model?: string;
     preferOnDevice?: boolean;
+    contractType?: string;
   }) => Generator<GenerateResult>;
-  createStrictDeviceModel?: (perspective?: Perspective) => Generator<GenerateResult>;
+  createStrictDeviceModel?: (
+    perspective?: Perspective,
+    contractType?: string,
+  ) => Generator<GenerateResult>;
   fallbackModel?: string;
   askDeviceFn?: (rawText: string, checkId: string) => Promise<"YES" | "NO" | "UNCLEAR">;
   onReceipt?: (receipt: PrivacyReceipt) => void;
@@ -176,8 +182,9 @@ export function isRetryableAgentError(err: unknown): boolean {
 async function defaultAskDevice(
   rawText: string,
   checkId: string,
+  contractType = "nda",
 ): Promise<"YES" | "NO" | "UNCLEAR"> {
-  const prompt = buildAskDevicePrompt(rawText, checkId);
+  const prompt = buildAskDevicePrompt(rawText, checkId, contractType);
   const res = await generate("ask_device", askDeviceModel, prompt, askDeviceParams);
   return parseAskDeviceResponse(res.response.text());
 }
@@ -200,9 +207,10 @@ export function buildScrFallbackAnalysis(
   scrClauses: ScrClause[],
   perspective: Perspective = "MUTUAL",
   fallbackReason?: CloudFallbackReason,
+  contractType = "nda",
 ): Analysis {
   // With no cloud claims, the verifier returns exactly the on-device findings, sorted.
-  const { risks } = verifyReview([], { scrClauses, perspective, entries: [] });
+  const { risks } = verifyReview([], { scrClauses, perspective, entries: [], contractType });
 
   return {
     source: "on-device",
@@ -219,6 +227,8 @@ export function buildScrFallbackAnalysis(
  */
 export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   const canary = opts.canary ?? createCanary();
+  const contractType = opts.contractType ?? "nda";
+  const pack = getContractPack(contractType);
   // SCR has one row per finding; count clauses, not rows.
   const clauseCount = countClauses(opts.scrClauses);
   const receipt: PrivacyReceipt = {
@@ -235,7 +245,9 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   const allowAskDevice = opts.deviceReady && (opts.mode === "standard" || needsVerification);
   const factory = opts.createModel ?? createAgentModel;
   const strictDeviceFactory = opts.createStrictDeviceModel ?? createStrictOnDeviceModel;
-  const askDevice = opts.askDeviceFn ?? defaultAskDevice;
+  const askDevice =
+    opts.askDeviceFn ??
+    ((rawText: string, checkId: string) => defaultAskDevice(rawText, checkId, contractType));
 
   // Any row of a clause carries its heading and injection flag.
   const scrMap = new Map(opts.scrClauses.map((c) => [c.clauseId, c]));
@@ -259,7 +271,15 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
       note: initialGuard.reason,
     });
     opts.onReceipt?.({ ...receipt, entries: [...receipt.entries] });
-    return { analysis: buildScrFallbackAnalysis(opts.scrClauses, opts.perspective), receipt };
+    return {
+      analysis: buildScrFallbackAnalysis(
+        opts.scrClauses,
+        opts.perspective,
+        undefined,
+        contractType,
+      ),
+      receipt,
+    };
   }
 
   receipt.totalBytesSent += initialGuard.bytesSent;
@@ -285,7 +305,11 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   const perRequestCap = opts.requestTimeoutMs ?? REQUEST_TIMEOUT_MS;
   const noToolsAvailable = !allowAskDevice && !allowGetClause;
   const fallbackModel = opts.fallbackModel ?? CLOUD_FALLBACK_MODEL;
-  const strictSystemChars = buildAgentSystemInstruction(opts.perspective, true).length;
+  const strictSystemChars = buildAgentSystemInstruction(
+    opts.perspective,
+    true,
+    contractType,
+  ).length;
   const fitsOnDeviceBudget =
     strictSystemChars + initialGuard.safeText.length <= ON_DEVICE_MAX_TOTAL_CHARS;
   const canUseOnDeviceReview = noToolsAvailable && opts.deviceReady && fitsOnDeviceBudget;
@@ -312,6 +336,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
       scrClauses: opts.scrClauses,
       perspective: opts.perspective,
       entries: receipt.entries,
+      contractType,
     });
     if (check.rejected > 0 || check.restored > 0) {
       receipt.entries.push({
@@ -360,6 +385,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
       perspective: opts.perspective,
       model: activeModel,
       preferOnDevice: canUseOnDeviceReview,
+      contractType,
     });
     const contents: Content[] = [
       { role: "user", parts: [{ type: "text", text: initialGuard.safeText }] },
@@ -375,6 +401,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
               allowGetClause,
               allowAskDevice,
               allowedFunctionNames,
+              contractType,
             }),
           };
 
@@ -522,7 +549,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
 
             if (!allowAskDevice) {
               toolOut = { answer: "UNCLEAR", note: "On-device model unavailable." };
-            } else if (!scr.checkIds.includes(checkId)) {
+            } else if (!pack.checkIds.includes(checkId)) {
               toolOut = { error: `Unsupported checkId: ${checkId}` };
             } else if (!rawText) {
               toolOut = { error: `Unknown clauseId: ${clauseId}` };
@@ -610,7 +637,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
       // functionCall/functionResponse contents, which the on-device model cannot parse).
       if (canFallbackToOnDevice && deadlineAt - Date.now() > 1000) {
         try {
-          const deviceModel = strictDeviceFactory(opts.perspective);
+          const deviceModel = strictDeviceFactory(opts.perspective, contractType);
           const initialContents: Content[] = [
             { role: "user", parts: [{ type: "text", text: initialGuard.safeText }] },
           ];
@@ -618,7 +645,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
             "agent",
             deviceModel,
             { contents: initialContents },
-            buildStrictOnDeviceParams(opts.perspective),
+            buildStrictOnDeviceParams(opts.perspective, contractType),
             { timeout: Math.max(1000, deadlineAt - Date.now()) },
           );
           const rawRisks = parseStrictResponse(deviceRes);
@@ -639,7 +666,12 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
       });
       opts.onReceipt?.({ ...receipt, entries: [...receipt.entries] });
       return {
-        analysis: buildScrFallbackAnalysis(opts.scrClauses, opts.perspective, fallbackReason),
+        analysis: buildScrFallbackAnalysis(
+          opts.scrClauses,
+          opts.perspective,
+          fallbackReason,
+          contractType,
+        ),
         receipt,
       };
     }
@@ -650,7 +682,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
 
   receipt.fallbackReason = "error";
   return {
-    analysis: buildScrFallbackAnalysis(opts.scrClauses, opts.perspective, "error"),
+    analysis: buildScrFallbackAnalysis(opts.scrClauses, opts.perspective, "error", contractType),
     receipt,
   };
 }

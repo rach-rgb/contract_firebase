@@ -18,8 +18,14 @@
       "id": "msa",
       "label": "Service agreement",
       "description": "MSA, statement of work",
-      "enabled": false,
-      "checklist": []
+      "enabled": true,
+      "checklist": [
+        "Scope of services and change orders",
+        "Liability cap and consequential damages",
+        "IP ownership and pre-existing tools",
+        "Payment terms and late fees",
+        "Term, auto-renewal, and termination"
+      ]
     },
     {
       "id": "employment",

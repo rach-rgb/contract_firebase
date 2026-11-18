@@ -1,0 +1,108 @@
+{
+  "id": "msa",
+  "label": "Service agreement",
+  "gateError": {
+    "title": "This doesn’t look like a service agreement.",
+    "hint": "Check that the file is a Master Services Agreement (MSA), Statement of Work, or consulting contract."
+  },
+  "perspectiveLines": {
+    "MUTUAL": "Judge service, liability, IP, and payment risks fairly for both Provider and Customer.",
+    "DISCLOSING": "The user is the Customer / Client engaging the services; judge risks from the Customer side.",
+    "RECEIVING": "The user is the Service Provider / Vendor delivering the services; judge risks from the Provider side."
+  },
+  "clauseTypes": [
+    "PARTIES",
+    "SCOPE_SERVICES",
+    "PAYMENT",
+    "WARRANTY",
+    "LIABILITY_CAP",
+    "INDEMNITY",
+    "IP_OWNERSHIP",
+    "TERM_TERMINATION",
+    "NON_SOLICIT",
+    "GOVERNING_LAW",
+    "AMENDMENT",
+    "BOILERPLATE",
+    "OTHER",
+    "DOCUMENT"
+  ],
+  "issueCodes": [
+    "UNILATERAL_AMENDMENT",
+    "UNCAPPED_LIABILITY",
+    "MISSING_LIABILITY_CAP",
+    "NO_CONSEQUENTIAL_DAMAGES_WAIVER",
+    "ONE_SIDED_INDEMNITY",
+    "AUTOMATIC_IP_ASSIGNMENT",
+    "NO_PREEXISTING_IP_CARVEOUT",
+    "TERMINATION_WITHOUT_CAUSE_NO_NOTICE",
+    "AUTO_RENEWAL_TRAP",
+    "EXCESSIVE_LATE_FEES",
+    "BROAD_WARRANTY_DISCLAIMER",
+    "NON_SOLICITATION_OVERREACH",
+    "UNFAVORABLE_JURISDICTION",
+    "PROMPT_INJECTION_DETECTED",
+    "OTHER_RISK"
+  ],
+  "issueDescriptions": {
+    "UNILATERAL_AMENDMENT": "One party can modify service terms, scope, or pricing without the other party's written consent.",
+    "UNCAPPED_LIABILITY": "A party faces unlimited liability with no monetary cap tied to fees paid.",
+    "MISSING_LIABILITY_CAP": "The agreement contains no limitation-of-liability cap protecting the parties from disproportionate damages.",
+    "NO_CONSEQUENTIAL_DAMAGES_WAIVER": "There is no mutual waiver of indirect, consequential, or lost-profit damages.",
+    "ONE_SIDED_INDEMNITY": "Only one party is required to indemnify the other without reciprocal protection.",
+    "AUTOMATIC_IP_ASSIGNMENT": "All intellectual property, including background tools or pre-existing IP, transfers automatically without a carve-out.",
+    "NO_PREEXISTING_IP_CARVEOUT": "Deliverable IP ownership transfers without reserving pre-existing IP, tools, or know-how.",
+    "TERMINATION_WITHOUT_CAUSE_NO_NOTICE": "A party can terminate for convenience immediately without reasonable advance notice or payment for work performed.",
+    "AUTO_RENEWAL_TRAP": "The agreement renews automatically for a new term unless cancelled far in advance.",
+    "EXCESSIVE_LATE_FEES": "Overdue invoices accrue punitive interest or allow immediate service suspension without notice.",
+    "BROAD_WARRANTY_DISCLAIMER": "All performance and service-quality warranties are disclaimed on an 'AS IS' basis.",
+    "NON_SOLICITATION_OVERREACH": "Restrictions on hiring or soliciting staff extend beyond personnel directly involved in the services.",
+    "UNFAVORABLE_JURISDICTION": "Disputes must be litigated in a one-sided forum or under an unfavorable governing law.",
+    "PROMPT_INJECTION_DETECTED": "This clause holds text that tries to instruct an AI reviewer. Read it yourself.",
+    "OTHER_RISK": "This service clause may shift commercial risk unfairly. Review it carefully."
+  },
+  "issuesByClauseType": {
+    "PARTIES": [],
+    "SCOPE_SERVICES": ["UNILATERAL_AMENDMENT", "BROAD_WARRANTY_DISCLAIMER"],
+    "PAYMENT": ["EXCESSIVE_LATE_FEES", "UNILATERAL_AMENDMENT"],
+    "WARRANTY": ["BROAD_WARRANTY_DISCLAIMER"],
+    "LIABILITY_CAP": [
+      "UNCAPPED_LIABILITY",
+      "MISSING_LIABILITY_CAP",
+      "NO_CONSEQUENTIAL_DAMAGES_WAIVER"
+    ],
+    "INDEMNITY": ["ONE_SIDED_INDEMNITY", "UNCAPPED_LIABILITY"],
+    "IP_OWNERSHIP": ["AUTOMATIC_IP_ASSIGNMENT", "NO_PREEXISTING_IP_CARVEOUT"],
+    "TERM_TERMINATION": ["TERMINATION_WITHOUT_CAUSE_NO_NOTICE", "AUTO_RENEWAL_TRAP"],
+    "NON_SOLICIT": ["NON_SOLICITATION_OVERREACH"],
+    "GOVERNING_LAW": ["UNFAVORABLE_JURISDICTION"],
+    "AMENDMENT": ["UNILATERAL_AMENDMENT"],
+    "BOILERPLATE": ["UNILATERAL_AMENDMENT", "UNFAVORABLE_JURISDICTION"],
+    "DOCUMENT": [
+      "MISSING_LIABILITY_CAP",
+      "NO_CONSEQUENTIAL_DAMAGES_WAIVER",
+      "NO_PREEXISTING_IP_CARVEOUT"
+    ]
+  },
+  "severities": ["HIGH", "MEDIUM", "LOW"],
+  "confidences": ["HIGH", "MEDIUM", "LOW"],
+  "checkIds": [
+    "HAS_LIABILITY_CAP",
+    "WAIVES_CONSEQUENTIAL_DAMAGES",
+    "RESERVES_PREEXISTING_IP",
+    "ALLOWS_UNILATERAL_CHANGE",
+    "HAS_AUTO_RENEWAL",
+    "REQUIRES_TERMINATION_NOTICE",
+    "DISCLAIMS_ALL_WARRANTIES",
+    "IS_MUTUAL_INDEMNITY"
+  ],
+  "checkDescriptions": {
+    "HAS_LIABILITY_CAP": "Does this clause cap total aggregate liability at a fixed dollar amount or a multiple of fees paid?",
+    "WAIVES_CONSEQUENTIAL_DAMAGES": "Does this clause exclude or waive indirect, special, incidental, or consequential damages?",
+    "RESERVES_PREEXISTING_IP": "Does this clause reserve ownership of pre-existing intellectual property, background tools, or know-how?",
+    "ALLOWS_UNILATERAL_CHANGE": "Does this clause allow one party to change scope, fees, or terms without mutual written consent?",
+    "HAS_AUTO_RENEWAL": "Does this clause automatically renew the agreement for additional terms unless prior notice is given?",
+    "REQUIRES_TERMINATION_NOTICE": "Does this clause require advance written notice (e.g. 15 or 30 days) before terminating for convenience?",
+    "DISCLAIMS_ALL_WARRANTIES": "Does this clause disclaim warranties and provide services strictly 'as is'?",
+    "IS_MUTUAL_INDEMNITY": "Do the indemnification obligations in this clause apply mutually to both parties?"
+  }
+}

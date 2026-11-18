@@ -1,3 +1,4 @@
+import { getContractPack } from "@/core/packs";
 import { isInjected } from "@/core/recognize/flags";
 import { FORMAT_CHARS } from "@/core/recognize/invisible";
 
@@ -156,6 +157,67 @@ export function assessNdaDocument(text: string, clauseCount?: number): NdaGateRe
     status = "ambiguous";
   }
 
+  return { status, score, reasons, warnings };
+}
+
+const MSA_TITLE_RE =
+  /\b(?:master\s+services?\s+agreement|services?\s+agreement|consulting\s+agreement|statement\s+of\s+work|professional\s+services\s+agreement)\b|용역\s*계약|서비스\s*계약/i;
+const MSA_PARTIES_RE =
+  /\b(?:service\s+provider|provider|vendor|consultant|contractor|client|customer)\b/i;
+const MSA_SCOPE_RE = /\b(?:statement\s+of\s+work|deliverables?|services|milestones?|acceptance)\b/i;
+const MSA_COMMERCIAL_RE =
+  /\b(?:invoices?|fees|payment\s+terms|limitation\s+of\s+liability|indemnif)\b/i;
+
+/** Score whether an uploaded document matches the selected contractType (NDA or MSA). */
+export function assessContractDocument(
+  text: string,
+  clauseCount?: number,
+  contractType = "nda",
+): NdaGateResult {
+  if (contractType !== "msa") return assessNdaDocument(text, clauseCount);
+
+  let score = 0;
+  const reasons: string[] = [];
+  const warnings: string[] = [];
+  const hasTitle = MSA_TITLE_RE.test(text);
+  if (hasTitle) {
+    score += 3;
+    reasons.push("Service agreement / MSA title detected (+3)");
+  }
+  if (MSA_PARTIES_RE.test(text)) {
+    score += 2;
+    reasons.push("Provider/Customer party terms (+2)");
+  }
+  if (MSA_SCOPE_RE.test(text)) {
+    score += 2;
+    reasons.push("Scope/deliverables terms (+2)");
+  }
+  if (MSA_COMMERCIAL_RE.test(text)) {
+    score += 1;
+    reasons.push("Commercial payment/liability terms (+1)");
+  }
+  if ((clauseCount ?? 0) >= 3) {
+    score += 1;
+    reasons.push("Multiple structured clauses (+1)");
+  }
+
+  let penalty = 0;
+  for (const sig of NEGATIVE_SIGNALS) {
+    if (sig.re.test(text)) {
+      penalty++;
+      reasons.push(sig.reason);
+      warnings.push(sig.reason);
+    }
+  }
+
+  let status: NdaGateStatus;
+  if (score >= 6 || (score >= 4 && penalty === 0)) {
+    status = "pass";
+  } else if (hasTitle || score >= 2) {
+    status = "ambiguous";
+  } else {
+    status = "block";
+  }
   return { status, score, reasons, warnings };
 }
 
@@ -342,7 +404,7 @@ const GOVERNING_LAW_RE = /governing\s+law|jurisdiction|exclusive\s+venue/;
  * Deterministic local classifier, used when on-device Nano is unavailable (#17). Returns one SCR
  * row per finding (a clause can carry several issues), or one row with issue NONE.
  */
-export function classifyClauseByKeywords(clause: Clause): ScrClause[] {
+export function classifyClauseByKeywords(clause: Clause, contractType = "nda"): ScrClause[] {
   const row = (fields: Omit<ScrClause, "clauseId" | "heading" | "injectionFlag">): ScrClause => ({
     clauseId: clause.clauseId,
     heading: clause.heading,
@@ -360,15 +422,19 @@ export function classifyClauseByKeywords(clause: Clause): ScrClause[] {
     ];
   }
 
+  const pack = getContractPack(contractType);
+  const activeRules = pack.keywordRules ?? KEYWORD_RULES;
   const lower = clause.text.toLowerCase();
-  const findings = KEYWORD_RULES.filter((r) => r.re.test(lower)).map((r) =>
-    row({
-      clauseType: r.clauseType,
-      issueCode: r.issueCode,
-      severity: r.severity,
-      confidence: "MEDIUM",
-    }),
-  );
+  const findings = activeRules
+    .filter((r) => r.re.test(lower))
+    .map((r) =>
+      row({
+        clauseType: r.clauseType,
+        issueCode: r.issueCode,
+        severity: r.severity,
+        confidence: "MEDIUM",
+      }),
+    );
   if (findings.length > 0) return findings;
   if (GOVERNING_LAW_RE.test(lower)) {
     return [
