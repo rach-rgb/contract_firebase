@@ -4,7 +4,7 @@ import { shouldSkipSetup, subscribeDebug } from "@/infra/debug";
 import { DebugPanel } from "@/infra/debug/DebugPanel";
 import { useDeviceCheck } from "@/features/setup/useDeviceCheck";
 import { firebaseConfigured } from "@/infra/firebase";
-import { SAMPLE_NDA } from "@/features/upload/sample";
+import { getSampleContract } from "@/features/upload/sample";
 import type { HistoryEntry } from "@/core/types";
 import { useWorkflow } from "./useWorkflow";
 import { Rail } from "@/components/Rail";
@@ -126,7 +126,10 @@ export default function App() {
                 onPerspective={w.setPerspective}
                 onPrivacyMode={w.setPrivacyMode}
                 onFile={w.onFile}
-                onSample={() => void w.processSample(SAMPLE_NDA)}
+                onSample={() => {
+                  const s = getSampleContract(w.contractType);
+                  void w.processSample(s.text, s.name);
+                }}
               />
             )}
             {stage === "masking" && (

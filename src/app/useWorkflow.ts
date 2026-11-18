@@ -272,8 +272,8 @@ export function useWorkflow(notify: (message: string) => void) {
     }
   }
 
-  const processSample = (text: string) => {
-    source.current.name = SAMPLE_NAME;
+  const processSample = (text: string, name = SAMPLE_NAME) => {
+    source.current.name = name;
     return processText(text);
   };
 

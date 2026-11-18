@@ -4,6 +4,7 @@ import { buildKeywordScr, missingProtections } from "@/core/missingProtections";
 import { getContractPack } from "@/core/packs";
 import { runHybridAgent } from "@/features/analysis/agent";
 import { verifyReview } from "@/features/analysis/verify";
+import { getSampleContract } from "@/features/upload/sample";
 import {
   buildAgentDeclarations,
   buildAgentSystemInstruction,
@@ -57,6 +58,12 @@ describe("Contract Packs (NDA & MSA)", () => {
       "msa",
     );
     expect(block.status).toBe("block");
+
+    const sampleMsa = getSampleContract("msa");
+    expect(sampleMsa.name).toBe("Sample MSA");
+    expect(
+      assessContractDocument(sampleMsa.text, splitClauses(sampleMsa.text).length, "msa").status,
+    ).toBe("pass");
   });
 
   it("extracts MSA keyword SCR findings and missing whole-document protections", () => {

@@ -6,11 +6,20 @@ import { Callout } from "@/components/Callout";
 import { contractTypes } from "@/infra/config";
 import { ContractTabs } from "./ContractTabs";
 
-const PERSPECTIVES: { id: Perspective; label: string }[] = [
+const DEFAULT_PERSPECTIVES: { id: Perspective; label: string }[] = [
   { id: "MUTUAL", label: "Mutual" },
   { id: "DISCLOSING", label: "Disclosing" },
   { id: "RECEIVING", label: "Receiving" },
 ];
+
+const PERSPECTIVES_BY_TYPE: Record<string, { id: Perspective; label: string }[]> = {
+  nda: DEFAULT_PERSPECTIVES,
+  msa: [
+    { id: "MUTUAL", label: "Mutual" },
+    { id: "DISCLOSING", label: "Customer" },
+    { id: "RECEIVING", label: "Provider" },
+  ],
+};
 
 export function Upload({
   maxKb,
@@ -53,14 +62,16 @@ export function Upload({
     setOver(on);
   };
   const type = contractTypes.types.find((t) => t.id === contractType) ?? contractTypes.types[0];
+  const perspectives = PERSPECTIVES_BY_TYPE[contractType] ?? DEFAULT_PERSPECTIVES;
+  const sampleLabel = type.id === "nda" ? "NDA" : type.label.toLowerCase();
   return (
     <>
       <h1>Check a contract</h1>
       {ambiguousGate && (
-        <Callout kind="warn" title="This document might not be a standard NDA.">
+        <Callout kind="warn" title={`This document might not be a standard ${type.label}.`}>
           {ambiguousGate.warnings.length > 0
             ? ambiguousGate.warnings.join(" ")
-            : "Few NDA-specific clauses were detected."}{" "}
+            : `Few ${type.label}-specific clauses were detected.`}{" "}
           <button type="button" className="btn text" onClick={onProceedAmbiguous}>
             Analyze anyway
           </button>{" "}
@@ -79,7 +90,7 @@ export function Upload({
         <div>
           <span className="opt-label">We are</span>
           <div className="seg" role="group" aria-label="Our perspective">
-            {PERSPECTIVES.map((p) => (
+            {perspectives.map((p) => (
               <button
                 key={p.id}
                 type="button"
@@ -144,7 +155,7 @@ export function Upload({
           <div className="upload-foot">
             <span>No file handy?</span>
             <button className="btn line" onClick={onSample}>
-              Try a sample NDA
+              Try a sample {sampleLabel}
             </button>
           </div>
         </div>
