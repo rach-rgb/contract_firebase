@@ -1,5 +1,4 @@
 import {
-  FunctionCallingMode,
   InferenceSource,
   type Content,
   type FunctionCall,
@@ -10,23 +9,27 @@ import { generate, type GenerateResult, type Generator } from "@/infra/modelCall
 import { askDeviceModel, createAgentModel, createStrictOnDeviceModel } from "@/infra/firebase";
 import {
   askDeviceParams,
-  buildAgentDeclarations,
   buildAgentSystemInstruction,
+  buildAgentTurnToolsConfig,
+  buildAskDevicePrompt,
   buildStrictOnDeviceParams,
   type Perspective,
 } from "@/infra/modelParams";
-import { CLOUD_FALLBACK_MODEL, CLOUD_MODEL, ON_DEVICE_MAX_TOTAL_CHARS, scr } from "@/infra/config";
+import { CLOUD_FALLBACK_MODEL, CLOUD_MODEL, ON_DEVICE_MAX_TOTAL_CHARS } from "@/infra/config";
 import type { Analysis, CloudFallbackReason, InferenceSourceType } from "@/core/types";
 import { countClauses, type ScrClause } from "@/core/clauses";
 import {
   createCanary,
   guardOutboundText,
+  stripCanary,
   type PrivacyMode,
   type PrivacyReceipt,
 } from "@/core/gatekeeper";
-import { buildScrPayload, MAX_SCR_PAYLOAD_BYTES } from "./scrPayload";
+import { getContractPack } from "@/core/packs";
+import { buildScrPayload, MAX_SCR_PAYLOAD_BYTES, needsClauseVerification } from "./scrPayload";
 import { verifyReview } from "./verify";
 
+export { needsClauseVerification };
 export type { Perspective };
 
 export interface AgentOptions {
@@ -34,6 +37,8 @@ export interface AgentOptions {
   maskedClauses: Map<string, string>;
   rawClauses: Map<string, string>;
   knownSecrets: Iterable<string>;
+  canary?: string;
+  contractType?: string;
   mode: PrivacyMode;
   perspective: Perspective;
   deviceReady: boolean;
@@ -41,11 +46,14 @@ export interface AgentOptions {
     allowGetClause: boolean;
     allowAskDevice: boolean;
     perspective?: Perspective;
-    allowedFunctionNames?: string[];
     model?: string;
     preferOnDevice?: boolean;
+    contractType?: string;
   }) => Generator<GenerateResult>;
-  createStrictDeviceModel?: (perspective?: Perspective) => Generator<GenerateResult>;
+  createStrictDeviceModel?: (
+    perspective?: Perspective,
+    contractType?: string,
+  ) => Generator<GenerateResult>;
   fallbackModel?: string;
   askDeviceFn?: (rawText: string, checkId: string) => Promise<"YES" | "NO" | "UNCLEAR">;
   onReceipt?: (receipt: PrivacyReceipt) => void;
@@ -82,12 +90,27 @@ export function parseAskDeviceResponse(raw: string): "YES" | "NO" | "UNCLEAR" {
   return "UNCLEAR";
 }
 
-/** Detect HTTP 429 quota/rate-limit errors via SDK customErrorData.status first, then message text. */
+interface SdkErrorShape {
+  code?: string;
+  status?: number;
+  name?: string;
+  customErrorData?: { status?: number; statusText?: string };
+}
+
+function extractErrorMeta(err: unknown): { status?: number; code?: string; name?: string } {
+  if (!err || typeof err !== "object") return {};
+  const e = err as SdkErrorShape;
+  const status = e.customErrorData?.status ?? e.status;
+  const code = typeof e.code === "string" ? e.code.toLowerCase() : undefined;
+  const name = typeof e.name === "string" ? e.name : undefined;
+  return { status, code, name };
+}
+
+/** Detect HTTP 429 quota/rate-limit errors via SDK status/code first, then message text. */
 export function isQuotaError(err: unknown): boolean {
-  if (err && typeof err === "object") {
-    const e = err as { customErrorData?: { status?: number }; status?: number };
-    if (e.customErrorData?.status === 429 || e.status === 429) return true;
-  }
+  const { status, code } = extractErrorMeta(err);
+  if (status === 429) return true;
+  if (code && (code.includes("quota") || code.includes("resource-exhausted"))) return true;
   const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
   return (
     /\b429\b/.test(msg) ||
@@ -97,8 +120,12 @@ export function isQuotaError(err: unknown): boolean {
   );
 }
 
-/** Detect client or server timeout errors. */
+/** Detect client or server timeout errors via SDK error name/status/code first, then message text. */
 export function isTimeoutError(err: unknown): boolean {
+  const { status, code, name } = extractErrorMeta(err);
+  if (name === "AbortError" || name === "TimeoutError") return true;
+  if (status === 408 || status === 504) return true;
+  if (code && (code.includes("timeout") || code.includes("deadline-exceeded"))) return true;
   const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
   return (
     msg.includes("timeout has expired") ||
@@ -117,6 +144,30 @@ export function classifyFallbackReason(err: unknown): CloudFallbackReason {
 /** Retry only transient 503/server-deadline/network errors; never retry 400/403/429 or client timeout. */
 export function isRetryableAgentError(err: unknown): boolean {
   if (isQuotaError(err) || isTimeoutError(err)) return false;
+  const { status, code } = extractErrorMeta(err);
+  if (status !== undefined) {
+    if (status === 500 || status === 502 || status === 503) return true;
+    if (status >= 400 && status < 500) return false;
+  }
+  if (code !== undefined) {
+    if (
+      code === "fetch-error" ||
+      code.endsWith("/fetch-error") ||
+      code === "unavailable" ||
+      code.endsWith("/unavailable")
+    ) {
+      return true;
+    }
+    if (
+      code.includes("invalid-argument") ||
+      code.includes("permission-denied") ||
+      code.includes("unauthenticated") ||
+      code.includes("not-found") ||
+      code.includes("app-check")
+    ) {
+      return false;
+    }
+  }
   const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
   if (/\b(400|401|403|404)\b/.test(msg)) return false;
   return (
@@ -131,8 +182,9 @@ export function isRetryableAgentError(err: unknown): boolean {
 async function defaultAskDevice(
   rawText: string,
   checkId: string,
+  contractType = "nda",
 ): Promise<"YES" | "NO" | "UNCLEAR"> {
-  const prompt = `Answer ONLY with JSON {"answer":"YES"|"NO"|"UNCLEAR"}. Does this NDA clause satisfy "${checkId}"?\n\nClause:\n${rawText.slice(0, 3000)}`;
+  const prompt = buildAskDevicePrompt(rawText, checkId, contractType);
   const res = await generate("ask_device", askDeviceModel, prompt, askDeviceParams);
   return parseAskDeviceResponse(res.response.text());
 }
@@ -147,8 +199,7 @@ export function shouldForceVerificationTurn(
   if (allowAskDevice) usable.push("ask_device");
   if (allowGetClause) usable.push("get_clause");
   if (usable.length === 0) return undefined;
-  const needsVerification = scrClauses.some((c) => c.severity === "HIGH" || c.confidence === "LOW");
-  return needsVerification ? usable : undefined;
+  return needsClauseVerification(scrClauses) ? usable : undefined;
 }
 
 /** Build a fallback Analysis directly from the on-device SCR when cloud agent fails. */
@@ -156,9 +207,10 @@ export function buildScrFallbackAnalysis(
   scrClauses: ScrClause[],
   perspective: Perspective = "MUTUAL",
   fallbackReason?: CloudFallbackReason,
+  contractType = "nda",
 ): Analysis {
   // With no cloud claims, the verifier returns exactly the on-device findings, sorted.
-  const { risks } = verifyReview([], { scrClauses, perspective, entries: [] });
+  const { risks } = verifyReview([], { scrClauses, perspective, entries: [], contractType });
 
   return {
     source: "on-device",
@@ -174,7 +226,9 @@ export function buildScrFallbackAnalysis(
  *   and pass through the Gatekeeper.
  */
 export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
-  const canary = createCanary();
+  const canary = opts.canary ?? createCanary();
+  const contractType = opts.contractType ?? "nda";
+  const pack = getContractPack(contractType);
   // SCR has one row per finding; count clauses, not rows.
   const clauseCount = countClauses(opts.scrClauses);
   const receipt: PrivacyReceipt = {
@@ -187,10 +241,13 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   };
 
   const allowGetClause = opts.mode === "standard";
-  const allowAskDevice = opts.mode === "standard" && opts.deviceReady;
+  const needsVerification = needsClauseVerification(opts.scrClauses);
+  const allowAskDevice = opts.deviceReady && (opts.mode === "standard" || needsVerification);
   const factory = opts.createModel ?? createAgentModel;
   const strictDeviceFactory = opts.createStrictDeviceModel ?? createStrictOnDeviceModel;
-  const askDevice = opts.askDeviceFn ?? defaultAskDevice;
+  const askDevice =
+    opts.askDeviceFn ??
+    ((rawText: string, checkId: string) => defaultAskDevice(rawText, checkId, contractType));
 
   // Any row of a clause carries its heading and injection flag.
   const scrMap = new Map(opts.scrClauses.map((c) => [c.clauseId, c]));
@@ -214,7 +271,15 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
       note: initialGuard.reason,
     });
     opts.onReceipt?.({ ...receipt, entries: [...receipt.entries] });
-    return { analysis: buildScrFallbackAnalysis(opts.scrClauses, opts.perspective), receipt };
+    return {
+      analysis: buildScrFallbackAnalysis(
+        opts.scrClauses,
+        opts.perspective,
+        undefined,
+        contractType,
+      ),
+      receipt,
+    };
   }
 
   receipt.totalBytesSent += initialGuard.bytesSent;
@@ -240,10 +305,15 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   const perRequestCap = opts.requestTimeoutMs ?? REQUEST_TIMEOUT_MS;
   const noToolsAvailable = !allowAskDevice && !allowGetClause;
   const fallbackModel = opts.fallbackModel ?? CLOUD_FALLBACK_MODEL;
-  const strictSystemChars = buildAgentSystemInstruction(opts.perspective, true).length;
+  const strictSystemChars = buildAgentSystemInstruction(
+    opts.perspective,
+    true,
+    contractType,
+  ).length;
   const fitsOnDeviceBudget =
     strictSystemChars + initialGuard.safeText.length <= ON_DEVICE_MAX_TOTAL_CHARS;
   const canUseOnDeviceReview = noToolsAvailable && opts.deviceReady && fitsOnDeviceBudget;
+  const canFallbackToOnDevice = opts.mode === "strict" && opts.deviceReady && fitsOnDeviceBudget;
 
   /** Check the cloud or on-device review's claims against the on-device SCR before anything is shown. */
   function finish(rawRisks: unknown, rawInferenceSource?: string): AgentResult {
@@ -266,6 +336,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
       scrClauses: opts.scrClauses,
       perspective: opts.perspective,
       entries: receipt.entries,
+      contractType,
     });
     if (check.rejected > 0 || check.restored > 0) {
       receipt.entries.push({
@@ -314,6 +385,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
       perspective: opts.perspective,
       model: activeModel,
       preferOnDevice: canUseOnDeviceReview,
+      contractType,
     });
     const contents: Content[] = [
       { role: "user", parts: [{ type: "text", text: initialGuard.safeText }] },
@@ -325,15 +397,12 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
         ? { contents }
         : {
             contents,
-            tools: [
-              { functionDeclarations: buildAgentDeclarations({ allowGetClause, allowAskDevice }) },
-            ],
-            toolConfig: {
-              functionCallingConfig: {
-                mode: FunctionCallingMode.ANY,
-                ...(allowedFunctionNames ? { allowedFunctionNames } : {}),
-              },
-            },
+            ...buildAgentTurnToolsConfig({
+              allowGetClause,
+              allowAskDevice,
+              allowedFunctionNames,
+              contractType,
+            }),
           };
 
       for (let attempt = 0; attempt < 2; attempt++) {
@@ -392,7 +461,17 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
         if (modelContent) contents.push(modelContent);
 
         const calls: FunctionCall[] = res.response.functionCalls?.() ?? [];
-        if (calls.length === 0) break;
+        if (calls.length === 0) {
+          try {
+            const rawRisks = parseStrictResponse(res);
+            if (Array.isArray(rawRisks)) {
+              return finish(rawRisks, res.response.inferenceSource);
+            }
+          } catch {
+            // Not a direct JSON review response; exit loop.
+          }
+          break;
+        }
 
         const responseParts: Part[] = [];
         let submittedRisks: unknown[] | null = null;
@@ -465,21 +544,35 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
           } else if (call.name === "ask_device") {
             const clauseId = String(args.clauseId ?? "");
             const checkId = String(args.checkId ?? "");
+            const meta = scrMap.get(clauseId);
             const rawText = opts.rawClauses.get(clauseId);
 
             if (!allowAskDevice) {
               toolOut = { answer: "UNCLEAR", note: "On-device model unavailable." };
-            } else if (!scr.checkIds.includes(checkId)) {
+            } else if (!pack.checkIds.includes(checkId)) {
               toolOut = { error: `Unsupported checkId: ${checkId}` };
             } else if (!rawText) {
               toolOut = { error: `Unknown clauseId: ${clauseId}` };
+            } else if (meta?.injectionFlag) {
+              receipt.entries.push({
+                step: "ask_device",
+                clauseId,
+                bytesSent: 0,
+                canaryHits: 0,
+                status: "blocked",
+                note: "Injection flag detected",
+              });
+              toolOut = {
+                answer: "UNCLEAR",
+                note: "Blocked by Gatekeeper: suspected prompt injection.",
+              };
             } else if (askDeviceCount >= MAX_ASK_DEVICE) {
               toolOut = { answer: "UNCLEAR", note: "On-device query limit reached." };
             } else if (Date.now() >= deadlineAt) {
               toolOut = { answer: "UNCLEAR", note: "Overall deadline reached." };
             } else {
               askDeviceCount++;
-              const answer = await askDevice(rawText, checkId);
+              const answer = await askDevice(stripCanary(rawText, canary), checkId);
               receipt.entries.push({
                 step: "ask_device",
                 clauseId,
@@ -539,16 +632,20 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
         return runWithModel(fallbackModel);
       }
 
-      // SDK PREFER_IN_CLOUD does not catch client timeout AbortErrors; fall back to on-device Nano
-      // directly when Strict review timed out and the payload fits within the on-device budget.
-      if (canUseOnDeviceReview && isTimeoutError(err) && deadlineAt - Date.now() > 1000) {
+      // When Strict review fails or times out (either 1-shot or multi-turn with ask_device),
+      // fall back to on-device Nano directly using ONLY the initial SCR payload (never multi-turn
+      // functionCall/functionResponse contents, which the on-device model cannot parse).
+      if (canFallbackToOnDevice && deadlineAt - Date.now() > 1000) {
         try {
-          const deviceModel = strictDeviceFactory(opts.perspective);
+          const deviceModel = strictDeviceFactory(opts.perspective, contractType);
+          const initialContents: Content[] = [
+            { role: "user", parts: [{ type: "text", text: initialGuard.safeText }] },
+          ];
           const deviceRes = await generate(
             "agent",
             deviceModel,
-            { contents },
-            buildStrictOnDeviceParams(opts.perspective),
+            { contents: initialContents },
+            buildStrictOnDeviceParams(opts.perspective, contractType),
             { timeout: Math.max(1000, deadlineAt - Date.now()) },
           );
           const rawRisks = parseStrictResponse(deviceRes);
@@ -569,7 +666,12 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
       });
       opts.onReceipt?.({ ...receipt, entries: [...receipt.entries] });
       return {
-        analysis: buildScrFallbackAnalysis(opts.scrClauses, opts.perspective, fallbackReason),
+        analysis: buildScrFallbackAnalysis(
+          opts.scrClauses,
+          opts.perspective,
+          fallbackReason,
+          contractType,
+        ),
         receipt,
       };
     }
@@ -580,7 +682,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
 
   receipt.fallbackReason = "error";
   return {
-    analysis: buildScrFallbackAnalysis(opts.scrClauses, opts.perspective, "error"),
+    analysis: buildScrFallbackAnalysis(opts.scrClauses, opts.perspective, "error", contractType),
     receipt,
   };
 }

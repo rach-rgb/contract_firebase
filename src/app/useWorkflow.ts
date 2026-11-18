@@ -4,15 +4,16 @@ import { loadHistory, saveHistory } from "@/infra/historyStore";
 import { addEntry, buildEntry } from "@/core/historyEntry";
 import {
   applyMaskMap,
-  assessNdaDocument,
+  assessContractDocument,
   maskClauseHeading,
   splitClauses,
   splitLongClauses,
   type Clause,
   type ScrClause,
 } from "@/core/clauses";
-import type { PrivacyMode } from "@/core/gatekeeper";
+import { createCanary, plantCanary, type PrivacyMode } from "@/core/gatekeeper";
 import { buildKeywordScr } from "@/core/missingProtections";
+import { getContractPack } from "@/core/packs";
 import { detectInjections, injectionNotice } from "@/core/recognize/flags";
 import { cleanInvisible } from "@/core/recognize/invisible";
 import { maskText } from "@/features/masking/mask";
@@ -130,15 +131,13 @@ export function useWorkflow(notify: (message: string) => void) {
     }
     const rawClauseList = splitClauses(raw);
     if (!opts?.skipGate) {
-      const gate = assessNdaDocument(raw, rawClauseList.length);
+      const gate = assessContractDocument(raw, rawClauseList.length, contractType);
       if (gate.status === "block") {
+        const { title, hint } = getContractPack(contractType).gateError;
         dispatch({
           type: "fail",
           stage: "upload",
-          error: {
-            title: "This doesn’t look like an NDA.",
-            hint: "Check that the file is a non-disclosure or confidentiality agreement.",
-          },
+          error: { title, hint },
         });
         return;
       }
@@ -159,13 +158,19 @@ export function useWorkflow(notify: (message: string) => void) {
       );
       if (id !== run.current) return;
       const parts = splitLongClauses(rawClauseList, result.map.values());
-      const initialScr = buildKeywordScr(parts);
+      const initialScr = buildKeywordScr(parts, contractType);
       const initialMasked = new Map(
         parts.map((c) => [c.clauseId, applyMaskMap(c.text, result.map)]),
       );
       classifiedRef.current = {
         parts,
-        scr: classifyLowConfidenceClauses(initialScr, initialMasked, deviceReady),
+        scr: classifyLowConfidenceClauses(
+          initialScr,
+          initialMasked,
+          deviceReady,
+          undefined,
+          contractType,
+        ),
       };
       send(id, { type: "maskDone", masked: result });
     } catch (e) {
@@ -212,7 +217,10 @@ export function useWorkflow(notify: (message: string) => void) {
         rawClausesRef.current.length > 0 ? rawClausesRef.current : splitClauses(masked.maskedText);
       // Cut again with the reviewed mask: a value the user masked in Review must not be split.
       const rawClauseList = splitLongClauses(headed, masked.map.values());
-      const rawClauses = new Map(rawClauseList.map((c) => [c.clauseId, c.text]));
+      const canary = createCanary();
+      const rawClauses = new Map(
+        rawClauseList.map((c) => [c.clauseId, plantCanary(c.text, canary)]),
+      );
       const maskedClauses = new Map(
         rawClauseList.map((c) => [c.clauseId, applyMaskMap(c.text, masked.map)]),
       );
@@ -220,7 +228,7 @@ export function useWorkflow(notify: (message: string) => void) {
       const baseScr =
         classified && sameParts(classified.parts, rawClauseList)
           ? await classified.scr
-          : buildKeywordScr(rawClauseList);
+          : buildKeywordScr(rawClauseList, contractType);
       if (id !== run.current) return;
       const scrClauses = baseScr.map((c) => ({
         ...c,
@@ -231,7 +239,7 @@ export function useWorkflow(notify: (message: string) => void) {
       send(id, {
         type: "scrReady",
         scrClauses,
-        analysis: buildScrFallbackAnalysis(scrClauses, perspective),
+        analysis: buildScrFallbackAnalysis(scrClauses, perspective, undefined, contractType),
       });
 
       const res = await runHybridAgent({
@@ -239,6 +247,8 @@ export function useWorkflow(notify: (message: string) => void) {
         maskedClauses,
         rawClauses,
         knownSecrets: masked.map.values(),
+        canary,
+        contractType,
         mode: effectivePrivacyMode,
         perspective,
         deviceReady,
@@ -262,8 +272,8 @@ export function useWorkflow(notify: (message: string) => void) {
     }
   }
 
-  const processSample = (text: string) => {
-    source.current.name = SAMPLE_NAME;
+  const processSample = (text: string, name = SAMPLE_NAME) => {
+    source.current.name = name;
     return processText(text);
   };
 

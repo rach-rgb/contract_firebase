@@ -1,0 +1,42 @@
+{
+  "task": "agent-safety-and-routing",
+  "sources": {
+    "contract-nli": "e03fc77bbf8b53e2976a250e81d8a294bc3d5e5fb014521e477dee9340d6287b",
+    "cuad": "88b694d99007d39777fa44cd72daf8297773d285dc3eab0091ba32078888d18e"
+  },
+  "routing": {
+    "golden": {
+      "documents": 20,
+      "needsVerification": 20,
+      "calmInBudget": 0,
+      "calmOverBudget": 0,
+      "fitsOnDeviceBudget": 20,
+      "rates": {
+        "multiTurnAskDevice": 1,
+        "preferInCloudOneShot": 0,
+        "onDeviceFallbackEligible": 1
+      }
+    },
+    "contractNli": {
+      "documents": 607,
+      "needsVerification": 605,
+      "calmInBudget": 2,
+      "calmOverBudget": 0,
+      "fitsOnDeviceBudget": 540,
+      "rates": {
+        "multiTurnAskDevice": 0.9967,
+        "preferInCloudOneShot": 0.0033,
+        "onDeviceFallbackEligible": 0.8896
+      }
+    }
+  },
+  "safetyInvariants": {
+    "documents": 20,
+    "uninspectedClaimsRejected": 20,
+    "askDeviceClaimsAccepted": 20,
+    "severityFloorEnforced": 20,
+    "omittedFindingsRestored": 20,
+    "playbookEchoesReplaced": 20,
+    "canaryLeaksBlocked": 20
+  }
+}

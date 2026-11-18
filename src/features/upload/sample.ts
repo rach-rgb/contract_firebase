@@ -19,3 +19,32 @@ For each breach, the Recipient shall pay liquidated damages of KRW 300,000,000, 
 
 The obligations of confidentiality survive termination of this Agreement and continue indefinitely. Either party may terminate on three (3) days' written notice.
 `;
+
+/** Fictional MSA for trying the Service Agreement pack without a real contract. */
+export const SAMPLE_MSA = `Master Services Agreement
+
+This Master Services Agreement is entered into on May 12, 2026 between Solstice Cloud Systems, Inc., located at 880 Mission Street, San Francisco, CA 94103 (the "Service Provider"), and Mirai BioLabs Co., Ltd. (Business Reg. No. 312-86-04911) (the "Customer").
+
+1. Scope of Services and Deliverables
+
+Service Provider shall deliver cloud migration milestones under Statement of Work #104. Service Provider may change the scope or fees at any time in its sole discretion. Project notices go to Mina Park at mina.park@solstice-cloud.example or (415) 891-4402.
+
+2. Fees and Payment Terms
+
+Customer shall pay $180,000 to account 502-910-338120 within 15 days of invoice. Overdue balances accrue a late fee of 5% per month and Service Provider may suspend services immediately without notice.
+
+3. Warranties and Liability
+
+All services and deliverables are provided "AS IS" without warranty of any kind. Customer shall be liable for all damages of any kind without limitation of liability.
+
+4. Term and Termination
+
+This Agreement shall automatically renew for successive two-year terms unless cancelled 90 days in advance. Service Provider may terminate this Agreement for convenience immediately without prior notice.
+`;
+
+export function getSampleContract(contractType = "nda"): { name: string; text: string } {
+  if (contractType === "msa") {
+    return { name: "Sample MSA", text: SAMPLE_MSA };
+  }
+  return { name: "Sample NDA", text: SAMPLE_NDA };
+}

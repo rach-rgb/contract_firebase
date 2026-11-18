@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { playbook, scr } from "@/infra/config";
+import { CHUNK_MAX_CHARS, playbook, prompts, scr } from "@/infra/config";
 import {
+  buildAgentModelParams,
   buildAgentSystemInstruction,
+  buildAgentTurnToolsConfig,
+  buildAskDevicePrompt,
   buildStrictOnDeviceParams,
   strictOnDeviceReviewSchema,
 } from "@/infra/modelParams";
@@ -31,5 +34,32 @@ describe("buildAgentSystemInstruction", () => {
     const params = buildStrictOnDeviceParams("DISCLOSING");
     expect(params.promptOptions.responseConstraint).toBe(strictOnDeviceReviewSchema);
     expect(params.createOptions.initialPrompts[0].role).toBe("system");
+  });
+
+  it("builds ask_device prompt from shared prompts, checkDescriptions, and CHUNK_MAX_CHARS budget", () => {
+    const longClause = "A".repeat(CHUNK_MAX_CHARS + 500);
+    const prompt = buildAskDevicePrompt(longClause, "HAS_RESIDUALS_EXCEPTION");
+    expect(prompt).toContain(prompts.askDevice);
+    expect(prompt).toContain(scr.checkDescriptions.HAS_RESIDUALS_EXCEPTION);
+    expect(prompt).toContain("A".repeat(CHUNK_MAX_CHARS));
+    expect(prompt).not.toContain("A".repeat(CHUNK_MAX_CHARS + 1));
+  });
+
+  it("defines agent tools per-turn via buildAgentTurnToolsConfig without duplicating on model params", () => {
+    const modelParams = buildAgentModelParams({ perspective: "MUTUAL" });
+    expect("tools" in modelParams).toBe(false);
+    expect("toolConfig" in modelParams).toBe(false);
+
+    const turnTools = buildAgentTurnToolsConfig({
+      allowGetClause: true,
+      allowAskDevice: true,
+      allowedFunctionNames: ["ask_device"],
+    });
+    expect(turnTools.tools[0].functionDeclarations.map((d) => d.name)).toEqual([
+      "ask_device",
+      "get_clause",
+      "submit_review",
+    ]);
+    expect(turnTools.toolConfig.functionCallingConfig.allowedFunctionNames).toEqual(["ask_device"]);
   });
 });

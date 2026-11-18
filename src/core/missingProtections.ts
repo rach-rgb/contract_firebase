@@ -1,4 +1,5 @@
 import { classifyClauseByKeywords, DOC_CLAUSE_ID, type Clause, type ScrClause } from "./clauses";
+import { getContractPack } from "./packs";
 
 // Each check looks for wording that PROVIDES the protection anywhere in the contract. A contract
 // with none of it gets a "missing" finding. Tuned on ContractNLI train+dev so that a "missing"
@@ -79,14 +80,15 @@ function isMostlyLatin(text: string): boolean {
 }
 
 /** Issue codes of the protections the whole contract text does not provide. */
-export function missingProtections(text: string): string[] {
+export function missingProtections(text: string, contractType = "nda"): string[] {
   if (!isMostlyLatin(text)) return [];
-  return CHECKS.filter((c) => !c.provided(text)).map((c) => c.issueCode);
+  const checks = getContractPack(contractType).missingProtectionChecks ?? CHECKS;
+  return checks.filter((c) => !c.provided(text)).map((c) => c.issueCode);
 }
 
 /** The missing protections as SCR rows on the whole document (clauseId DOC). */
-export function findMissingProtections(text: string): ScrClause[] {
-  return missingProtections(text).map((issueCode) => ({
+export function findMissingProtections(text: string, contractType = "nda"): ScrClause[] {
+  return missingProtections(text, contractType).map((issueCode) => ({
     clauseId: DOC_CLAUSE_ID,
     heading: "Whole document",
     clauseType: "DOCUMENT",
@@ -98,7 +100,10 @@ export function findMissingProtections(text: string): ScrClause[] {
 }
 
 /** On-device SCR from code alone: keyword rows per clause, then whole-document rows. */
-export function buildKeywordScr(clauses: readonly Clause[]): ScrClause[] {
+export function buildKeywordScr(clauses: readonly Clause[], contractType = "nda"): ScrClause[] {
   const text = clauses.map((c) => c.text).join("\n");
-  return [...clauses.flatMap((c) => classifyClauseByKeywords(c)), ...findMissingProtections(text)];
+  return [
+    ...clauses.flatMap((c) => classifyClauseByKeywords(c, contractType)),
+    ...findMissingProtections(text, contractType),
+  ];
 }

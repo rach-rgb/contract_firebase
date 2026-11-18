@@ -87,5 +87,15 @@
     "SURVIVES_INDEFINITELY",
     "REQUIRES_WRITTEN_MARKING",
     "GRANTS_IP_LICENSE"
-  ]
+  ],
+  "checkDescriptions": {
+    "HAS_RESIDUALS_EXCEPTION": "Does this clause allow the receiving party to retain or use information remembered in unaided memory (a residuals clause)?",
+    "IS_MUTUAL_OBLIGATION": "Do the confidentiality obligations in this clause apply mutually to both parties rather than only one side?",
+    "ALLOWS_LEGAL_COMPULSION_NOTICE": "Does this clause require or permit prior notice to the disclosing party before disclosing information under a legal or court order?",
+    "HAS_FIXED_PENALTY_AMOUNT": "Does this clause specify a fixed monetary penalty or liquidated damages amount for a breach?",
+    "ALLOWS_UNILATERAL_CHANGE": "Does this clause allow one party to amend or modify the agreement without the other party's written consent?",
+    "SURVIVES_INDEFINITELY": "Do the confidentiality obligations in this clause continue indefinitely or in perpetuity with no expiration?",
+    "REQUIRES_WRITTEN_MARKING": "Does this clause require confidential information to be marked in writing or confirmed in writing within a set period to be protected?",
+    "GRANTS_IP_LICENSE": "Does this clause grant or transfer any intellectual property license, ownership, or assignment to the other party?"
+  }
 }

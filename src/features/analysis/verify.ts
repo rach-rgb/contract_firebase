@@ -1,15 +1,11 @@
-import { scr } from "@/infra/config";
 import type { Perspective } from "@/infra/modelParams";
 import type { ScrClause } from "@/core/clauses";
 import type { PrivacyReceiptEntry } from "@/core/gatekeeper";
+import { getContractPack } from "@/core/packs";
 import type { Risk, RiskEvidence, Severity } from "@/core/types";
 import { issueDescription, playbookPosition, playbookTexts } from "./playbook";
 
-const ISSUE_CODES = new Set<string>(scr.issueCodes);
-const SEVERITIES = new Set<string>(scr.severities);
 const SEVERITY_RANK: Record<Severity, number> = { HIGH: 0, MEDIUM: 1, LOW: 2 };
-// Issues a clause of each type can carry. A type that is not listed (OTHER) accepts any issue.
-const ISSUES_BY_TYPE = scr.issuesByClauseType as Record<string, string[]>;
 const ANY_CLAUSE_ISSUE = "OTHER_RISK";
 const INJECTION_ISSUE = "PROMPT_INJECTION_DETECTED";
 // A model "issue" sharing this much of its wording with a playbook line is treated as a copy.
@@ -34,11 +30,11 @@ interface Claim {
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
-function parseClaim(raw: unknown): Claim | null {
+function parseClaim(raw: unknown, severities: ReadonlySet<string>): Claim | null {
   if (!raw || typeof raw !== "object") return null;
   const item = raw as Record<string, unknown>;
   const severity = str(item.severity).toUpperCase();
-  if (!SEVERITIES.has(severity)) return null;
+  if (!severities.has(severity)) return null;
   return {
     clauseId: str(item.clauseId),
     issueCode: str(item.issueCode),
@@ -88,10 +84,11 @@ function inspectedClauses(entries: PrivacyReceiptEntry[]): Set<string> {
 export function fitsClause(
   clause: Pick<ScrClause, "clauseType" | "injectionFlag">,
   issueCode: string,
+  contractType = "nda",
 ): boolean {
   if (issueCode === ANY_CLAUSE_ISSUE) return true;
   if (issueCode === INJECTION_ISSUE) return clause.injectionFlag;
-  const allowed = ISSUES_BY_TYPE[clause.clauseType];
+  const allowed = getContractPack(contractType).issuesByClauseType[clause.clauseType];
   return !allowed || allowed.includes(issueCode);
 }
 
@@ -107,24 +104,24 @@ const words = (s: string) =>
   );
 
 /** True when the text is (nearly) a playbook line for the issue: a remedy, not a description. */
-export function echoesPlaybook(issue: string, issueCode: string): boolean {
+export function echoesPlaybook(issue: string, issueCode: string, contractType = "nda"): boolean {
   const a = words(issue);
-  return playbookTexts(issueCode).some((line) => {
+  return playbookTexts(issueCode, contractType).some((line) => {
     const b = words(line);
     const shared = [...a].filter((w) => b.has(w)).length;
     return shared / Math.max(a.size, b.size, 1) >= ECHO_OVERLAP;
   });
 }
 
-/** The on-device finding of a clause as a risk, worded from shared/scr.json and the playbook. */
-export function localRisk(clause: ScrClause, perspective: Perspective): Risk {
+/** The on-device finding of a clause as a risk, worded from the ContractPack and its playbook. */
+export function localRisk(clause: ScrClause, perspective: Perspective, contractType = "nda"): Risk {
   return {
     clauseId: clause.clauseId,
     issueCode: clause.issueCode,
     clauseRef: clause.heading,
     severity: clause.severity as Severity,
-    issue: issueDescription(clause.issueCode),
-    suggestion: playbookPosition(clause.issueCode, perspective),
+    issue: issueDescription(clause.issueCode, contractType),
+    suggestion: playbookPosition(clause.issueCode, perspective, contractType),
     evidence: "SCR",
   };
 }
@@ -139,8 +136,18 @@ export function localRisk(clause: ScrClause, perspective: Perspective): Risk {
  */
 export function verifyReview(
   rawRisks: unknown,
-  ctx: { scrClauses: ScrClause[]; perspective: Perspective; entries: PrivacyReceiptEntry[] },
+  ctx: {
+    scrClauses: ScrClause[];
+    perspective: Perspective;
+    entries: PrivacyReceiptEntry[];
+    contractType?: string;
+  },
 ): ReviewCheck {
+  const contractType = ctx.contractType ?? "nda";
+  const pack = getContractPack(contractType);
+  const issueCodes = new Set<string>(pack.issueCodes);
+  const severities = new Set<string>(pack.severities);
+
   // A clause can have several SCR rows (one per finding).
   const rowsByClause = new Map<string, ScrClause[]>();
   for (const row of ctx.scrClauses) {
@@ -152,16 +159,17 @@ export function verifyReview(
   let rejected = 0;
 
   for (const raw of Array.isArray(rawRisks) ? rawRisks : []) {
-    const claim = parseClaim(raw);
+    const claim = parseClaim(raw, severities);
     const rows = claim ? rowsByClause.get(claim.clauseId) : undefined;
     const key = claim ? `${claim.clauseId}|${claim.issueCode}` : "";
-    if (!claim || !rows || !ISSUE_CODES.has(claim.issueCode) || kept.has(key)) {
+    if (!claim || !rows || !issueCodes.has(claim.issueCode) || kept.has(key)) {
       rejected++;
       continue;
     }
     const local = rows.find((r) => hasFinding(r) && r.issueCode === claim.issueCode);
     const canAdd =
-      inspected.has(claim.clauseId) && rows.some((r) => fitsClause(r, claim.issueCode));
+      inspected.has(claim.clauseId) &&
+      rows.some((r) => fitsClause(r, claim.issueCode, contractType));
     if (!local && !canAdd) {
       rejected++;
       continue;
@@ -174,10 +182,11 @@ export function verifyReview(
       clauseRef: rows[0].heading,
       severity,
       issue:
-        claim.issue && !echoesPlaybook(claim.issue, claim.issueCode)
+        claim.issue && !echoesPlaybook(claim.issue, claim.issueCode, contractType)
           ? claim.issue
-          : issueDescription(claim.issueCode),
-      suggestion: playbookPosition(claim.issueCode, ctx.perspective) ?? claim.suggestion,
+          : issueDescription(claim.issueCode, contractType),
+      suggestion:
+        playbookPosition(claim.issueCode, ctx.perspective, contractType) ?? claim.suggestion,
       evidence: verifyEvidenceAgainstReceipt(claim.evidence, claim.clauseId, ctx.entries),
     });
   }
@@ -186,7 +195,7 @@ export function verifyReview(
   for (const clause of ctx.scrClauses) {
     const key = `${clause.clauseId}|${clause.issueCode}`;
     if (hasFinding(clause) && !kept.has(key)) {
-      kept.set(key, localRisk(clause, ctx.perspective));
+      kept.set(key, localRisk(clause, ctx.perspective, contractType));
       restored++;
     }
   }

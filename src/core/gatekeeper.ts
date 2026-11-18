@@ -52,12 +52,23 @@ function byteLength(s: string): number {
   return new TextEncoder().encode(s).byteLength;
 }
 
-/** Generate a per-session synthetic canary string to prove zero leakage of raw text. */
+/** Generate a per-session synthetic canary string to detect accidental raw-clause transmission. */
 export function createCanary(): string {
   const hex = Math.floor(Math.random() * 0xffffff)
     .toString(16)
     .padStart(6, "0");
   return `CanaryCorp_${hex}`;
+}
+
+/** Attach a session canary tripwire to a raw clause entry so any unmasked leak is caught. */
+export function plantCanary(rawText: string, canary: string): string {
+  return canary ? `${rawText}\n${canary}` : rawText;
+}
+
+/** Strip the session canary tripwire before passing raw clause text to the on-device model. */
+export function stripCanary(rawText: string, canary: string): string {
+  if (!canary) return rawText;
+  return rawText.replaceAll(`\n${canary}`, "").replaceAll(canary, "");
 }
 
 /**

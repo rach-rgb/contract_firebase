@@ -78,29 +78,32 @@ export function createAgentModel(opts: {
   allowGetClause: boolean;
   allowAskDevice: boolean;
   perspective?: Perspective;
-  allowedFunctionNames?: string[];
   model?: string;
   preferOnDevice?: boolean;
+  contractType?: string;
 }) {
   const isStrict = !opts.allowGetClause && !opts.allowAskDevice;
   const perspective = opts.perspective ?? "MUTUAL";
   const inCloudParams = isStrict
-    ? buildStrictAgentModelParams(perspective, opts.model)
+    ? buildStrictAgentModelParams(perspective, opts.model, opts.contractType)
     : buildAgentModelParams(opts);
   if (isStrict && opts.preferOnDevice) {
     return getGenerativeModel(ai, {
       mode: InferenceMode.PREFER_IN_CLOUD,
       inCloudParams,
-      onDeviceParams: buildStrictOnDeviceParams(perspective),
+      onDeviceParams: buildStrictOnDeviceParams(perspective, opts.contractType),
     });
   }
   return createCloudModel(inCloudParams);
 }
 
 // Direct on-device Strict review model, used when a cloud timeout (AbortError) bypasses SDK fallback.
-export function createStrictOnDeviceModel(perspective: Perspective = "MUTUAL") {
+export function createStrictOnDeviceModel(
+  perspective: Perspective = "MUTUAL",
+  contractType = "nda",
+) {
   return getGenerativeModel(ai, {
     mode: InferenceMode.ONLY_ON_DEVICE,
-    onDeviceParams: buildStrictOnDeviceParams(perspective),
+    onDeviceParams: buildStrictOnDeviceParams(perspective, contractType),
   });
 }

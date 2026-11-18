@@ -1,13 +1,13 @@
 import { FunctionCallingMode, ThinkingLevel, type FunctionDeclaration } from "firebase/ai";
+import { getContractPack } from "@/core/packs";
 import {
+  CHUNK_MAX_CHARS,
   CLOUD_MODEL,
   askDeviceSchema,
   budgets,
   classifySchema,
   maskSchema,
-  prompts,
   reviewSchema,
-  scr,
   tools,
 } from "./config";
 
@@ -24,15 +24,55 @@ export const maskParams = {
   promptOptions: { responseConstraint: maskSchema },
 };
 
-export const classifyParams = {
-  createOptions: onDeviceCreate,
-  promptOptions: { responseConstraint: classifySchema },
-};
+/** Build a contract-type-specific classify schema from the ContractPack's clauseTypes and issueCodes. */
+export function buildClassifySchema(contractType = "nda") {
+  const pack = getContractPack(contractType);
+  const clauseTypes = pack.clauseTypes.filter((t) => t !== "DOCUMENT");
+  const issueCodes = [...pack.issueCodes.filter((c) => c !== "PROMPT_INJECTION_DETECTED"), "NONE"];
+  return {
+    ...classifySchema,
+    properties: {
+      ...classifySchema.properties,
+      clauses: {
+        ...classifySchema.properties.clauses,
+        items: {
+          ...classifySchema.properties.clauses.items,
+          properties: {
+            ...classifySchema.properties.clauses.items.properties,
+            clauseType: { type: "string", enum: clauseTypes },
+            issueCode: { type: "string", enum: issueCodes },
+          },
+        },
+      },
+    },
+  };
+}
+
+export function buildClassifyParams(contractType = "nda") {
+  return {
+    createOptions: onDeviceCreate,
+    promptOptions: { responseConstraint: buildClassifySchema(contractType) },
+  };
+}
+
+export const classifyParams = buildClassifyParams("nda");
 
 export const askDeviceParams = {
   createOptions: onDeviceCreate,
   promptOptions: { responseConstraint: askDeviceSchema },
 };
+
+/** Build the on-device verification prompt from the ContractPack's prompts, checkDescriptions, and budget. */
+export function buildAskDevicePrompt(
+  rawText: string,
+  checkId: string,
+  contractType = "nda",
+): string {
+  const pack = getContractPack(contractType);
+  const question = pack.checkDescriptions[checkId] ?? `Does this clause satisfy "${checkId}"?`;
+  const excerpt = rawText.slice(0, CHUNK_MAX_CHARS);
+  return `${pack.prompts.askDevice}\n\nQuestion (${checkId}): ${question}\n\nClause:\n${excerpt}`;
+}
 
 /**
  * On-device Strict review schema: caps `risks` at 3 items so the JSON output fits inside the
@@ -50,7 +90,10 @@ export const strictOnDeviceReviewSchema = {
   },
 };
 
-export function buildStrictOnDeviceParams(perspective: Perspective = "MUTUAL") {
+export function buildStrictOnDeviceParams(
+  perspective: Perspective = "MUTUAL",
+  contractType = "nda",
+) {
   return {
     createOptions: {
       ...onDeviceCreate,
@@ -60,7 +103,7 @@ export function buildStrictOnDeviceParams(perspective: Perspective = "MUTUAL") {
           content: [
             {
               type: "text" as const,
-              value: buildAgentSystemInstruction(perspective, true),
+              value: buildAgentSystemInstruction(perspective, true, contractType),
             },
           ],
         },
@@ -73,22 +116,31 @@ export function buildStrictOnDeviceParams(perspective: Perspective = "MUTUAL") {
 export function buildAgentDeclarations(opts: {
   allowGetClause: boolean;
   allowAskDevice: boolean;
+  contractType?: string;
 }): FunctionDeclaration[] {
+  const pack = getContractPack(opts.contractType);
   const decls: FunctionDeclaration[] = [tools.submit_review as unknown as FunctionDeclaration];
   if (opts.allowGetClause) {
     decls.unshift(tools.get_clause as unknown as FunctionDeclaration);
   }
   if (opts.allowAskDevice) {
-    decls.unshift(tools.ask_device as unknown as FunctionDeclaration);
+    const askDeviceTool = {
+      ...tools.ask_device,
+      parameters: {
+        ...tools.ask_device.parameters,
+        properties: {
+          ...tools.ask_device.parameters.properties,
+          checkId: {
+            ...tools.ask_device.parameters.properties.checkId,
+            enum: pack.checkIds,
+          },
+        },
+      },
+    };
+    decls.unshift(askDeviceTool as unknown as FunctionDeclaration);
   }
   return decls;
 }
-
-const PERSPECTIVE_LINES: Record<Perspective, string> = {
-  MUTUAL: "Both parties disclose and receive; judge risks for both sides.",
-  DISCLOSING: "The user is the Disclosing Party; judge risks from that side.",
-  RECEIVING: "The user is the Receiving Party; judge risks from that side.",
-};
 
 /**
  * Static review context: the user's side and what each issue code means. Playbook remedies are
@@ -97,21 +149,24 @@ const PERSPECTIVE_LINES: Record<Perspective, string> = {
 export function buildAgentSystemInstruction(
   perspective: Perspective = "MUTUAL",
   strict = false,
+  contractType = "nda",
 ): string {
-  const lines = Object.entries(scr.issueDescriptions as Record<string, string>).map(
+  const pack = getContractPack(contractType);
+  const lines = Object.entries(pack.issueDescriptions).map(
     ([issue, meaning]) => `- ${issue}: ${meaning}`,
   );
-  const basePrompt = strict ? prompts.agentStrict : prompts.agent;
-  return `${basePrompt}\n\n${PERSPECTIVE_LINES[perspective]}\n\nIssue codes:\n${lines.join("\n")}`;
+  const basePrompt = strict ? pack.prompts.agentStrict : pack.prompts.agent;
+  return `${basePrompt}\n\n${pack.perspectiveLines[perspective]}\n\nIssue codes:\n${lines.join("\n")}`;
 }
 
 export function buildStrictAgentModelParams(
   perspective: Perspective = "MUTUAL",
   model = CLOUD_MODEL,
+  contractType = "nda",
 ) {
   return {
     model,
-    systemInstruction: buildAgentSystemInstruction(perspective, true),
+    systemInstruction: buildAgentSystemInstruction(perspective, true, contractType),
     generationConfig: {
       responseMimeType: "application/json",
       responseJsonSchema: reviewSchema,
@@ -125,23 +180,34 @@ export function buildStrictAgentModelParams(
 }
 
 export function buildAgentModelParams(opts: {
-  allowGetClause: boolean;
-  allowAskDevice: boolean;
   perspective?: Perspective;
-  allowedFunctionNames?: string[];
   model?: string;
+  contractType?: string;
 }) {
-  const functionDeclarations = buildAgentDeclarations(opts);
   return {
     model: opts.model ?? CLOUD_MODEL,
-    systemInstruction: buildAgentSystemInstruction(opts.perspective ?? "MUTUAL"),
+    systemInstruction: buildAgentSystemInstruction(
+      opts.perspective ?? "MUTUAL",
+      false,
+      opts.contractType,
+    ),
     generationConfig: {
       thinkingConfig: {
         thinkingLevel: ThinkingLevel.LOW,
         includeThoughts: false,
       },
     },
-    tools: [{ functionDeclarations }],
+  };
+}
+
+export function buildAgentTurnToolsConfig(opts: {
+  allowGetClause: boolean;
+  allowAskDevice: boolean;
+  allowedFunctionNames?: string[];
+  contractType?: string;
+}) {
+  return {
+    tools: [{ functionDeclarations: buildAgentDeclarations(opts) }],
     toolConfig: {
       functionCallingConfig: {
         mode: FunctionCallingMode.ANY,

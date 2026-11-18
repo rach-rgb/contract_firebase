@@ -1,18 +1,9 @@
-import { scr, prompts } from "@/infra/config";
 import { classifyModel } from "@/infra/firebase";
 import { generate, type GenerateResult, type Generator } from "@/infra/modelCalls";
-import { classifyParams } from "@/infra/modelParams";
+import { buildClassifyParams } from "@/infra/modelParams";
 import type { ScrClause } from "@/core/clauses";
+import { getContractPack } from "@/core/packs";
 import { fitsClause } from "./verify";
-
-// DOCUMENT is for whole-document rows made by code, never a type of a single clause.
-const VALID_TYPES = new Set(scr.clauseTypes.filter((t) => t !== "DOCUMENT"));
-// Injection is decided by the upload rules, never by a model reading the clause.
-const VALID_ISSUES = new Set(
-  [...scr.issueCodes, "NONE"].filter((c) => c !== "PROMPT_INJECTION_DETECTED"),
-);
-const VALID_SEVS = new Set([...scr.severities, "NONE"]);
-const VALID_CONFS = new Set(scr.confidences);
 
 const MAX_NANO_CLASSIFY_CLAUSES = 6;
 
@@ -35,6 +26,7 @@ export async function classifyLowConfidenceClauses(
   maskedClauses: Map<string, string>,
   deviceReady: boolean,
   model: Generator<GenerateResult> = classifyModel,
+  contractType = "nda",
 ): Promise<ScrClause[]> {
   if (!deviceReady) return scrClauses;
 
@@ -42,6 +34,16 @@ export async function classifyLowConfidenceClauses(
     .filter((c) => c.confidence === "LOW" && !c.injectionFlag)
     .slice(0, MAX_NANO_CLASSIFY_CLAUSES);
   if (lowClauses.length === 0) return scrClauses;
+
+  const pack = getContractPack(contractType);
+  // DOCUMENT is for whole-document rows made by code, never a type of a single clause.
+  const validTypes = new Set(pack.clauseTypes.filter((t) => t !== "DOCUMENT"));
+  // Injection is decided by the upload rules, never by a model reading the clause.
+  const validIssues = new Set(
+    [...pack.issueCodes, "NONE"].filter((c) => c !== "PROMPT_INJECTION_DETECTED"),
+  );
+  const validSevs = new Set([...pack.severities, "NONE"]);
+  const validConfs = new Set(pack.confidences);
 
   const payload = lowClauses
     .map((c) => `[${c.clauseId}] ${maskedClauses.get(c.clauseId) ?? c.heading}`.slice(0, 600))
@@ -51,8 +53,8 @@ export async function classifyLowConfidenceClauses(
     const res = await generate(
       "classify",
       model,
-      `${prompts.classify}\n\nClauses:\n${payload}`,
-      classifyParams,
+      `${pack.prompts.classify}\n\nClauses:\n${payload}`,
+      buildClassifyParams(contractType),
     );
     const parsed = JSON.parse(res.response.text()) as { clauses?: NanoClauseUpdate[] };
     if (!Array.isArray(parsed.clauses)) return scrClauses;
@@ -68,24 +70,27 @@ export async function classifyLowConfidenceClauses(
       const upd = lowClauses.includes(c) ? byId.get(c.clauseId) : undefined;
       if (!upd) return c;
       // An issue we refuse (unknown, or injection) discards the whole update, not just the code.
-      if (typeof upd.issueCode === "string" && !VALID_ISSUES.has(upd.issueCode)) return c;
+      if (typeof upd.issueCode === "string" && !validIssues.has(upd.issueCode)) return c;
       const clauseType =
-        typeof upd.clauseType === "string" && VALID_TYPES.has(upd.clauseType)
+        typeof upd.clauseType === "string" && validTypes.has(upd.clauseType)
           ? upd.clauseType
           : c.clauseType;
       const issueCode =
-        typeof upd.issueCode === "string" && VALID_ISSUES.has(upd.issueCode)
+        typeof upd.issueCode === "string" && validIssues.has(upd.issueCode)
           ? upd.issueCode
           : c.issueCode;
       const severity =
-        typeof upd.severity === "string" && VALID_SEVS.has(upd.severity)
+        typeof upd.severity === "string" && validSevs.has(upd.severity)
           ? (upd.severity as ScrClause["severity"])
           : c.severity;
       const confidence =
-        typeof upd.confidence === "string" && VALID_CONFS.has(upd.confidence)
+        typeof upd.confidence === "string" && validConfs.has(upd.confidence)
           ? (upd.confidence as ScrClause["confidence"])
           : c.confidence;
-      if (issueCode !== "NONE" && !fitsClause({ clauseType, injectionFlag: false }, issueCode)) {
+      if (
+        issueCode !== "NONE" &&
+        !fitsClause({ clauseType, injectionFlag: false }, issueCode, contractType)
+      ) {
         return c;
       }
       return { ...c, clauseType, issueCode, severity, confidence };
