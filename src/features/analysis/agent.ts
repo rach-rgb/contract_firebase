@@ -19,7 +19,12 @@ import {
   buildStrictOnDeviceParams,
 } from "@/infra/modelParams";
 import { DEFAULT_PERSPECTIVE, type Perspective, DEFAULT_CONTRACT_TYPE } from "@/core/enums";
-import { CLOUD_FALLBACK_MODEL, CLOUD_MODEL, ON_DEVICE_MAX_TOTAL_CHARS } from "@/infra/config";
+import {
+  CLOUD_FALLBACK_MODEL,
+  CLOUD_MODEL,
+  ON_DEVICE_MAX_TOTAL_CHARS,
+  ON_DEVICE_MODEL_LABEL,
+} from "@/infra/config";
 import type { Analysis, CloudFallbackReason, InferenceSourceType } from "@/core/types";
 import { countClauses, type ScrClause } from "@/core/clauses";
 import {
@@ -221,7 +226,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
         bytesSent: 0,
         canaryHits: 0,
         status: "local-only",
-        note: "Reviewed by Gemini Nano on this device",
+        note: `Reviewed by ${ON_DEVICE_MODEL_LABEL} on this device`,
       });
     }
     const check = verifyReview(rawRisks, {
