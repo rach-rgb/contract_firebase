@@ -1,0 +1,91 @@
+{
+  "task": "masking-rules",
+  "sources": {
+    "contract-nli": "e03fc77bbf8b53e2976a250e81d8a294bc3d5e5fb014521e477dee9340d6287b",
+    "cuad": "88b694d99007d39777fa44cd72daf8297773d285dc3eab0091ba32078888d18e"
+  },
+  "goldenEnglishRecall": {
+    "PARTY": {
+      "entities": 20,
+      "hidden": 20,
+      "rate": 1
+    },
+    "CONTACT": {
+      "entities": 20,
+      "hidden": 20,
+      "rate": 1
+    },
+    "AMOUNT": {
+      "entities": 10,
+      "hidden": 10,
+      "rate": 1
+    },
+    "ACCOUNT": {
+      "entities": 10,
+      "hidden": 10,
+      "rate": 1
+    },
+    "DATE": {
+      "entities": 10,
+      "hidden": 10,
+      "rate": 1
+    },
+    "ADDRESS": {
+      "entities": 10,
+      "hidden": 10,
+      "rate": 1
+    },
+    "PERSON": {
+      "entities": 20,
+      "hidden": 20,
+      "rate": 1
+    },
+    "PROJECT": {
+      "entities": 10,
+      "hidden": 9,
+      "rate": 0.9
+    }
+  },
+  "realContracts": {
+    "documents": 1117,
+    "rules": {
+      "date": {
+        "hits": 6120,
+        "documents": 639
+      },
+      "us-street-address": {
+        "hits": 1680,
+        "documents": 621
+      },
+      "us-city-state-zip": {
+        "hits": 789,
+        "documents": 367
+      },
+      "kr-road-address": {
+        "hits": 1,
+        "documents": 1
+      },
+      "project-codename": {
+        "hits": 0,
+        "documents": 0
+      },
+      "person-after-label": {
+        "hits": 1226,
+        "documents": 456
+      },
+      "person-signature": {
+        "hits": 851,
+        "documents": 340
+      },
+      "person-honorific": {
+        "hits": 231,
+        "documents": 87
+      }
+    }
+  },
+  "aliases": {
+    "documents": 1117,
+    "aliasesHidden": 706,
+    "documentsWithAliases": 455
+  }
+}

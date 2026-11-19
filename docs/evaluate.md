@@ -245,6 +245,42 @@ npm run eval:update   # 결과를 다시 저장 (eval/results/<평가>.json)
 - **미국식 전화번호·달러 금액(`AMOUNT`) 규칙 추가**: `(415) 555-0199` 같은 괄호 지역번호 및 3자리 지역번호 전화번호와 `$250,000`, `US$1.5 million`, `USD 50,000` 형태의 금액 규칙(`currency-amount`)을 `shared/masking-rules.json`에 추가했다.
 - **단독 4자리 연도(`19xx`/`20xx`) 예외**: Gatekeeper의 `LONG_NUMBER_RE`가 가린 숫자 16,401건 중 9,772건(59.6%)이 단독 연도였고, 추가로 `$1,000` 같은 금액 숫자가 `[AMOUNT_N]`으로 먼저 치환되면서 `[NUM_REDACTED]`는 5,809건으로 줄었다. 연도 단독으로는 당사자를 특정하기 어렵고 존속 기간·법령 연도 해석에 필요하므로 단독 4자리 연도는 가리지 않는다(하이픈이 이어지는 `2026-0091` 형태와 5자리 이상 숫자는 그대로 가린다).
 
+**2026-11-19 문맥 규칙·별칭 추가 후** (아래 절): 전체 882건 기준 유출 10 → **9**, 복원 가능 821 → **823**, 앞 단어 삼킴 48 → **45**, `[NUM_REDACTED]` 5,809 → **4,179**(날짜·주소가 복원 가능한 `[DATE_N]`·`[ADDRESS_N]`으로 먼저 바뀜). 삼킴 검사는 이제 규칙만으로 잰다(`runRulesOnly`). 별칭 전파는 뒤에 오는 당사자의 약칭을 앞 문장에서도 일부러 가리므로(`If to Conformis` → `If to [PARTY_2]`) 규칙이 앞 단어를 먹는 문제와 구분하기 위해서다.
+
+## 문맥 마스킹 규칙 평가
+
+대상: 2026-11-19에 추가한 결정적 마스킹 보강. 영어 골든 NDA에서 DATE·ADDRESS·PERSON·PROJECT는 그동안 온디바이스 모델만 잡도록 되어 있었고, 모델이 하나라도 놓치면 Standard 모드의 `get_clause`가 그 값을 그대로 보낸다. 프롬프트를 고치는 대신 모델과 별개로 동작하는 두 단계를 더했다.
+
+- **문맥 규칙** (`shared/masking-rules.json`, 모든 플랫폼 공통): 날짜(`April 14, 2026`, `4/14/2026`, `2026-04-14`. 단독 연도와 기간은 그대로), 미국식 주소와 `도시, 주 ZIP`, 한국 도로명 영문 주소, 붙여 쓴 프로젝트 코드명(`ProjectTalon`), 통화 코드·기호 금액(`KRW 300,000,000`, `€5,000`, `60,000.00 USD`), 라벨 뒤 사람 이름(`represented by`, `Attn:`, `Attention:`, `Name:`, `By:`, `c/o`, `Mr./Ms./Dr.`). 사람 규칙은 `(?<value>…)`로 이름만 가리고 라벨은 남긴다. 직함·서식 단어(`General Counsel`, `Print Name`, `Title`)는 이름으로 보지 않는다. 이름 있는 그룹은 Java·Swift(ICU) 정규식에서도 같은 문법이다.
+- **별칭 전파** (`maskAliases`, [src/features/masking/regexMask.ts](../src/features/masking/regexMask.ts)): 규칙이나 모델이 찾은 이름의 정의 별칭(`Kestrel Dynamics, Inc. ("Kestrel")`의 `Kestrel`)과 법인 접미사를 뗀 이름(`Kestrel Dynamics`)을 문서 전체에서 단어 단위로 가린다. 역할어·일반어·지명이 들어간 별칭(`Recipient`, `Services`, `Delaware`)은 가리지 않는다(`aliasStopWords`). 지명을 가리면 준거법처럼 검토에 필요한 정보가 사라지기 때문이다.
+- 띄어 쓴 `Project X` 형태는 규칙에서 뺐다. 실제 계약서 1,117건에서 `Project Manager`, `Project Committee`, `Project Plan` 같은 정의어만 294건 잡혔기 때문이다. 이 형태는 모델과 별칭 전파에 맡긴다.
+
+### 계약서 개수: 골든 영어 NDA 10개(재현율), 실제 계약서 1,117개(오탐 확인)
+
+- 골든 영어 NDA 10건은 문장 틀이 비슷해 규칙을 맞추기 쉬우므로 재현율의 상한으로만 본다.
+- 실제 계약서(ContractNLI 607 + CUAD 510)에는 사람·주소 라벨이 없다. 규칙별 적중 수를 회귀 기준으로 저장하고, 가장 많이 잡힌 값을 사람이 직접 읽어 오탐을 줄였다(`npm run eval` 콘솔 출력).
+
+### 결과 (eval/results/masking-rules.json)
+
+| 골든 영어 NDA, 규칙만으로 가린 개체 | 추가 전 | 추가 후 |
+| --- | --- | --- |
+| DATE | 0 / 10 | **10 / 10** |
+| ADDRESS | 0 / 10 | **10 / 10** |
+| PERSON | 0 / 20 | **20 / 20** |
+| PROJECT | 0 / 10 | **9 / 10** (`CompoundVX9`는 모델 몫) |
+| PARTY · CONTACT · AMOUNT · ACCOUNT | 60 / 60 | 60 / 60 |
+
+| 실제 계약서 1,117건 | 적중 | 문서 수 |
+| --- | --- | --- |
+| 날짜 | 6,120 | 639 |
+| 미국 거리 주소 / 도시·주·ZIP | 1,680 / 789 | 621 / 367 |
+| 라벨 뒤 사람 / 서명란 `By:` / 경칭 | 1,226 / 851 / 231 | 456 / 340 / 87 |
+| 프로젝트 코드명 | 0 | 0 |
+| 별칭 전파로 더 가린 값 | 709 | 456 |
+
+- 직접 확인한 오탐: 서명란 `By:` 뒤의 회사명(`Blackstone Holdings`, 개인정보는 아니지만 가려도 무방), 줄바꿈이 사라진 본문에서 다음 줄 이름까지 붙은 경우(`William B. Kuesel William`), 거리명 일부가 붙은 도시(`Court Lake Forest, IL 60045`). 이름·주소를 놓치는 쪽보다 조금 더 가리는 쪽을 택했다.
+- 이 규칙은 Strict 모드(온디바이스 모델 없음)에서도 동작하지만, Strict는 조항 본문을 보내지 않으므로 효과는 주로 Standard 모드의 `get_clause` 안전망과 결과 화면 복원에 있다.
+
 ## 에이전트 안전 불변식 및 Strict 라우팅 평가
 
 대상: Strict 모드 경로 분기(`needsClauseVerification`, [src/features/analysis/scrPayload.ts](../src/features/analysis/scrPayload.ts)), 결과 검증기(`verifyReview`, [src/features/analysis/verify.ts](../src/features/analysis/verify.ts)), 그리고 원문 조항 맵 오송신 감지기(`plantCanary` → `guardOutboundText`, [src/core/gatekeeper.ts](../src/core/gatekeeper.ts)).

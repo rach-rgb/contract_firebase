@@ -48,7 +48,7 @@ NDA 계약서를 업로드하면 다음을 수행한다.
 | 6 | 모델 준비 | "시작" 버튼 → `initializeDeviceModel()` + 다운로드 진행률 표시 |
 | 7 | 업로드 | `.txt`/`.md`(UTF-8, 최대 50KB), `.jpg`/`.jpeg`(최대 10MB·25메가픽셀, Tesseract.js OCR) 또는 `.pdf`(최대 10MB·30쪽·추출 텍스트 10만 자). 브라우저에서만 읽음. PDF는 `pdfjs-dist`로 텍스트 층을 추출하고, 텍스트가 거의 없는 쪽(스캔본)은 캔버스로 렌더링해 Tesseract.js로 OCR(영어). OCR 엔진·언어 데이터는 `public/ocr`에서 자체 호스팅(CDN 미사용). 한도는 `shared/budgets.json` |
 | 8 | 청크 분할 | 빈 줄(문단) 기준으로 나누고, 플랫폼 공통 예산(프롬프트 포함 약 3,000 토큰 이하)을 지킴 |
-| 9 | 마스킹 | 정규식 1차(이메일, 전화번호, 숫자형 ID) + Nano `ONLY_ON_DEVICE` 개체 추출 → 코드로 placeholder 치환. 정규식·개체 유형·프롬프트는 `shared/` 공통 파일에서 읽음 |
+| 9 | 마스킹 | 규칙 1차(이메일, 전화번호, 숫자형 ID, 금액, 날짜, 주소, 라벨 뒤 사람 이름, 프로젝트 코드명) + Nano `ONLY_ON_DEVICE` 개체 추출(청크당 1회 재시도) + 별칭 전파 → 코드로 placeholder 치환. 정규식·개체 유형·프롬프트는 `shared/` 공통 파일에서 읽음 |
 | 10 | 확인 | 마스킹 결과 미리보기 + "분석 요청"/"취소" 버튼 (수동 편집은 제외) |
 | 11 | 분석 | `VITE_CLOUD_MODEL` (기본 `gemini-3.5-flash-lite`, 1차 호출 429·타임아웃 시 `gemini-4-hydrogen` 1회 대체) `ONLY_IN_CLOUD`, structured output(`summary`, `risks[]`) |
 | 12 | Fallback | 클라우드 호출 실패 시 Nano `ONLY_ON_DEVICE`로 청크별 요약/위험 → "간이 분석" 배지 표시 |

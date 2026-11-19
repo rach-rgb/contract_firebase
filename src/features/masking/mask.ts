@@ -5,7 +5,7 @@ import { maskModel } from "@/infra/firebase";
 import { maskParams } from "@/infra/modelParams";
 import { PLACEHOLDER_ONLY_RE } from "@/core/placeholders";
 import type { Entity, MaskResult } from "@/core/types";
-import { Masker, regexMask, replaceEntities } from "./regexMask";
+import { Masker, maskAliases, regexMask, replaceEntities } from "./regexMask";
 
 /** Tries per chunk: the on-device model now and then returns broken JSON, and a retry fixes it. */
 const CHUNK_ATTEMPTS = 2;
@@ -53,7 +53,8 @@ export async function maskText(raw: string, opts: MaskOptions = {}): Promise<Mas
   const regexMasked = regexMask(raw, masker);
   if (skipModel) {
     onProgress?.(1, 1);
-    return { maskedText: regexMasked, map: masker.map, items: masker.items };
+    const maskedText = maskAliases(regexMasked, masker);
+    return { maskedText, map: masker.map, items: masker.items };
   }
   const chunks = chunkText(regexMasked, CHUNK_MAX_CHARS);
 
@@ -68,6 +69,7 @@ export async function maskText(raw: string, opts: MaskOptions = {}): Promise<Mas
   }
 
   const unique = [...new Map(entities.map((e) => [e.text, e])).values()];
-  const maskedText = replaceEntities(regexMasked, unique, masker);
+  // Short names of what the rules and the model found: "Kestrel" for "Kestrel Dynamics, Inc.".
+  const maskedText = maskAliases(replaceEntities(regexMasked, unique, masker), masker);
   return { maskedText, map: masker.map, items: masker.items };
 }

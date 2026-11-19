@@ -41,27 +41,27 @@
         {
           "type": "DATE",
           "text": "April 14, 2026",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "ADDRESS",
           "text": "420 Market Street, Suite 900, San Francisco, CA 94105",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PERSON",
           "text": "Elena Rostova",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PERSON",
           "text": "Marcus Vance",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PROJECT",
           "text": "ProjectTalon",
-          "byRegex": false
+          "byRegex": true
         }
       ]
     },
@@ -104,22 +104,22 @@
         {
           "type": "DATE",
           "text": "May 2, 2026",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "ADDRESS",
           "text": "88 Kendall Square, Cambridge, MA 02139",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PERSON",
           "text": "Hannah Lin",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PERSON",
           "text": "Julian Mercer",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PROJECT",
@@ -167,27 +167,27 @@
         {
           "type": "DATE",
           "text": "June 19, 2026",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "ADDRESS",
           "text": "1700 N. First Street, San Jose, CA 95112",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PERSON",
           "text": "Derek Cho",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PERSON",
           "text": "Lukas Weber",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PROJECT",
           "text": "ProjectHyperion",
-          "byRegex": false
+          "byRegex": true
         }
       ]
     },
@@ -230,27 +230,27 @@
         {
           "type": "DATE",
           "text": "July 8, 2026",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "ADDRESS",
           "text": "200 West Street, New York, NY 10282",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PERSON",
           "text": "Priya Nair",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PERSON",
           "text": "Owen Gallagher",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PROJECT",
           "text": "ProjectVault",
-          "byRegex": false
+          "byRegex": true
         }
       ]
     },
@@ -293,27 +293,27 @@
         {
           "type": "DATE",
           "text": "August 21, 2026",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "ADDRESS",
           "text": "500 Yale Avenue North, Seattle, WA 98109",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PERSON",
           "text": "Claire Bennett",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PERSON",
           "text": "Victor Morales",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PROJECT",
           "text": "ProjectNimbus",
-          "byRegex": false
+          "byRegex": true
         }
       ]
     },
@@ -356,27 +356,27 @@
         {
           "type": "DATE",
           "text": "September 10, 2026",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "ADDRESS",
           "text": "1100 Congress Avenue, Austin, TX 78701",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PERSON",
           "text": "Nathan Brooks",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PERSON",
           "text": "Sofia Lindqvist",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PROJECT",
           "text": "ProjectAurora",
-          "byRegex": false
+          "byRegex": true
         }
       ]
     },
@@ -419,27 +419,27 @@
         {
           "type": "DATE",
           "text": "October 5, 2026",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "ADDRESS",
           "text": "1600 Broadway, Denver, CO 80202",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PERSON",
           "text": "Aaron Patel",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PERSON",
           "text": "Emma Takahashi",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PROJECT",
           "text": "ProjectSolstice",
-          "byRegex": false
+          "byRegex": true
         }
       ]
     },
@@ -482,27 +482,27 @@
         {
           "type": "DATE",
           "text": "November 12, 2026",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "ADDRESS",
           "text": "9300 Wilshire Boulevard, Beverly Hills, CA 90212",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PERSON",
           "text": "Rachel Greene",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PERSON",
           "text": "Daniel Sterling",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PROJECT",
           "text": "ProjectPrism",
-          "byRegex": false
+          "byRegex": true
         }
       ]
     },
@@ -545,27 +545,27 @@
         {
           "type": "DATE",
           "text": "December 1, 2026",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "ADDRESS",
           "text": "233 S. Wacker Drive, Chicago, IL 60606",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PERSON",
           "text": "Samuel Ross",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PERSON",
           "text": "Grace Kowalski",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PROJECT",
           "text": "ProjectPulse",
-          "byRegex": false
+          "byRegex": true
         }
       ]
     },
@@ -608,27 +608,27 @@
         {
           "type": "DATE",
           "text": "January 18, 2027",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "ADDRESS",
           "text": "1800 Tysons Boulevard, McLean, VA 22102",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PERSON",
           "text": "Arthur Hayes",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PERSON",
           "text": "Maya Alverez",
-          "byRegex": false
+          "byRegex": true
         },
         {
           "type": "PROJECT",
           "text": "ProjectZenith",
-          "byRegex": false
+          "byRegex": true
         }
       ]
     },

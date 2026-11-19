@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { chunkText } from "@/core/chunk";
 import { guardOutboundText } from "@/core/gatekeeper";
-import { maskByRegex } from "@/features/masking/regexMask";
+import { Masker, maskByRegex, regexMask } from "@/features/masking/regexMask";
 import { CHUNK_MAX_CHARS } from "@/infra/config";
 import {
   allDocumentIds,
@@ -40,13 +40,23 @@ function runSafetyNet(text: string): string {
   return guardOutboundText(maskedText, map.values(), CANARY, Infinity).safeText;
 }
 
+/**
+ * The rules alone, without alias propagation. Aliases hide a party's short name in the text before
+ * it on purpose ("If to Conformis" when "Conformis, Inc." follows), which is not a rule eating
+ * the words before a name, so the swallow check leaves them out.
+ */
+function runRulesOnly(text: string): string {
+  const masker = new Masker();
+  return guardOutboundText(regexMask(text, masker), masker.map.values(), CANARY, Infinity).safeText;
+}
+
 function swallowsPrecedingWords(text: string, party: string): boolean {
   let pos = 0;
   while ((pos = text.indexOf(party, pos)) !== -1) {
     if (pos > 0) {
       const prefix = text.slice(Math.max(0, pos - 60), pos);
-      const beforeAlone = runSafetyNet(prefix);
-      const together = runSafetyNet(prefix + party);
+      const beforeAlone = runRulesOnly(prefix);
+      const together = runRulesOnly(prefix + party);
       if (!together.startsWith(beforeAlone)) return true;
     }
     pos += party.length;
