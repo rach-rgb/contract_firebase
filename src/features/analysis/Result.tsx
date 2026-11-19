@@ -6,7 +6,7 @@ import { bySeverity } from "@/core/severity";
 import { restore, splitPlaceholders } from "@/core/placeholders";
 import { Callout } from "@/components/Callout";
 import { SeverityMark } from "@/components/Severity";
-import { contractTypes } from "@/infra/config";
+import { contractTypes, ON_DEVICE_MODEL_LABEL } from "@/infra/config";
 import { NO_SEVERITY, type Perspective } from "@/core/enums";
 import { ClauseTable } from "./ClauseTable";
 import { groupScrRows } from "./clauseView";
@@ -100,7 +100,7 @@ export function Result({
         {cloudPending ? "Initial screening" : onDevice ? "Quick analysis" : "Analysis"}
         {onDevice && !cloudPending && <span className="badge">Made on this device</span>}
         {nanoReviewed && !onDevice && !cloudPending && (
-          <span className="badge">Reviewed by Gemini Nano on this device</span>
+          <span className="badge">Reviewed by {ON_DEVICE_MODEL_LABEL} on this device</span>
         )}
       </h1>
       {cloudPending && (

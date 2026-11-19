@@ -7,6 +7,7 @@ import {
   SEVERITIES,
   type Perspective,
   type Severity,
+  DEFAULT_CONTRACT_TYPE,
 } from "@/core/enums";
 import type { PrivacyReceiptEntry } from "@/core/gatekeeper";
 import { getContractPack } from "@/core/packs";
@@ -93,7 +94,7 @@ function inspectedClauses(entries: PrivacyReceiptEntry[]): Set<string> {
 export function fitsClause(
   clause: Pick<ScrClause, "clauseType" | "injectionFlag">,
   issueCode: string,
-  contractType = "nda",
+  contractType = DEFAULT_CONTRACT_TYPE,
 ): boolean {
   if (issueCode === ANY_CLAUSE_ISSUE) return true;
   if (issueCode === INJECTION_ISSUE) return clause.injectionFlag;
@@ -113,7 +114,11 @@ const words = (s: string) =>
   );
 
 /** True when the text is (nearly) a playbook line for the issue: a remedy, not a description. */
-export function echoesPlaybook(issue: string, issueCode: string, contractType = "nda"): boolean {
+export function echoesPlaybook(
+  issue: string,
+  issueCode: string,
+  contractType = DEFAULT_CONTRACT_TYPE,
+): boolean {
   const a = words(issue);
   return playbookTexts(issueCode, contractType).some((line) => {
     const b = words(line);
@@ -123,7 +128,11 @@ export function echoesPlaybook(issue: string, issueCode: string, contractType = 
 }
 
 /** The on-device finding of a clause as a risk, worded from the ContractPack and its playbook. */
-export function localRisk(clause: ScrClause, perspective: Perspective, contractType = "nda"): Risk {
+export function localRisk(
+  clause: ScrClause,
+  perspective: Perspective,
+  contractType = DEFAULT_CONTRACT_TYPE,
+): Risk {
   return {
     clauseId: clause.clauseId,
     issueCode: clause.issueCode,
@@ -152,7 +161,7 @@ export function verifyReview(
     contractType?: string;
   },
 ): ReviewCheck {
-  const contractType = ctx.contractType ?? "nda";
+  const contractType = ctx.contractType ?? DEFAULT_CONTRACT_TYPE;
   const pack = getContractPack(contractType);
   const issueCodes = new Set<string>(pack.issueCodes);
   const severities = new Set<string>(SEVERITIES);

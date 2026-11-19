@@ -2,6 +2,7 @@ import type { Severity } from "@/core/enums";
 import type { HistoryEntry } from "@/core/types";
 import { bySeverity } from "@/core/severity";
 import { buildZip } from "@/core/zip";
+import { ON_DEVICE_MODEL_LABEL } from "@/infra/config";
 
 export const REPORT_DISCLAIMER =
   "Not legal advice. This is an automated review; have a lawyer check the contract.";
@@ -60,7 +61,7 @@ export function buildReport(report: Report): string {
   const findings = bySeverity(report.findings);
   const analyzedBy =
     report.inferenceSource === "ON_DEVICE"
-      ? "Gemini Nano (on-device)"
+      ? `${ON_DEVICE_MODEL_LABEL} (on-device)`
       : report.source === "cloud"
         ? "Gemini"
         : "On-device quick analysis";

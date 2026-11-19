@@ -1,5 +1,5 @@
 import { FunctionCallingMode, ThinkingLevel, type FunctionDeclaration } from "firebase/ai";
-import { DEFAULT_PERSPECTIVE, type Perspective } from "@/core/enums";
+import { DEFAULT_PERSPECTIVE, type Perspective, DEFAULT_CONTRACT_TYPE } from "@/core/enums";
 import { classifiableClauseTypes, classifiableIssueCodes, getContractPack } from "@/core/packs";
 import {
   CHUNK_MAX_CHARS,
@@ -24,7 +24,7 @@ export const maskParams = {
 };
 
 /** Build a contract-type-specific classify schema from the ContractPack's clauseTypes and issueCodes. */
-export function buildClassifySchema(contractType = "nda") {
+export function buildClassifySchema(contractType = DEFAULT_CONTRACT_TYPE) {
   const pack = getContractPack(contractType);
   const clauseTypes = classifiableClauseTypes(pack);
   const issueCodes = classifiableIssueCodes(pack);
@@ -47,17 +47,17 @@ export function buildClassifySchema(contractType = "nda") {
   };
 }
 
-export function buildClassifyParams(contractType = "nda") {
+export function buildClassifyParams(contractType = DEFAULT_CONTRACT_TYPE) {
   return {
     createOptions: onDeviceCreate,
     promptOptions: { responseConstraint: buildClassifySchema(contractType) },
   };
 }
 
-export const classifyParams = buildClassifyParams("nda");
+export const classifyParams = buildClassifyParams(DEFAULT_CONTRACT_TYPE);
 
 /** Build the on-device classify prompt: the ContractPack's prompt, clauseType definitions, then the clauses. */
-export function buildClassifyPrompt(payload: string, contractType = "nda"): string {
+export function buildClassifyPrompt(payload: string, contractType = DEFAULT_CONTRACT_TYPE): string {
   const pack = getContractPack(contractType);
   const types = classifiableClauseTypes(pack).map(
     (t) => `- ${t}: ${pack.clauseTypeDescriptions[t]}`,
@@ -74,7 +74,7 @@ export const askDeviceParams = {
 export function buildAskDevicePrompt(
   rawText: string,
   checkId: string,
-  contractType = "nda",
+  contractType = DEFAULT_CONTRACT_TYPE,
 ): string {
   const pack = getContractPack(contractType);
   const question = pack.checkDescriptions[checkId] ?? `Does this clause satisfy "${checkId}"?`;
@@ -100,7 +100,7 @@ export const strictOnDeviceReviewSchema = {
 
 export function buildStrictOnDeviceParams(
   perspective: Perspective = DEFAULT_PERSPECTIVE,
-  contractType = "nda",
+  contractType = DEFAULT_CONTRACT_TYPE,
 ) {
   return {
     createOptions: {
@@ -157,7 +157,7 @@ export function buildAgentDeclarations(opts: {
 export function buildAgentSystemInstruction(
   perspective: Perspective = DEFAULT_PERSPECTIVE,
   strict = false,
-  contractType = "nda",
+  contractType = DEFAULT_CONTRACT_TYPE,
 ): string {
   const pack = getContractPack(contractType);
   const lines = Object.entries(pack.issueDescriptions).map(
@@ -170,7 +170,7 @@ export function buildAgentSystemInstruction(
 export function buildStrictAgentModelParams(
   perspective: Perspective = DEFAULT_PERSPECTIVE,
   model = CLOUD_MODEL,
-  contractType = "nda",
+  contractType = DEFAULT_CONTRACT_TYPE,
 ) {
   return {
     model,

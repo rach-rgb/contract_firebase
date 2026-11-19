@@ -6,26 +6,36 @@ import {
   type Part,
 } from "firebase/ai";
 import { generate, type GenerateResult, type Generator } from "@/infra/modelCalls";
-import { askDeviceModel, createAgentModel, createStrictOnDeviceModel } from "@/infra/firebase";
+import { createAgentModel, createStrictOnDeviceModel } from "@/infra/firebase";
 import {
-  askDeviceParams,
+  classifyFallbackReason,
+  isQuotaError,
+  isRetryableAgentError,
+  isTimeoutError,
+} from "@/infra/modelErrors";
+import {
   buildAgentSystemInstruction,
   buildAgentTurnToolsConfig,
-  buildAskDevicePrompt,
   buildStrictOnDeviceParams,
 } from "@/infra/modelParams";
-import { DEFAULT_PERSPECTIVE, type Perspective } from "@/core/enums";
-import { CLOUD_FALLBACK_MODEL, CLOUD_MODEL, ON_DEVICE_MAX_TOTAL_CHARS } from "@/infra/config";
+import { DEFAULT_PERSPECTIVE, type Perspective, DEFAULT_CONTRACT_TYPE } from "@/core/enums";
+import {
+  CLOUD_FALLBACK_MODEL,
+  CLOUD_MODEL,
+  ON_DEVICE_MAX_TOTAL_CHARS,
+  ON_DEVICE_MODEL_LABEL,
+} from "@/infra/config";
 import type { Analysis, CloudFallbackReason, InferenceSourceType } from "@/core/types";
 import { countClauses, type ScrClause } from "@/core/clauses";
 import {
   createCanary,
   guardOutboundText,
-  stripCanary,
   type PrivacyMode,
   type PrivacyReceipt,
 } from "@/core/gatekeeper";
 import { getContractPack } from "@/core/packs";
+import { defaultAskDevice, executeTool, type AskDeviceFn, type ToolContext } from "./agentTools";
+import { createReceiptLog } from "./receiptLog";
 import { buildScrPayload, MAX_SCR_PAYLOAD_BYTES, needsClauseVerification } from "./scrPayload";
 import { verifyReview } from "./verify";
 
@@ -54,7 +64,7 @@ export interface AgentOptions {
     contractType?: string,
   ) => Generator<GenerateResult>;
   fallbackModel?: string;
-  askDeviceFn?: (rawText: string, checkId: string) => Promise<"YES" | "NO" | "UNCLEAR">;
+  askDeviceFn?: AskDeviceFn;
   onReceipt?: (receipt: PrivacyReceipt) => void;
   deadlineMs?: number;
   requestTimeoutMs?: number;
@@ -66,127 +76,8 @@ export interface AgentResult {
 }
 
 const MAX_TURNS = 2;
-const MAX_GET_CLAUSE = 4;
-const MAX_ASK_DEVICE = 3;
 const REQUEST_TIMEOUT_MS = 15_000;
 const OVERALL_DEADLINE_MS = 60_000;
-
-/** Parse structured or plain-text ask_device output without substring false-positives (e.g. "NONE"). */
-export function parseAskDeviceResponse(raw: string): "YES" | "NO" | "UNCLEAR" {
-  const trimmed = raw.trim();
-  try {
-    const parsed = JSON.parse(trimmed) as { answer?: unknown };
-    if (parsed && typeof parsed.answer === "string") {
-      const a = parsed.answer.trim().toUpperCase();
-      if (a === "YES" || a === "NO" || a === "UNCLEAR") return a;
-    }
-  } catch {
-    // Fall back to exact word-boundary matching if response is plain text.
-  }
-  const upper = trimmed.toUpperCase();
-  if (/\bYES\b/.test(upper)) return "YES";
-  if (/\bNO\b/.test(upper)) return "NO";
-  return "UNCLEAR";
-}
-
-interface SdkErrorShape {
-  code?: string;
-  status?: number;
-  name?: string;
-  customErrorData?: { status?: number; statusText?: string };
-}
-
-function extractErrorMeta(err: unknown): { status?: number; code?: string; name?: string } {
-  if (!err || typeof err !== "object") return {};
-  const e = err as SdkErrorShape;
-  const status = e.customErrorData?.status ?? e.status;
-  const code = typeof e.code === "string" ? e.code.toLowerCase() : undefined;
-  const name = typeof e.name === "string" ? e.name : undefined;
-  return { status, code, name };
-}
-
-/** Detect HTTP 429 quota/rate-limit errors via SDK status/code first, then message text. */
-export function isQuotaError(err: unknown): boolean {
-  const { status, code } = extractErrorMeta(err);
-  if (status === 429) return true;
-  if (code && (code.includes("quota") || code.includes("resource-exhausted"))) return true;
-  const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
-  return (
-    /\b429\b/.test(msg) ||
-    msg.includes("quota") ||
-    msg.includes("rate-limit") ||
-    msg.includes("rate limit")
-  );
-}
-
-/** Detect client or server timeout errors via SDK error name/status/code first, then message text. */
-export function isTimeoutError(err: unknown): boolean {
-  const { status, code, name } = extractErrorMeta(err);
-  if (name === "AbortError" || name === "TimeoutError") return true;
-  if (status === 408 || status === 504) return true;
-  if (code && (code.includes("timeout") || code.includes("deadline-exceeded"))) return true;
-  const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
-  return (
-    msg.includes("timeout has expired") ||
-    msg.includes("timed out") ||
-    msg.includes("deadline exceeded")
-  );
-}
-
-/** Map a cloud failure to a user-facing fallback reason. */
-export function classifyFallbackReason(err: unknown): CloudFallbackReason {
-  if (isQuotaError(err)) return "quota";
-  if (isTimeoutError(err)) return "timeout";
-  return "error";
-}
-
-/** Retry only transient 503/server-deadline/network errors; never retry 400/403/429 or client timeout. */
-export function isRetryableAgentError(err: unknown): boolean {
-  if (isQuotaError(err) || isTimeoutError(err)) return false;
-  const { status, code } = extractErrorMeta(err);
-  if (status !== undefined) {
-    if (status === 500 || status === 502 || status === 503) return true;
-    if (status >= 400 && status < 500) return false;
-  }
-  if (code !== undefined) {
-    if (
-      code === "fetch-error" ||
-      code.endsWith("/fetch-error") ||
-      code === "unavailable" ||
-      code.endsWith("/unavailable")
-    ) {
-      return true;
-    }
-    if (
-      code.includes("invalid-argument") ||
-      code.includes("permission-denied") ||
-      code.includes("unauthenticated") ||
-      code.includes("not-found") ||
-      code.includes("app-check")
-    ) {
-      return false;
-    }
-  }
-  const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
-  if (/\b(400|401|403|404)\b/.test(msg)) return false;
-  return (
-    msg.includes("503") ||
-    msg.includes("deadline") ||
-    msg.includes("unavailable") ||
-    msg.includes("fetch-error") ||
-    msg.includes("network")
-  );
-}
-
-async function defaultAskDevice(
-  rawText: string,
-  checkId: string,
-  contractType = "nda",
-): Promise<"YES" | "NO" | "UNCLEAR"> {
-  const prompt = buildAskDevicePrompt(rawText, checkId, contractType);
-  const res = await generate("ask_device", askDeviceModel, prompt, askDeviceParams);
-  return parseAskDeviceResponse(res.response.text());
-}
 
 /** Decide whether Turn 0 must force device/clause verification tools before submit_review. */
 export function shouldForceVerificationTurn(
@@ -206,7 +97,7 @@ export function buildScrFallbackAnalysis(
   scrClauses: ScrClause[],
   perspective: Perspective = DEFAULT_PERSPECTIVE,
   fallbackReason?: CloudFallbackReason,
-  contractType = "nda",
+  contractType = DEFAULT_CONTRACT_TYPE,
 ): Analysis {
   // With no cloud claims, the verifier returns exactly the on-device findings, sorted.
   const { risks } = verifyReview([], { scrClauses, perspective, entries: [], contractType });
@@ -226,7 +117,7 @@ export function buildScrFallbackAnalysis(
  */
 export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   const canary = opts.canary ?? createCanary();
-  const contractType = opts.contractType ?? "nda";
+  const contractType = opts.contractType ?? DEFAULT_CONTRACT_TYPE;
   const pack = getContractPack(contractType);
   // SCR has one row per finding; count clauses, not rows.
   const clauseCount = countClauses(opts.scrClauses);
@@ -244,14 +135,9 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   const allowAskDevice = opts.deviceReady && (opts.mode === "standard" || needsVerification);
   const factory = opts.createModel ?? createAgentModel;
   const strictDeviceFactory = opts.createStrictDeviceModel ?? createStrictOnDeviceModel;
-  const askDevice =
-    opts.askDeviceFn ??
-    ((rawText: string, checkId: string) => defaultAskDevice(rawText, checkId, contractType));
-
-  // Any row of a clause carries its heading and injection flag.
-  const scrMap = new Map(opts.scrClauses.map((c) => [c.clauseId, c]));
-  let getClauseCount = 0;
-  let askDeviceCount = 0;
+  const askDevice: AskDeviceFn =
+    opts.askDeviceFn ?? ((rawText, checkId) => defaultAskDevice(rawText, checkId, contractType));
+  const log = createReceiptLog(receipt, opts.onReceipt);
 
   const initialPayload = buildScrPayload(opts.scrClauses, opts.mode, opts.perspective);
   const initialGuard = guardOutboundText(
@@ -262,14 +148,13 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   );
   if (!initialGuard.allowed) {
     receipt.totalCanaryHits += initialGuard.canaryHits;
-    receipt.entries.push({
+    log.record({
       step: "initial_scr",
       bytesSent: 0,
       canaryHits: initialGuard.canaryHits,
       status: "blocked",
       note: initialGuard.reason,
     });
-    opts.onReceipt?.({ ...receipt, entries: [...receipt.entries] });
     return {
       analysis: buildScrFallbackAnalysis(
         opts.scrClauses,
@@ -282,7 +167,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   }
 
   receipt.totalBytesSent += initialGuard.bytesSent;
-  receipt.entries.push({
+  log.record({
     step: "initial_scr",
     bytesSent: initialGuard.bytesSent,
     canaryHits: 0,
@@ -290,7 +175,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
     note: `SCR for ${clauseCount} clauses (contract bytes only)`,
   });
   if (!opts.deviceReady && opts.mode === "strict") {
-    receipt.entries.push({
+    log.record({
       step: "agent_tools",
       bytesSent: 0,
       canaryHits: 0,
@@ -298,7 +183,6 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
       note: "Agent tools unavailable: on-device model not ready",
     });
   }
-  opts.onReceipt?.({ ...receipt, entries: [...receipt.entries] });
 
   const deadlineAt = Date.now() + (opts.deadlineMs ?? OVERALL_DEADLINE_MS);
   const perRequestCap = opts.requestTimeoutMs ?? REQUEST_TIMEOUT_MS;
@@ -313,6 +197,21 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
     strictSystemChars + initialGuard.safeText.length <= ON_DEVICE_MAX_TOTAL_CHARS;
   const canUseOnDeviceReview = noToolsAvailable && opts.deviceReady && fitsOnDeviceBudget;
   const canFallbackToOnDevice = opts.mode === "strict" && opts.deviceReady && fitsOnDeviceBudget;
+  const toolContext: ToolContext = {
+    // Any row of a clause carries its heading and injection flag.
+    scrMap: new Map(opts.scrClauses.map((c) => [c.clauseId, c])),
+    maskedClauses: opts.maskedClauses,
+    rawClauses: opts.rawClauses,
+    knownSecrets: opts.knownSecrets,
+    canary,
+    pack,
+    allowGetClause,
+    allowAskDevice,
+    askDevice,
+    deadlineAt,
+    log,
+    used: { getClause: 0, askDevice: 0 },
+  };
 
   /** Check the cloud or on-device review's claims against the on-device SCR before anything is shown. */
   function finish(rawRisks: unknown, rawInferenceSource?: string): AgentResult {
@@ -322,14 +221,13 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
     const inferenceSource: InferenceSourceType = isOnDevice ? "ON_DEVICE" : "IN_CLOUD";
     receipt.inferenceSource = inferenceSource;
     if (inferenceSource === "ON_DEVICE") {
-      receipt.entries.push({
+      log.record({
         step: "on_device_review",
         bytesSent: 0,
         canaryHits: 0,
         status: "local-only",
-        note: "Reviewed by Gemini Nano on this device",
+        note: `Reviewed by ${ON_DEVICE_MODEL_LABEL} on this device`,
       });
-      opts.onReceipt?.({ ...receipt, entries: [...receipt.entries] });
     }
     const check = verifyReview(rawRisks, {
       scrClauses: opts.scrClauses,
@@ -338,14 +236,13 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
       contractType,
     });
     if (check.rejected > 0 || check.restored > 0) {
-      receipt.entries.push({
+      log.record({
         step: "verifier",
         bytesSent: 0,
         canaryHits: 0,
         status: "local-only",
         note: `${check.rejected} cloud claim(s) rejected, ${check.restored} on-device finding(s) restored`,
       });
-      opts.onReceipt?.({ ...receipt, entries: [...receipt.entries] });
     }
     return {
       analysis: {
@@ -476,123 +373,11 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
         let submittedRisks: unknown[] | null = null;
 
         for (const call of calls) {
-          const args = (call.args ?? {}) as Record<string, unknown>;
-          let toolOut: Record<string, unknown>;
-
-          if (call.name === "submit_review") {
-            submittedRisks = Array.isArray(args.risks) ? args.risks : [];
-            toolOut = { status: "accepted", count: submittedRisks.length };
-          } else if (call.name === "get_clause") {
-            const clauseId = String(args.clauseId ?? "");
-            const meta = scrMap.get(clauseId);
-            const maskedText = opts.maskedClauses.get(clauseId);
-
-            if (!allowGetClause) {
-              receipt.entries.push({
-                step: "get_clause",
-                clauseId,
-                bytesSent: 0,
-                canaryHits: 0,
-                status: "blocked",
-                note: "Strict mode blocks clause text",
-              });
-              toolOut = { error: "Strict mode: clause text is disabled." };
-            } else if (!meta || !maskedText) {
-              toolOut = { error: `Unknown clauseId: ${clauseId}` };
-            } else if (meta.injectionFlag) {
-              receipt.entries.push({
-                step: "get_clause",
-                clauseId,
-                bytesSent: 0,
-                canaryHits: 0,
-                status: "blocked",
-                note: "Injection flag detected",
-              });
-              toolOut = { error: "Blocked by Gatekeeper: suspected prompt injection." };
-            } else if (getClauseCount >= MAX_GET_CLAUSE) {
-              toolOut = { error: `Clause fetch limit (${MAX_GET_CLAUSE}) reached.` };
-            } else {
-              const guard = guardOutboundText(maskedText, opts.knownSecrets, canary);
-              if (!guard.allowed) {
-                receipt.totalCanaryHits += guard.canaryHits;
-                receipt.entries.push({
-                  step: "get_clause",
-                  clauseId,
-                  bytesSent: 0,
-                  canaryHits: guard.canaryHits,
-                  status: "blocked",
-                  note: guard.reason,
-                });
-                toolOut = { error: guard.reason ?? "Blocked by Gatekeeper." };
-              } else {
-                getClauseCount++;
-                receipt.clausesSent++;
-                receipt.totalBytesSent += guard.bytesSent;
-                receipt.entries.push({
-                  step: "get_clause",
-                  clauseId,
-                  bytesSent: guard.bytesSent,
-                  canaryHits: 0,
-                  status: "sent",
-                  note:
-                    guard.redactedCount > 0 ? `Re-masked ${guard.redactedCount} items` : undefined,
-                });
-                toolOut = { clauseId, maskedText: guard.safeText };
-              }
-            }
-          } else if (call.name === "ask_device") {
-            const clauseId = String(args.clauseId ?? "");
-            const checkId = String(args.checkId ?? "");
-            const meta = scrMap.get(clauseId);
-            const rawText = opts.rawClauses.get(clauseId);
-
-            if (!allowAskDevice) {
-              toolOut = { answer: "UNCLEAR", note: "On-device model unavailable." };
-            } else if (!pack.checkIds.includes(checkId)) {
-              toolOut = { error: `Unsupported checkId: ${checkId}` };
-            } else if (!rawText) {
-              toolOut = { error: `Unknown clauseId: ${clauseId}` };
-            } else if (meta?.injectionFlag) {
-              receipt.entries.push({
-                step: "ask_device",
-                clauseId,
-                bytesSent: 0,
-                canaryHits: 0,
-                status: "blocked",
-                note: "Injection flag detected",
-              });
-              toolOut = {
-                answer: "UNCLEAR",
-                note: "Blocked by Gatekeeper: suspected prompt injection.",
-              };
-            } else if (askDeviceCount >= MAX_ASK_DEVICE) {
-              toolOut = { answer: "UNCLEAR", note: "On-device query limit reached." };
-            } else if (Date.now() >= deadlineAt) {
-              toolOut = { answer: "UNCLEAR", note: "Overall deadline reached." };
-            } else {
-              askDeviceCount++;
-              const answer = await askDevice(stripCanary(rawText, canary), checkId);
-              receipt.entries.push({
-                step: "ask_device",
-                clauseId,
-                bytesSent: 0,
-                canaryHits: 0,
-                status: "local-only",
-                note: `${checkId} -> ${answer}`,
-              });
-              toolOut = { clauseId, checkId, answer };
-            }
-          } else {
-            toolOut = { error: `Unknown tool: ${call.name}` };
-          }
-
-          opts.onReceipt?.({ ...receipt, entries: [...receipt.entries] });
+          const outcome = await executeTool(call, toolContext);
+          if (outcome.submittedRisks) submittedRisks = outcome.submittedRisks;
           responseParts.push({
             type: "functionResponse",
-            functionResponse: {
-              name: call.name,
-              response: toolOut,
-            },
+            functionResponse: { name: call.name, response: outcome.response },
           });
         }
 
@@ -620,14 +405,13 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
         deadlineAt - Date.now() > 3000;
 
       if (canSwitchModel) {
-        receipt.entries.push({
+        log.record({
           step: "cloud_model_switch",
           bytesSent: 0,
           canaryHits: 0,
           status: "local-only",
           note: `${activeModel} -> ${fallbackModel} (${classifyFallbackReason(err)})`,
         });
-        opts.onReceipt?.({ ...receipt, entries: [...receipt.entries] });
         return runWithModel(fallbackModel);
       }
 
@@ -656,14 +440,13 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
 
       const fallbackReason = classifyFallbackReason(err);
       receipt.fallbackReason = fallbackReason;
-      receipt.entries.push({
+      log.record({
         step: "cloud_fallback",
         bytesSent: 0,
         canaryHits: 0,
         status: "local-only",
         note: err instanceof Error ? err.message : String(err),
       });
-      opts.onReceipt?.({ ...receipt, entries: [...receipt.entries] });
       return {
         analysis: buildScrFallbackAnalysis(
           opts.scrClauses,

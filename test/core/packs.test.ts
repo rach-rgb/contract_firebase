@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { assessContractDocument, splitClauses } from "@/core/clauses";
+import { splitClauses } from "@/core/clauses";
+import { assessContractDocument } from "@/core/contractGate";
 import { buildKeywordScr, missingProtections } from "@/core/missingProtections";
 import { getContractPack } from "@/core/packs";
 import { runHybridAgent } from "@/features/analysis/agent";

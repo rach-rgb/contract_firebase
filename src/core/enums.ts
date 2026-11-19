@@ -4,6 +4,11 @@
  * type (clause types, issue codes, check ids) live in the ContractPack JSON instead.
  */
 
+import contractTypes from "../../shared/contract-types.json";
+
+/** Contract type used when a caller names none; the single source is shared/contract-types.json. */
+export const DEFAULT_CONTRACT_TYPE: string = contractTypes.default;
+
 export const SEVERITIES = ["HIGH", "MEDIUM", "LOW"] as const;
 export type Severity = (typeof SEVERITIES)[number];
 

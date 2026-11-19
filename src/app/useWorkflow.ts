@@ -1,25 +1,23 @@
 import { useReducer, useRef, useState } from "react";
-import { contractTypes } from "@/infra/config";
 import { loadHistory, saveHistory } from "@/infra/historyStore";
 import { addEntry, buildEntry } from "@/core/historyEntry";
-import {
-  applyMaskMap,
-  assessContractDocument,
-  maskClauseHeading,
-  splitClauses,
-  splitLongClauses,
-  type Clause,
-  type ScrClause,
-} from "@/core/clauses";
-import { createCanary, plantCanary, type PrivacyMode } from "@/core/gatekeeper";
+import { assessContractDocument } from "@/core/contractGate";
+import { splitClauses, splitLongClauses, type Clause, type ScrClause } from "@/core/clauses";
+import { createCanary, type PrivacyMode } from "@/core/gatekeeper";
 import { buildKeywordScr } from "@/core/missingProtections";
 import { getContractPack } from "@/core/packs";
 import { detectInjections, injectionNotice } from "@/core/recognize/flags";
 import { cleanInvisible } from "@/core/recognize/invisible";
 import { maskText } from "@/features/masking/mask";
 import { buildScrFallbackAnalysis, runHybridAgent } from "@/features/analysis/agent";
-import { DEFAULT_PERSPECTIVE, type Perspective } from "@/core/enums";
+import { DEFAULT_CONTRACT_TYPE, DEFAULT_PERSPECTIVE, type Perspective } from "@/core/enums";
 import { classifyLowConfidenceClauses } from "@/features/analysis/classify";
+import {
+  buildAgentClauseMaps,
+  maskClauseTexts,
+  maskScrHeadings,
+  sameParts,
+} from "@/features/analysis/prepareAnalysis";
 import { readUpload } from "@/features/upload/readFile";
 import { validateFile } from "@/features/upload/validateFile";
 import type { HistoryEntry, MaskResult } from "@/core/types";
@@ -28,8 +26,6 @@ import { flowReducer, initialFlow, type FlowAction } from "./workflowReducer";
 
 const SAMPLE_NAME = "Sample NDA";
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
-const sameParts = (a: readonly Clause[], b: readonly Clause[]) =>
-  a.length === b.length && a.every((c, i) => c.clauseId === b[i].clauseId && c.text === b[i].text);
 
 /**
  * The whole upload -> mask -> review -> analyze flow. Raw text and the placeholder mapping live
@@ -37,7 +33,7 @@ const sameParts = (a: readonly Clause[], b: readonly Clause[]) =>
  */
 export function useWorkflow(notify: (message: string) => void) {
   const [flow, dispatch] = useReducer(flowReducer, initialFlow);
-  const [contractType, setContractType] = useState(contractTypes.default);
+  const [contractType, setContractType] = useState(DEFAULT_CONTRACT_TYPE);
   const [perspective, setPerspective] = useState<Perspective>(DEFAULT_PERSPECTIVE);
   const [privacyMode, setPrivacyMode] = useState<PrivacyMode>("standard");
   const [deviceReady, setDeviceReady] = useState(false);
@@ -57,9 +53,10 @@ export function useWorkflow(notify: (message: string) => void) {
 
   const effectivePrivacyMode: PrivacyMode = deviceReady ? privacyMode : "strict";
 
+  const isCurrent = (id: number) => id === run.current;
   /** Dispatch only while run `id` is still the current one. */
   const send = (id: number, action: FlowAction) => {
-    if (id === run.current) dispatch(action);
+    if (isCurrent(id)) dispatch(action);
   };
 
   const model = useModelSetup({
@@ -153,17 +150,13 @@ export function useWorkflow(notify: (message: string) => void) {
         (done, total) => send(id, { type: "maskProgress", progress: { done, total } }),
         !deviceReady,
       );
-      if (id !== run.current) return;
+      if (!isCurrent(id)) return;
       const parts = splitLongClauses(rawClauseList, result.map.values());
-      const initialScr = buildKeywordScr(parts, contractType);
-      const initialMasked = new Map(
-        parts.map((c) => [c.clauseId, applyMaskMap(c.text, result.map)]),
-      );
       classifiedRef.current = {
         parts,
         scr: classifyLowConfidenceClauses(
-          initialScr,
-          initialMasked,
+          buildKeywordScr(parts, contractType),
+          maskClauseTexts(parts, result.map),
           deviceReady,
           undefined,
           contractType,
@@ -200,7 +193,7 @@ export function useWorkflow(notify: (message: string) => void) {
       });
       return;
     }
-    if (id !== run.current) return;
+    if (!isCurrent(id)) return;
     await processText(raw, id);
   }
 
@@ -215,22 +208,14 @@ export function useWorkflow(notify: (message: string) => void) {
       // Cut again with the reviewed mask: a value the user masked in Review must not be split.
       const rawClauseList = splitLongClauses(headed, masked.map.values());
       const canary = createCanary();
-      const rawClauses = new Map(
-        rawClauseList.map((c) => [c.clauseId, plantCanary(c.text, canary)]),
-      );
-      const maskedClauses = new Map(
-        rawClauseList.map((c) => [c.clauseId, applyMaskMap(c.text, masked.map)]),
-      );
+      const { rawClauses, maskedClauses } = buildAgentClauseMaps(rawClauseList, masked.map, canary);
       const classified = classifiedRef.current;
       const baseScr =
         classified && sameParts(classified.parts, rawClauseList)
           ? await classified.scr
           : buildKeywordScr(rawClauseList, contractType);
-      if (id !== run.current) return;
-      const scrClauses = baseScr.map((c) => ({
-        ...c,
-        heading: maskClauseHeading(c.heading, masked.map),
-      }));
+      if (!isCurrent(id)) return;
+      const scrClauses = maskScrHeadings(baseScr, masked.map);
 
       // Progressive result: show on-device SCR findings immediately while cloud review runs.
       send(id, {
@@ -251,7 +236,7 @@ export function useWorkflow(notify: (message: string) => void) {
         deviceReady,
         onReceipt: (receipt) => send(id, { type: "receipt", receipt }),
       });
-      if (id !== run.current) return;
+      if (!isCurrent(id)) return;
       const entry = buildEntry(res.analysis, masked, {
         id: source.current.id,
         fileName: source.current.name,

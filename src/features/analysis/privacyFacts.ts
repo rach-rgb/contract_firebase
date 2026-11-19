@@ -1,4 +1,5 @@
 import type { PrivacyReceipt } from "@/core/gatekeeper";
+import { ON_DEVICE_MODEL_LABEL } from "@/infra/config";
 
 /** The sharing mode and where the review ran, as label/value pairs for the Privacy summary card. */
 export function privacyFacts(receipt: PrivacyReceipt): { label: string; value: string }[] {
@@ -19,7 +20,7 @@ export function privacyFacts(receipt: PrivacyReceipt): { label: string; value: s
     },
     {
       label: "Reviewed on",
-      value: onDevice ? "This device (Gemini Nano)" : "Gemini in the cloud",
+      value: onDevice ? `This device (${ON_DEVICE_MODEL_LABEL})` : "Gemini in the cloud",
     },
   ];
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { classifyClauseByKeywords, splitClauses, type ScrClause } from "@/core/clauses";
+import { splitClauses, type ScrClause } from "@/core/clauses";
+import { classifyClauseByKeywords } from "@/core/keywordClassifier";
 import type { PrivacyReceiptEntry } from "@/core/gatekeeper";
 import { SAMPLE_NDA } from "@/features/upload/sample";
 import { playbookPosition } from "@/features/analysis/playbook";

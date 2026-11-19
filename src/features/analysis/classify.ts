@@ -2,7 +2,14 @@ import { classifyModel } from "@/infra/firebase";
 import { generate, type GenerateResult, type Generator } from "@/infra/modelCalls";
 import { buildClassifyParams, buildClassifyPrompt } from "@/infra/modelParams";
 import type { ScrClause } from "@/core/clauses";
-import { CONFIDENCES, NO_ISSUE, NO_SEVERITY, SEVERITIES, UNKNOWN_CONFIDENCE } from "@/core/enums";
+import {
+  CONFIDENCES,
+  NO_ISSUE,
+  NO_SEVERITY,
+  SEVERITIES,
+  UNKNOWN_CONFIDENCE,
+  DEFAULT_CONTRACT_TYPE,
+} from "@/core/enums";
 import { classifiableClauseTypes, classifiableIssueCodes, getContractPack } from "@/core/packs";
 import { fitsClause } from "./verify";
 
@@ -28,7 +35,7 @@ export async function classifyLowConfidenceClauses(
   maskedClauses: Map<string, string>,
   deviceReady: boolean,
   model: Generator<GenerateResult> = classifyModel,
-  contractType = "nda",
+  contractType = DEFAULT_CONTRACT_TYPE,
 ): Promise<ScrClause[]> {
   if (!deviceReady) return scrClauses;
 

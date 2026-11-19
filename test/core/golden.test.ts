@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import golden from "../../shared/golden/ndas.json";
-import { assessNdaDocument, splitClauses } from "@/core/clauses";
+import { splitClauses } from "@/core/clauses";
+import { assessNdaDocument } from "@/core/contractGate";
 import { createCanary, guardOutboundText } from "@/core/gatekeeper";
 import { restore } from "@/core/placeholders";
 import { detectInjections } from "@/core/recognize/flags";

@@ -1,3 +1,4 @@
+import { DEFAULT_CONTRACT_TYPE } from "@/core/enums";
 /** Fictional NDA for trying the app without a real contract. */
 export const SAMPLE_NDA = `Mutual Non-Disclosure Agreement
 
@@ -42,7 +43,10 @@ All services and deliverables are provided "AS IS" without warranty of any kind.
 This Agreement shall automatically renew for successive two-year terms unless cancelled 90 days in advance. Service Provider may terminate this Agreement for convenience immediately without prior notice.
 `;
 
-export function getSampleContract(contractType = "nda"): { name: string; text: string } {
+export function getSampleContract(contractType = DEFAULT_CONTRACT_TYPE): {
+  name: string;
+  text: string;
+} {
   if (contractType === "msa") {
     return { name: "Sample MSA", text: SAMPLE_MSA };
   }

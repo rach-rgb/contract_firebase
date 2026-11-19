@@ -95,16 +95,16 @@ flowchart TD
 | 0 | 인젝션 사전 검사 | Rule | 업로드 원문의 조항 (숨은 문자 제거 + NFKC 정규화 후 패턴 매칭, 숨은 텍스트 별도 검출) | 플래그 → 있으면 중단 | `core/recognize/flags.ts` |
 | 0 | 숨은 문자 제거 | Rule | 업로드 원문 | 화면에 보이는 텍스트만 남은 원문 | `core/recognize/invisible.ts` |
 | 2 | 조항 분할 | Rule | 원문 | `Clause[]` (clauseId, heading, text, injectionFlag) | `core/clauses.ts` |
-| 1 | 계약 유형 판별 | Rule | 원문, 조항 수, `contractType` | `pass` / `ambiguous` / `block` | `core/clauses.ts`, `core/packs.ts` |
+| 1 | 계약 유형 판별 | Rule | 원문, 조항 수, `contractType` | `pass` / `ambiguous` / `block` | `core/contractGate.ts`, `core/packs.ts` |
 | 3-a | 정규식 마스킹 | Rule | 원문 | 1차 마스킹 텍스트, 플레이스홀더 맵 (`PARTY`, `CONTACT`, `ID_NUMBER`, `ACCOUNT`, `AMOUNT`) | `features/masking/regexMask.ts` |
 | 3-b | 엔티티 추출 | Nano | 마스킹된 청크 | 추가로 마스킹할 엔티티 | `features/masking/mask.ts` |
 | 3-c | 마커 검토 | User | 마스킹 결과 | 확정된 맵 | `features/masking` |
 | 3-d | 긴 조항 분할 | Rule | 조항, 확정된 맵 | 3,000바이트 초과 조항을 마스킹 값을 자르지 않는 위치에서 `(part N)`으로 분할 | `core/clauses.ts` |
-| 4-a | 키워드 SCR 분류·빠진 조항 검사 | Rule | 조항 원문, `contractType` Pack | 조항당 모든 일치 이슈 행 + 문서 단위 빠진 보호 조항(`clauseId: "DOC"`) | `core/clauses.ts`, `core/missingProtections.ts`, `core/packs.ts` |
+| 4-a | 키워드 SCR 분류·빠진 조항 검사 | Rule | 조항 원문, `contractType` Pack | 조항당 모든 일치 이슈 행 + 문서 단위 빠진 보호 조항(`clauseId: "DOC"`) | `core/keywordClassifier.ts`, `core/keywordRules.ts`, `core/missingProtections.ts`, `core/packs.ts` |
 | 4-b | LOW 조항 재분류 | Nano | 마스킹된 조항 (각 600자), Pack enum 스키마 | 보낸 UNKNOWN 조항만 갱신된 SCR (`DOCUMENT`·인젝션 제외) | `features/analysis/classify.ts` |
 | 5 | 클라우드 1차 호출 (또는 Strict 단발 리뷰) | Cloud / Nano | SCR 목록, 관점, Pack의 `issueDescriptions`(시스템 프롬프트) | Standard: 도구 호출 / Strict: 조건부 멀티턴 또는 JSON 위험 목록 (`PREFER_IN_CLOUD` 실패 시 Nano가 응답) | `features/analysis/agent.ts` |
-| 6-a | `ask_device` | Nano | 원문 조항(Canary 제거, `CHUNK_MAX_CHARS` 상한), `checkId` + Pack의 `checkDescriptions` | `YES` / `NO` / `UNCLEAR` (인젝션 플래그 조항은 차단) | `features/analysis/agent.ts` |
-| 6-b | `get_clause` | Rule | clauseId | 마스킹된 조항 본문 | `features/analysis/agent.ts` |
+| 6-a | `ask_device` | Nano | 원문 조항(Canary 제거, `CHUNK_MAX_CHARS` 상한), `checkId` + Pack의 `checkDescriptions` | `YES` / `NO` / `UNCLEAR` (인젝션 플래그 조항은 차단) | `features/analysis/agentTools.ts` |
+| 6-b | `get_clause` | Rule | clauseId | 마스킹된 조항 본문 | `features/analysis/agentTools.ts` |
 | 7 | Gatekeeper | Rule | 송신 직전 텍스트 | 허용·재마스킹·차단, Receipt 기록 | `core/gatekeeper.ts` |
 | 8 | 클라우드 2차 호출 (Standard) | Cloud | 도구 결과 | `submit_review` (위험 목록) | `features/analysis/agent.ts` |
 | 9 | 결과 검증 (Verifier) | Rule | 위험 목록, Receipt | 추가만 허용·심각도 하한·로컬 판정 복원·플레이북 권고 부착 (`Analysis`) | `features/analysis/verify.ts` |
