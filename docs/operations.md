@@ -20,6 +20,16 @@
 | Gemini API 쿼터 상한 | Google Cloud 콘솔에서 일일 쿼터 확인·제한 | 콘솔 설정 필요 |
 | 입력 토큰 상한 | 청크 분할·예산 (`shared/`), 보조 수단 | 적용 |
 | 공용 계정 로그인 게이트 | Firebase Auth 이메일/비밀번호 공용 계정 1개. 억제 수단 | **미구현** (MVP 이후) |
+| Hosting 보안 헤더 | `firebase.json`: `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`는 시행. CSP는 **Report-Only**로 시작 | 적용 (CSP 시행 전환 필요) |
+| Hosting 캐시·MIME | `index.html`은 `no-cache`, 해시가 붙은 `/assets/**`는 1년 `immutable`. pdf.js worker(`.mjs`)와 `.wasm`은 Content-Type을 명시 | 적용 |
+
+### CSP를 시행으로 바꾸는 절차
+
+배포 환경에서 직접 시험하기 전에는 CSP가 앱을 막을 수 있어 Report-Only로 두었다. 허용 목록: 자체 출처, reCAPTCHA(`www.google.com/recaptcha`, `www.gstatic.com/recaptcha`), Firebase·Gemini API(`*.googleapis.com`), Google Fonts, OCR wasm(`'wasm-unsafe-eval'`).
+
+1. 배포 후 데스크톱 Chrome에서 설정 → 샘플 분석 → PDF·JPG 업로드(OCR) → 결과 → 리포트 다운로드까지 한 번 진행한다.
+2. DevTools 콘솔에 `[Report Only] Refused to ...` 경고가 없는지 본다. 있으면 그 출처를 허용 목록에 더한다.
+3. 경고가 없으면 `firebase.json`의 키를 `Content-Security-Policy`로 바꿔 다시 배포하고 1을 반복한다.
 
 ## 개발 기간 (협업자)
 
