@@ -35,7 +35,7 @@ export function Setup({
       <section className="modes" aria-label="Sharing options">
         <h2>Two ways to share your contract</h2>
         <p>
-          On the next screen, you choose one of these under “What the cloud receives”. If this
+          On the next screen, you choose one of these under “What can the online AI read?”. If this
           device can't run private analysis, only <b>{MODE_TEXT.strict.name}</b> is available.
         </p>
         <ul>

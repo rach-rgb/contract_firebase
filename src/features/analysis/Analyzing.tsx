@@ -27,7 +27,7 @@ export function Analyzing({
       <>
         <h1>Analyzing your contract</h1>
         <p className="lead">
-          The cloud first sees only clause topics.
+          The online AI first sees only clause topics.
           <br />
           Sensitive info is always hidden.
         </p>
@@ -46,7 +46,7 @@ export function Analyzing({
   const pct = total ? (done / total) * 100 : 0;
   return (
     <>
-      <h1>The cloud didn’t reply, so we’re analyzing {WHERE.device.sentence}</h1>
+      <h1>The online AI didn’t reply, so we’re analyzing {WHERE.device.sentence}</h1>
       <p className="lead">
         This quick analysis is shorter and less thorough.
         <br />

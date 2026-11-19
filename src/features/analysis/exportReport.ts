@@ -63,7 +63,7 @@ export function buildReport(report: Report): string {
     report.inferenceSource === "ON_DEVICE"
       ? WHERE.device.label
       : report.source === "cloud"
-        ? `Gemini (${WHERE.cloud.sentence})`
+        ? `Online AI`
         : `Quick analysis ${WHERE.device.sentence}`;
   const lines = [
     `# ${report.title}`,

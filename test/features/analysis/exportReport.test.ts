@@ -25,7 +25,7 @@ describe("buildReport", () => {
 
       - Contract type: NDA
       - Date: 2026-11-12
-      - Analyzed by: Gemini (in the cloud)
+      - Analyzed by: Online AI
 
       ## Findings (2)
 

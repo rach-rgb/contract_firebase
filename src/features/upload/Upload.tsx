@@ -84,7 +84,7 @@ export function Upload({
       <p className="lead">
         Choose the contract type and add your file.
         <br />
-        You can review what will be sent before the analysis.
+        Before anything is sent, you check which names, numbers and amounts are hidden.
       </p>
       <ContractTabs value={contractType} onChange={onContractType} />
       <div className="upload-opts">
@@ -104,8 +104,8 @@ export function Upload({
           </div>
         </div>
         <div>
-          <span className="opt-label">What the cloud receives</span>
-          <div className="seg" role="group" aria-label="What the cloud receives">
+          <span className="opt-label">What can the online AI read?</span>
+          <div className="seg" role="group" aria-label="What can the online AI read?">
             <button
               type="button"
               aria-pressed={privacyMode === "strict"}

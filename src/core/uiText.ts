@@ -6,10 +6,10 @@ import type { RiskEvidence } from "./types";
  * docs/ui-glossary.md; change a word here, not in the screens.
  */
 
-/** Where data is handled. Always written as a pair: "on this device" / "in the cloud". */
+/** Where data is handled. Always written as a pair: "on this device" / "online". */
 export const WHERE = {
   device: { sentence: "on this device", label: "On this device" },
-  cloud: { sentence: "in the cloud", label: "In the cloud" },
+  cloud: { sentence: "online", label: "Online" },
 } as const;
 
 /** Rail steps, in order. */
@@ -28,16 +28,18 @@ export const MODE_TEXT: Record<
 > = {
   strict: {
     name: "Topics only",
-    summary: "The cloud gets only each clause's topic and risk level.",
+    summary:
+      "The online AI reads only each clause's topic and risk level. Your contract's wording stays on this device.",
     detail:
-      "The cloud sees only the topic and risk level of each clause. The wording of your contract never leaves this device.",
+      "The online AI sees only the topic and risk level of each clause. The wording of your contract never leaves this device.",
     tip: "The wording of your contract stays on this device",
   },
   standard: {
     name: "Topics and text",
-    summary: "The cloud also gets clause text, with sensitive info hidden, when it needs it.",
+    summary:
+      "The online AI also reads the clause text, with names, numbers and amounts hidden. Suggestions are more detailed.",
     detail:
-      "Names, numbers and amounts are hidden first. The cloud can then ask to read a clause with those values hidden, which gives more detailed suggestions.",
+      "Names, numbers and amounts are hidden first. The online AI can then ask to read a clause with those values hidden, which gives more detailed suggestions.",
     tip: "Sends clause text with sensitive info hidden, when needed",
   },
 };
@@ -73,12 +75,12 @@ export const EVIDENCE_LABEL: Record<RiskEvidence, string> = {
  * a step without a phrase shows GENERIC_STEP.
  */
 export const STEP_PHRASES: Record<string, string> = {
-  initial_scr: "Sending clause topics to the cloud",
-  get_clause: "The cloud asked to read a clause",
+  initial_scr: "Sending clause topics to the online AI",
+  get_clause: "The online AI asked to read a clause",
   ask_device: `Checking a clause ${WHERE.device.sentence}`,
   on_device_review: `Reviewing ${WHERE.device.sentence}`,
   verifier: `Cross-checking the results ${WHERE.device.sentence}`,
-  cloud_model_switch: "Trying a backup reviewer in the cloud",
+  cloud_model_switch: "Trying a backup online reviewer",
   cloud_fallback: `Switching to a review ${WHERE.device.sentence}`,
 };
 export const GENERIC_STEP = "Working…";

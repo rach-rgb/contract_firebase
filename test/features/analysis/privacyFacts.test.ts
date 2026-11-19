@@ -15,8 +15,11 @@ const receipt = (over: Partial<PrivacyReceipt>): PrivacyReceipt => ({
 describe("privacyFacts", () => {
   it("shows the mode and a cloud review location", () => {
     expect(privacyFacts(receipt({ mode: "strict", inferenceSource: "IN_CLOUD" }))).toEqual([
-      { label: "Shared with the cloud", value: "Topics only: the cloud got only clause topics" },
-      { label: "Reviewed", value: "By Gemini in the cloud" },
+      {
+        label: "Shared with the online AI",
+        value: "Topics only: the online AI got only clause topics",
+      },
+      { label: "Reviewed", value: "By the online AI" },
     ]);
   });
 

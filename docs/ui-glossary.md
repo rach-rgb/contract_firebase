@@ -13,10 +13,10 @@
 | 쓰지 않음 | 쓴다 |
 |---|---|
 | on-device | **on this device** (문장), **On this device** (라벨) |
-| cloud (명사 단독) | **in the cloud** (문장), **In the cloud** (라벨) |
+| cloud, in the cloud | **online** (문장·라벨 모두), AI를 가리킬 때는 **the online AI**. 클라우드는 사용자에게 저장소·서버로 들린다. 실제로 일어나는 일은 "온라인 AI가 읽는다"이다 |
 | Gemini Nano, Prompt API, "AI on this device" | **private analysis** (기기에서 하는 분석 전체: 가리기, 조항 검토). 설명은 짧게: "hide names, numbers and amounts before anything goes to the cloud" |
 
-결과 표의 **Checked** 열은 아이콘으로 구분한다: 노트북 아이콘 = on this device, 구름 아이콘 = in the cloud.
+결과 표의 **Checked** 열은 아이콘으로 구분한다: 노트북 아이콘 = on this device, 구름 아이콘 = online.
 
 ## 용어 대체
 
@@ -28,7 +28,7 @@
 | placeholder | **label** (예: `[PARTY_1]`) | |
 | Marker / Eraser | **Hide / Show** | 도구가 하는 일을 이름으로 쓴다 |
 | pattern rule / on-device model (탐지 출처) | **a built-in rule / an automatic check** | |
-| What the cloud sees | **Hidden version** (반대편은 **Original**) | 클라우드를 언급하지 않아도 의미가 통한다 |
+| What the cloud sees | **Hidden version** (반대편은 **Original**) | 〃 |
 | Hybrid analysis | **Analyzing your contract** | |
 | We are | **Our role** | |
 | Strict | **Topics only** | 아래 "공유 방식" 참고 |

@@ -14,13 +14,13 @@ export function privacyFacts(receipt: PrivacyReceipt): { label: string; value: s
     receipt.mode === "strict"
       ? usedAskDevice
         ? `${mode}: some questions were answered ${WHERE.device.sentence} (no contract text sent)`
-        : `${mode}: the cloud got only clause topics`
+        : `${mode}: the online AI got only clause topics`
       : `${mode}: clause topics, plus clause text with sensitive info hidden when needed`;
   return [
-    { label: "Shared with the cloud", value: sharedValue },
+    { label: "Shared with the online AI", value: sharedValue },
     {
       label: "Reviewed",
-      value: onDevice ? WHERE.device.label : "By Gemini in the cloud",
+      value: onDevice ? WHERE.device.label : "By the online AI",
     },
   ];
 }

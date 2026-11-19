@@ -21,7 +21,7 @@ Stack, inference modes, on-device limits, data flow and platform expansion: [doc
 ## Language
 
 - UI text and LLM responses are English-first. System prompts must instruct the model to answer in English regardless of the contract's language, unless a requirement says otherwise.
-- UI wording follows [docs/ui-glossary.md](docs/ui-glossary.md): no developer terms (SCR, ask_device, step names, masking, placeholder, Strict/Standard, "AI on this device") on screen; say "on this device" / "in the cloud". Shared phrases live in `src/core/uiText.ts`.
+- UI wording follows [docs/ui-glossary.md](docs/ui-glossary.md): no developer terms (SCR, ask_device, step names, masking, placeholder, Strict/Standard, "AI on this device") on screen; say "on this device" / "online". Shared phrases live in `src/core/uiText.ts`.
 - Documents in `docs/` are written in Korean.
 - Pull request titles and descriptions are written in Korean.
 

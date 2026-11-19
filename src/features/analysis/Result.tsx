@@ -118,16 +118,16 @@ export function Result({
           const reason = analysis.fallbackReason ?? receipt?.fallbackReason;
           const title =
             reason === "quota"
-              ? "Daily cloud quota reached."
+              ? "Daily online AI limit reached."
               : reason === "timeout"
-                ? "Cloud review timed out."
-                : "Cloud analysis wasn’t available.";
+                ? "Online review timed out."
+                : "Online analysis wasn’t available.";
           return (
             <Callout kind="warn" title={title}>
               Showing the review made {WHERE.device.sentence} instead. It was done one part at a
               time, so it may miss issues or have fewer suggested changes.{" "}
               <button className="btn text" onClick={onRetry}>
-                Try the cloud again
+                Try online again
               </button>
             </Callout>
           );

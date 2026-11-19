@@ -32,8 +32,8 @@ export function ClauseTable({
       <summary>Clauses reviewed ({groups.length})</summary>
       {strict && (
         <p className="opt-hint">
-          {MODE_TEXT.strict.name}: clause headings and text stay {WHERE.device.sentence}; the cloud
-          got only each clause's topic.
+          {MODE_TEXT.strict.name}: clause headings and text stay {WHERE.device.sentence}; the online
+          AI got only each clause's topic.
         </p>
       )}
       <div className="clauses-table-wrap">
