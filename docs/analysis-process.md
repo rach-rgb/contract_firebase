@@ -33,7 +33,7 @@ flowchart TD
     MASKN["3-b. 엔티티 추출 마스킹<br/>청크 단위<br/>[Nano]"]:::nano
     REVIEW["3-c. 마커 검토·편집<br/>[User]"]:::user
     KW["4-a. 키워드 SCR 분류<br/>classifyClauseByKeywords<br/>[Rule]"]:::rule
-    NANOC["4-b. LOW 확신도 조항 재분류<br/>최대 6개, 백그라운드<br/>[Nano]"]:::nano
+    NANOC["4-b. UNKNOWN 확신도 조항 재분류<br/>최대 6개, 백그라운드<br/>[Nano]"]:::nano
     PRE["로컬 SCR 결과를 먼저 표시<br/>buildScrFallbackAnalysis<br/>[Rule]"]:::rule
     G1["7. Gatekeeper: 초기 SCR 검사<br/>[Rule]"]:::rule
     TOOLS{"도구 종류"}:::rule
@@ -101,7 +101,7 @@ flowchart TD
 | 3-c | 마커 검토 | User | 마스킹 결과 | 확정된 맵 | `features/masking` |
 | 3-d | 긴 조항 분할 | Rule | 조항, 확정된 맵 | 3,000바이트 초과 조항을 마스킹 값을 자르지 않는 위치에서 `(part N)`으로 분할 | `core/clauses.ts` |
 | 4-a | 키워드 SCR 분류·빠진 조항 검사 | Rule | 조항 원문, `contractType` Pack | 조항당 모든 일치 이슈 행 + 문서 단위 빠진 보호 조항(`clauseId: "DOC"`) | `core/clauses.ts`, `core/missingProtections.ts`, `core/packs.ts` |
-| 4-b | LOW 조항 재분류 | Nano | 마스킹된 조항 (각 600자), Pack enum 스키마 | 보낸 LOW 조항만 갱신된 SCR (`DOCUMENT`·인젝션 제외) | `features/analysis/classify.ts` |
+| 4-b | LOW 조항 재분류 | Nano | 마스킹된 조항 (각 600자), Pack enum 스키마 | 보낸 UNKNOWN 조항만 갱신된 SCR (`DOCUMENT`·인젝션 제외) | `features/analysis/classify.ts` |
 | 5 | 클라우드 1차 호출 (또는 Strict 단발 리뷰) | Cloud / Nano | SCR 목록, 관점, Pack의 `issueDescriptions`(시스템 프롬프트) | Standard: 도구 호출 / Strict: 조건부 멀티턴 또는 JSON 위험 목록 (`PREFER_IN_CLOUD` 실패 시 Nano가 응답) | `features/analysis/agent.ts` |
 | 6-a | `ask_device` | Nano | 원문 조항(Canary 제거, `CHUNK_MAX_CHARS` 상한), `checkId` + Pack의 `checkDescriptions` | `YES` / `NO` / `UNCLEAR` (인젝션 플래그 조항은 차단) | `features/analysis/agent.ts` |
 | 6-b | `get_clause` | Rule | clauseId | 마스킹된 조항 본문 | `features/analysis/agent.ts` |
@@ -113,7 +113,7 @@ flowchart TD
 
 - **NDA 판별**: 제목 +3, 당사자 용어 +2, 비밀정보 정의 +2, 표준 예외 +1, 반환·파기 +1, 조항 3개 이상 +1. 6점 이상이거나 4점 이상이고 감점이 없으면 `pass`(단, 문서 앞 400자에 다른 계약 유형 제목이 있고 NDA 제목이 없으면 `ambiguous`), 제목이 있거나 2점 이상이면 `ambiguous`, 그 외 `block`. 이력서·청구서·개인정보처리방침 용어는 감점 신호.
 - **키워드 SCR 분류**: 일방 변경, 위약금, 영구 존속, 잔여 조항, 권유 금지, 과도한 정의, 담보 없는 금지명령 중 일치하는 모든 규칙을 조항별 행으로 만들고, 반환·파기 의무, 표준 예외, 강제 공개 사전 통지가 문서 전체에 없으면 `DOC` 행으로 추가한다.
-- **검증 턴 강제 (`needsClauseVerification`)**: SCR에 `severity: HIGH` 또는 `confidence: LOW` 조항이 있으면 검증이 필요한 것으로 판단한다(`needsClauseVerification(scrClauses)`). 사용 가능한 기기 도구가 있으면 1차 호출에서 `ask_device`·`get_clause`(Strict에서는 `ask_device`만)를 강제하고, 2차 호출은 `submit_review`만 허용한다 (`MAX_TURNS = 2`).
+- **검증 턴 강제 (`needsClauseVerification`)**: SCR에 `severity: HIGH` 또는 `confidence: LOW`/`UNKNOWN` 조항이 있으면 검증이 필요한 것으로 판단한다(`needsClauseVerification(scrClauses)`). 사용 가능한 기기 도구가 있으면 1차 호출에서 `ask_device`·`get_clause`(Strict에서는 `ask_device`만)를 강제하고, 2차 호출은 `submit_review`만 허용한다 (`MAX_TURNS = 2`).
 - **Gatekeeper**: 원문 조항 맵(`rawClauses`)이 실수로 클라우드 송신 경로에 섞이는 것을 감지하는 Canary tripwire 검출, 알려진 비밀값·이메일·URL·조직명(`shared/masking-rules.json`의 `PARTY` 규칙)·4자리 이상 숫자(단독 4자리 연도 `19xx`/`20xx` 제외) 재마스킹, 본문 4,096바이트 상한(초기 SCR은 16,384바이트, 초과 시 발견 없는 조항을 축약). 4개를 넘는 `get_clause`, 인젝션 플래그 조항(`get_clause`·`ask_device` 모두)은 거부.
 
 ## 모드별 차이 및 Strict 경로 분기
@@ -122,12 +122,12 @@ flowchart TD
 |------|-----------------|--------|
 | 클라우드로 가는 것 | SCR(heading 포함) + 요청한 마스킹 조항 (최대 4개) + `ask_device` 응답(`YES`/`NO`/`UNCLEAR`) | SCR만 (heading 제외, 계약서 본문 0바이트) + 조건부 `ask_device` 응답(질문당 `YES`/`NO`/`UNCLEAR` 1값) |
 | `get_clause` | 허용 (Gatekeeper 통과 시) | 차단 |
-| `ask_device` | 허용 (Nano 준비 시) | Nano 준비됨 + 확인 필요 조항(`HIGH` / `LOW` 확신도) 있을 때만 허용 |
+| `ask_device` | 허용 (Nano 준비 시) | Nano 준비됨 + 확인 필요 조항(`HIGH` 위험 / `LOW`·`UNKNOWN` 확신도) 있을 때만 허용 |
 | 온디바이스 모델 없음 | Strict로 강제 전환 (정규식 마스킹 결과는 외부로 보내지 않음) | 클라우드 단발 JSON 리뷰(`ONLY_IN_CLOUD`)로 실행 |
 
 ### Strict 모드 상세 경로 표
 
-| Nano 상태 (`deviceReady`) | 확인 필요 조항 (`HIGH` 위험 / `LOW` 확신도) | 실행 경로 |
+| Nano 상태 (`deviceReady`) | 확인 필요 조항 (`HIGH` 위험 / `LOW`·`UNKNOWN` 확신도) | 실행 경로 |
 |---|---|---|
 | 준비됨 | 있음 (`needsClauseVerification === true`) | 클라우드 멀티턴(`ONLY_IN_CLOUD`) + `ask_device`. 클라우드 실패·타임아웃 시 온디바이스 예산 이내면 Nano 직접 리뷰(`createStrictOnDeviceModel`, 초기 SCR 텍스트만 전달)로 대체 |
 | 준비됨 | 없음, 온디바이스 예산 이내 | PR #28 `PREFER_IN_CLOUD` 단발 JSON 리뷰 (`onDeviceParams` 자동 전환) |

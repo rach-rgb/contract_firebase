@@ -7,7 +7,7 @@ import { restore, splitPlaceholders } from "@/core/placeholders";
 import { Callout } from "@/components/Callout";
 import { SeverityMark } from "@/components/Severity";
 import { contractTypes } from "@/infra/config";
-import type { Perspective } from "./agent";
+import { NO_SEVERITY, type Perspective } from "@/core/enums";
 import { ClauseTable } from "./ClauseTable";
 import { groupScrRows } from "./clauseView";
 import { SEVERITY_LABEL, type Report } from "./exportReport";
@@ -88,7 +88,7 @@ export function Result({
         rows: g.rows.map((r) => ({
           topic: typeLabel(r.clauseType),
           finding: issueLabel(r.issueCode),
-          risk: r.severity === "NONE" ? "None" : SEVERITY_LABEL[r.severity],
+          risk: r.severity === NO_SEVERITY ? "None" : SEVERITY_LABEL[r.severity],
         })),
       })),
     });

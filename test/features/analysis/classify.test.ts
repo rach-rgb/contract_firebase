@@ -14,7 +14,7 @@ describe("classifyLowConfidenceClauses", () => {
       clauseType: "OTHER",
       issueCode: "NONE",
       severity: "NONE",
-      confidence: "LOW",
+      confidence: "UNKNOWN",
       injectionFlag: false,
     },
     {
@@ -28,7 +28,7 @@ describe("classifyLowConfidenceClauses", () => {
     },
   ];
 
-  it("updates LOW-confidence clauses with valid Nano classifications", async () => {
+  it("updates UNKNOWN-confidence clauses with valid Nano classifications", async () => {
     const fakeModel = {
       generateContent: vi.fn().mockResolvedValue({
         response: {
@@ -63,6 +63,14 @@ describe("classifyLowConfidenceClauses", () => {
       confidence: "HIGH",
     });
     expect(out[1]).toEqual(base[1]);
+  });
+
+  it("does not send a clause the model already judged, even with LOW confidence", async () => {
+    const judged: ScrClause[] = [{ ...base[0], confidence: "LOW" }];
+    const model = { generateContent: vi.fn() };
+    const out = await classifyLowConfidenceClauses(judged, new Map(), true, model);
+    expect(model.generateContent).not.toHaveBeenCalled();
+    expect(out).toEqual(judged);
   });
 
   const nanoSays = (clauses: object[]) => ({

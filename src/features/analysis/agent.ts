@@ -13,8 +13,8 @@ import {
   buildAgentTurnToolsConfig,
   buildAskDevicePrompt,
   buildStrictOnDeviceParams,
-  type Perspective,
 } from "@/infra/modelParams";
+import { DEFAULT_PERSPECTIVE, type Perspective } from "@/core/enums";
 import { CLOUD_FALLBACK_MODEL, CLOUD_MODEL, ON_DEVICE_MAX_TOTAL_CHARS } from "@/infra/config";
 import type { Analysis, CloudFallbackReason, InferenceSourceType } from "@/core/types";
 import { countClauses, type ScrClause } from "@/core/clauses";
@@ -30,7 +30,6 @@ import { buildScrPayload, MAX_SCR_PAYLOAD_BYTES, needsClauseVerification } from 
 import { verifyReview } from "./verify";
 
 export { needsClauseVerification };
-export type { Perspective };
 
 export interface AgentOptions {
   scrClauses: ScrClause[];
@@ -205,7 +204,7 @@ export function shouldForceVerificationTurn(
 /** Build a fallback Analysis directly from the on-device SCR when cloud agent fails. */
 export function buildScrFallbackAnalysis(
   scrClauses: ScrClause[],
-  perspective: Perspective = "MUTUAL",
+  perspective: Perspective = DEFAULT_PERSPECTIVE,
   fallbackReason?: CloudFallbackReason,
   contractType = "nda",
 ): Analysis {

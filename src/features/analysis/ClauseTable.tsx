@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { ScrClause } from "@/core/clauses";
+import { NO_SEVERITY } from "@/core/enums";
 import { issueLabel, typeLabel } from "@/core/labels";
 import { SeverityMark } from "@/components/Severity";
 import { groupScrRows } from "./clauseView";
@@ -43,7 +44,7 @@ export function ClauseTable({
                   <td>{typeLabel(r.clauseType)}</td>
                   <td>{issueLabel(r.issueCode)}</td>
                   <td>
-                    {r.severity === "NONE" ? (
+                    {r.severity === NO_SEVERITY ? (
                       <span className="sev-none">None</span>
                     ) : (
                       <SeverityMark severity={r.severity} />

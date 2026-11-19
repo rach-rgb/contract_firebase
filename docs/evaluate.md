@@ -251,7 +251,7 @@ npm run eval:update   # 결과를 다시 저장 (eval/results/<평가>.json)
 
 ### 계약서 개수: 골든 NDA 20개 + ContractNLI 607개
 
-- **Strict 라우팅 비율 (골든 20건 + ContractNLI 607건)**: 키워드 SCR 생성 후 확인 필요 조항(`severity: HIGH` 또는 `confidence: LOW`) 유무와 온디바이스 3,000 토큰 예산(`ON_DEVICE_MAX_TOTAL_CHARS = 6,000자`) 적합 여부를 측정한다.
+- **Strict 라우팅 비율 (골든 20건 + ContractNLI 607건)**: 키워드 SCR 생성 후 확인 필요 조항(`severity: HIGH` 또는 `confidence: LOW`/`UNKNOWN`) 유무와 온디바이스 3,000 토큰 예산(`ON_DEVICE_MAX_TOTAL_CHARS = 6,000자`) 적합 여부를 측정한다.
 - **Verifier·Gatekeeper 적대적 시나리오 (골든 20건)**: 각 문서의 SCR에 대해 ① 미조사 조항에 새 이슈 추가 시도(환각), ② `ask_device` 로컬 확인 기록이 있을 때 새 이슈 추가, ③ 로컬 발견 전체 누락, ④ 심각도 하향(`LOW`) 시도, ⑤ 플레이북 권고 문구 그대로 복붙(`echoesPlaybook`), ⑥ Canary가 심어진 `rawClauses` 본문이 아웃바운드로 새는 시도를 주입해 방어율을 측정한다.
 
 ### 결과 (eval/results/agent-safety-and-routing.json)
@@ -270,7 +270,7 @@ npm run eval:update   # 결과를 다시 저장 (eval/results/<평가>.json)
 | 플레이북 문구 복붙을 표준 이슈 정의로 치환 (`playbookEchoesReplaced`) | **20 / 20 (100%)** |
 | `rawClauses` Canary tripwire 아웃바운드 차단 (`canaryLeaksBlocked`) | **20 / 20 (100%)** |
 
-- 실제 계약서에서는 키워드 SCR 단계에서 `LOW` 확신도(미분류 `OTHER` 조항)나 `HIGH` 위험 조항이 거의 항상 1개 이상 나오므로(ContractNLI 607건 중 605건, 99.67%), 온디바이스 모델이 준비된 Strict 모드에서는 대부분 **클라우드 멀티턴 + `ask_device` 경로**를 탄다. `PREFER_IN_CLOUD` 단발 경로는 모든 조항이 명확하고 고위험이 없는 경우(2건, 0.33%)에만 실행되며, 대신 클라우드가 실패하거나 타임아웃될 때는 **88.96%(540건)**의 계약서가 온디바이스 예산 안에 들어와 Nano 직접 리뷰(`createStrictOnDeviceModel`, 초기 SCR 텍스트만 전달)로 대체된다.
+- 실제 계약서에서는 키워드 SCR 단계에서 `UNKNOWN` 확신도(미분류 `OTHER` 조항)나 `HIGH` 위험 조항이 거의 항상 1개 이상 나오므로(ContractNLI 607건 중 605건, 99.67%), 온디바이스 모델이 준비된 Strict 모드에서는 대부분 **클라우드 멀티턴 + `ask_device` 경로**를 탄다. `PREFER_IN_CLOUD` 단발 경로는 모든 조항이 명확하고 고위험이 없는 경우(2건, 0.33%)에만 실행되며, 대신 클라우드가 실패하거나 타임아웃될 때는 **88.96%(540건)**의 계약서가 온디바이스 예산 안에 들어와 Nano 직접 리뷰(`createStrictOnDeviceModel`, 초기 SCR 텍스트만 전달)로 대체된다.
 
 ## 앞으로
 

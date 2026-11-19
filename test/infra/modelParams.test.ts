@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CHUNK_MAX_CHARS, playbook, prompts, scr } from "@/infra/config";
+import { getContractPack } from "@/core/packs";
+import { CHUNK_MAX_CHARS } from "@/infra/config";
 import {
   buildAgentModelParams,
   buildAgentSystemInstruction,
@@ -15,7 +16,7 @@ describe("buildAgentSystemInstruction", () => {
   it.each(perspectives)("never sends playbook remedies to the cloud (%s)", (perspective) => {
     for (const strict of [true, false]) {
       const text = buildAgentSystemInstruction(perspective, strict);
-      for (const entry of Object.values(playbook as Record<string, Record<string, string>>)) {
+      for (const entry of Object.values(getContractPack("nda").playbook)) {
         for (const line of Object.values(entry)) expect(text).not.toContain(line);
       }
     }
@@ -23,7 +24,7 @@ describe("buildAgentSystemInstruction", () => {
 
   it("defines every issue code and states the user's side", () => {
     const text = buildAgentSystemInstruction("RECEIVING", true);
-    for (const [code, meaning] of Object.entries(scr.issueDescriptions)) {
+    for (const [code, meaning] of Object.entries(getContractPack("nda").issueDescriptions)) {
       expect(text).toContain(`- ${code}: ${meaning}`);
     }
     expect(text).toContain("The user is the Receiving Party");
@@ -39,8 +40,8 @@ describe("buildAgentSystemInstruction", () => {
   it("builds ask_device prompt from shared prompts, checkDescriptions, and CHUNK_MAX_CHARS budget", () => {
     const longClause = "A".repeat(CHUNK_MAX_CHARS + 500);
     const prompt = buildAskDevicePrompt(longClause, "HAS_RESIDUALS_EXCEPTION");
-    expect(prompt).toContain(prompts.askDevice);
-    expect(prompt).toContain(scr.checkDescriptions.HAS_RESIDUALS_EXCEPTION);
+    expect(prompt).toContain(getContractPack("nda").prompts.askDevice);
+    expect(prompt).toContain(getContractPack("nda").checkDescriptions.HAS_RESIDUALS_EXCEPTION);
     expect(prompt).toContain("A".repeat(CHUNK_MAX_CHARS));
     expect(prompt).not.toContain("A".repeat(CHUNK_MAX_CHARS + 1));
   });

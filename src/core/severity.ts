@@ -1,6 +1,9 @@
-import type { Severity } from "@/core/types";
+import { SEVERITIES, type Severity } from "@/core/enums";
 
-const SEVERITY_ORDER: Record<Severity, number> = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+const SEVERITY_ORDER = Object.fromEntries(SEVERITIES.map((s, i) => [s, i])) as Record<
+  Severity,
+  number
+>;
 
 /** Highest severity first; items of equal severity keep their order. */
 export function bySeverity<T extends { severity: Severity }>(items: readonly T[]): T[] {
@@ -10,7 +13,7 @@ export function bySeverity<T extends { severity: Severity }>(items: readonly T[]
 export function countBySeverity(
   risks: readonly { severity: Severity }[],
 ): Record<Severity, number> {
-  const counts = { HIGH: 0, MEDIUM: 0, LOW: 0 };
+  const counts = Object.fromEntries(SEVERITIES.map((s) => [s, 0])) as Record<Severity, number>;
   for (const r of risks) counts[r.severity]++;
   return counts;
 }

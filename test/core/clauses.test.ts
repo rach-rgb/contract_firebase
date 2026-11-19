@@ -93,6 +93,21 @@ Liquidated damages of USD 500,000 apply.`;
     });
   });
 
+  it("marks a clause no rule matched as UNKNOWN, not LOW", () => {
+    const rows = classifyClauseByKeywords({
+      clauseId: "C9",
+      heading: "9. Misc",
+      text: "The parties shall cooperate in good faith.",
+      injectionFlag: false,
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      clauseType: "OTHER",
+      issueCode: "NONE",
+      confidence: "UNKNOWN",
+    });
+  });
+
   it("returns one row per finding when a clause carries several issues", () => {
     const rows = classifyClauseByKeywords({
       clauseId: "C4",

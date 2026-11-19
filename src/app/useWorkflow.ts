@@ -17,11 +17,8 @@ import { getContractPack } from "@/core/packs";
 import { detectInjections, injectionNotice } from "@/core/recognize/flags";
 import { cleanInvisible } from "@/core/recognize/invisible";
 import { maskText } from "@/features/masking/mask";
-import {
-  buildScrFallbackAnalysis,
-  runHybridAgent,
-  type Perspective,
-} from "@/features/analysis/agent";
+import { buildScrFallbackAnalysis, runHybridAgent } from "@/features/analysis/agent";
+import { DEFAULT_PERSPECTIVE, type Perspective } from "@/core/enums";
 import { classifyLowConfidenceClauses } from "@/features/analysis/classify";
 import { readUpload } from "@/features/upload/readFile";
 import { validateFile } from "@/features/upload/validateFile";
@@ -41,7 +38,7 @@ const sameParts = (a: readonly Clause[], b: readonly Clause[]) =>
 export function useWorkflow(notify: (message: string) => void) {
   const [flow, dispatch] = useReducer(flowReducer, initialFlow);
   const [contractType, setContractType] = useState(contractTypes.default);
-  const [perspective, setPerspective] = useState<Perspective>("MUTUAL");
+  const [perspective, setPerspective] = useState<Perspective>(DEFAULT_PERSPECTIVE);
   const [privacyMode, setPrivacyMode] = useState<PrivacyMode>("standard");
   const [deviceReady, setDeviceReady] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory);

@@ -1,13 +1,22 @@
-import type { Perspective } from "@/infra/modelParams";
 import type { ScrClause } from "@/core/clauses";
+import {
+  ANY_CLAUSE_ISSUE,
+  INJECTION_ISSUE,
+  NO_ISSUE,
+  NO_SEVERITY,
+  SEVERITIES,
+  type Perspective,
+  type Severity,
+} from "@/core/enums";
 import type { PrivacyReceiptEntry } from "@/core/gatekeeper";
 import { getContractPack } from "@/core/packs";
-import type { Risk, RiskEvidence, Severity } from "@/core/types";
+import type { Risk, RiskEvidence } from "@/core/types";
 import { issueDescription, playbookPosition, playbookTexts } from "./playbook";
 
-const SEVERITY_RANK: Record<Severity, number> = { HIGH: 0, MEDIUM: 1, LOW: 2 };
-const ANY_CLAUSE_ISSUE = "OTHER_RISK";
-const INJECTION_ISSUE = "PROMPT_INJECTION_DETECTED";
+const SEVERITY_RANK = Object.fromEntries(SEVERITIES.map((s, i) => [s, i])) as Record<
+  Severity,
+  number
+>;
 // A model "issue" sharing this much of its wording with a playbook line is treated as a copy.
 const ECHO_OVERLAP = 0.8;
 
@@ -92,7 +101,7 @@ export function fitsClause(
   return !allowed || allowed.includes(issueCode);
 }
 
-const hasFinding = (c: ScrClause) => c.severity !== "NONE" && c.issueCode !== "NONE";
+const hasFinding = (c: ScrClause) => c.severity !== NO_SEVERITY && c.issueCode !== NO_ISSUE;
 
 const words = (s: string) =>
   new Set(
@@ -146,7 +155,7 @@ export function verifyReview(
   const contractType = ctx.contractType ?? "nda";
   const pack = getContractPack(contractType);
   const issueCodes = new Set<string>(pack.issueCodes);
-  const severities = new Set<string>(pack.severities);
+  const severities = new Set<string>(SEVERITIES);
 
   // A clause can have several SCR rows (one per finding).
   const rowsByClause = new Map<string, ScrClause[]>();
