@@ -14,5 +14,6 @@ NDA 계약서 분석 Web App (Firebase AI Logic) 설계 문서 모음.
 | [ui-ux.md](ui-ux.md) | UI/UX 개선안, 시각 언어, 단계별 개선 (프로토타입: [design/prototype.html](design/prototype.html), 계약서 유형·마스크 편집·사용 기록 시안: [design/proposals/](design/proposals/)) |
 | [ui-glossary.md](ui-glossary.md) | 화면 문구 용어 규칙(SCR·on-device·masking 등 대체어), 공유 방식 이름, 공통 문구 상수 위치 |
 | [evaluate.md](evaluate.md) | 실제 공개 계약서(ContractNLI, CUAD) 다운로드, 평가 스크립트 작성 규칙, 주입 탐지 평가 |
+| [mobile.md](mobile.md) | Android / iOS 확장 계획: Capacitor 셸 + 네이티브 온디바이스 플러그인, CI 자동 빌드, 테스트·디버깅 방법 |
 | [hackathon.md](hackathon.md) | #BuildHybridAI 2026 해커톤 요구사항 / 심사 기준 / 제출 체크리스트 |
 | [devpost.md](devpost.md) | Devpost 제출용 영문 설명문 초안 |
