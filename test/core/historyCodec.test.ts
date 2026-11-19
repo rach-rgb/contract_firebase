@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COOKIE_VALUE_BUDGET, decodeHistory, encodeHistory } from "@/core/historyCodec";
+import { HISTORY_VALUE_BUDGET, decodeHistory, encodeHistory } from "@/core/historyCodec";
 import { HISTORY_CAP } from "@/core/historyEntry";
 import type { HistoryEntry } from "@/core/types";
 import { entry } from "./historyFixtures";
@@ -20,7 +20,7 @@ describe("history cookie encoding", () => {
   it("always fits the cookie budget and keeps the newest entries", () => {
     const list = Array.from({ length: 12 }, (_, i) => entry(i));
     const value = encodeHistory(list);
-    expect(value.length).toBeLessThanOrEqual(COOKIE_VALUE_BUDGET);
+    expect(value.length).toBeLessThanOrEqual(HISTORY_VALUE_BUDGET);
     const back = decodeHistory(value);
     expect(back.length).toBeLessThanOrEqual(HISTORY_CAP);
     expect(back.length).toBeGreaterThanOrEqual(4);

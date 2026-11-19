@@ -8,7 +8,7 @@ export const TITLE_MAX = 60;
 
 /**
  * A file name can carry party names. Replace any word that is part of a masked value with that
- * value's placeholder, so the title is safe to keep in a cookie.
+ * value's placeholder, so the title is safe to keep in the saved history.
  */
 export function maskTitle(fileName: string, map: ReadonlyMap<string, string>): string {
   const wordToPlaceholder = new Map<string, string>();
