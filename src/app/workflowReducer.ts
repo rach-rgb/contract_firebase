@@ -23,8 +23,6 @@ export interface FlowState {
   /** The history entry of the analysis on screen: its title, date and type label the report file. */
   current: HistoryEntry | null;
   maskProgress: Progress;
-  fallbackProgress: Progress;
-  fallingBack: boolean;
   /** Status line while reading a file (PDF pages, OCR). */
   note: string;
   /** Masked SCR shown in "Clauses reviewed". Memory only; never saved to history. */
@@ -50,8 +48,6 @@ export type FlowAction =
   | { type: "maskDone"; masked: MaskResult }
   | { type: "maskEdited"; masked: MaskResult }
   | { type: "analyzeStart" }
-  | { type: "fallingBack" }
-  | { type: "fallbackProgress"; progress: Progress }
   | { type: "analyzeDone"; analysis: Analysis; entry: HistoryEntry; receipt?: PrivacyReceipt }
   | { type: "ambiguous"; gate: NdaGateResult }
   | { type: "ambiguousClear" }
@@ -67,8 +63,6 @@ export const initialFlow: FlowState = {
   analysis: null,
   current: null,
   maskProgress: NO_PROGRESS,
-  fallbackProgress: NO_PROGRESS,
-  fallingBack: false,
   note: "",
   scrClauses: [],
   ambiguousGate: null,
@@ -89,7 +83,6 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
         stage: action.next,
         masked: null,
         analysis: null,
-        fallingBack: false,
         error: null,
         scrClauses: [],
         ambiguousGate: null,
@@ -130,16 +123,10 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
         ...state,
         stage: "analyzing",
         error: null,
-        fallingBack: false,
-        fallbackProgress: NO_PROGRESS,
         scrClauses: [],
         receipt: null,
         cloudPending: false,
       };
-    case "fallingBack":
-      return { ...state, fallingBack: true };
-    case "fallbackProgress":
-      return { ...state, fallbackProgress: action.progress };
     case "analyzeDone":
       return {
         ...state,
