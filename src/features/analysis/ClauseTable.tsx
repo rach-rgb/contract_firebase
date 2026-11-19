@@ -44,7 +44,6 @@ export function ClauseTable({
               <th>Topic</th>
               <th>Finding</th>
               <th>Risk level</th>
-              {inProgress && <th>Status</th>}
               <th>Checked</th>
             </tr>
           </thead>
@@ -66,28 +65,33 @@ export function ClauseTable({
                       <SeverityMark severity={r.severity} />
                     )}
                   </td>
-                  {inProgress && i === 0 && (
-                    <td rowSpan={g.rows.length}>
-                      <span className={`status ${status}`}>{CLAUSE_STATUS_LABEL[status]}</span>
+                  {inProgress ? (
+                    i === 0 && (
+                      <td rowSpan={g.rows.length}>
+                        <span className={`status ${status}`}>{CLAUSE_STATUS_LABEL[status]}</span>
+                      </td>
+                    )
+                  ) : (
+                    <td>
+                      <Where kind={isCloudReviewed(cloudReviewed, r) ? "cloud" : "device"} />
                     </td>
                   )}
-                  <td>
-                    <Where kind={isCloudReviewed(cloudReviewed, r) ? "cloud" : "device"} />
-                  </td>
                 </tr>
               ));
             })}
           </tbody>
         </table>
       </div>
-      <p className="where-key">
-        <span className="where device">
-          <WhereIcon kind="device" /> Scanned {WHERE.device.sentence}
-        </span>
-        <span className="where cloud">
-          <WhereIcon kind="cloud" /> Also reviewed {WHERE.cloud.sentence}
-        </span>
-      </p>
+      {!inProgress && (
+        <p className="where-key">
+          <span className="where device">
+            <WhereIcon kind="device" /> Reviewed {WHERE.device.sentence}
+          </span>
+          <span className="where cloud">
+            <WhereIcon kind="cloud" /> Also reviewed {WHERE.cloud.sentence}
+          </span>
+        </p>
+      )}
     </details>
   );
 }

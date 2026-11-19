@@ -88,7 +88,8 @@
   color: var(--muted);
   border: 1px solid var(--rule);
 }
-.evid.ask_device {
+.evid.ask_device,
+.evid.get_clause {
   color: var(--device);
   border-color: var(--device);
 }
@@ -298,8 +299,15 @@
   color: var(--cloud);
   border-color: var(--cloud);
 }
+.status.blocked {
+  color: var(--high);
+  border-color: var(--high);
+}
 .status.reviewed::before {
   content: "✓";
+}
+.status.blocked::before {
+  content: "✕";
 }
 .status.reviewing {
   background: var(--cloud);

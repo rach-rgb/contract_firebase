@@ -63,11 +63,13 @@ export const VIEW_LABELS = {
   original: "Original",
 } as const;
 
-/** Evidence badges on a finding. */
+const CONFIRMED = "Confirmed in the clause";
+
+/** Evidence badges on a finding: what the finding rests on, not where it was made (that is the Checked column). */
 export const EVIDENCE_LABEL: Record<RiskEvidence, string> = {
-  ask_device: `Double-checked ${WHERE.device.sentence}`,
-  get_clause: "Checked against the clause text",
-  SCR: `Scanned ${WHERE.device.sentence}`,
+  SCR: "Based on clause topic",
+  ask_device: CONFIRMED,
+  get_clause: CONFIRMED,
 };
 
 /**

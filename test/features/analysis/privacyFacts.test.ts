@@ -13,37 +13,38 @@ const receipt = (over: Partial<PrivacyReceipt>): PrivacyReceipt => ({
 });
 
 describe("privacyFacts", () => {
-  it("shows the mode and a cloud review location", () => {
+  it("says only topics were sent when the online AI reviewed in topics-only mode", () => {
     expect(privacyFacts(receipt({ mode: "strict", inferenceSource: "IN_CLOUD" }))).toEqual([
+      { label: "Reviewed by", value: "The online AI" },
       {
-        label: "Shared with the online AI",
-        value: "Topics only: the online AI got only clause topics",
+        label: "Sent to the online AI",
+        value: "Clause topics only. The wording of your contract stayed on this device.",
       },
-      { label: "Reviewed", value: "By the online AI" },
     ]);
   });
 
-  it("shows the device when the review ran on this device", () => {
-    expect(privacyFacts(receipt({ inferenceSource: "ON_DEVICE" }))[1].value).toBe("On this device");
+  it("counts the clauses whose text was sent in topics-and-text mode", () => {
+    const [, sent] = privacyFacts(receipt({ inferenceSource: "IN_CLOUD", clausesSent: 2 }));
+    expect(sent.value).toBe(
+      "Clause topics, plus the text of 2 of 5 clauses with names, numbers and amounts hidden.",
+    );
   });
 
-  it("notes yes/no questions answered on this device in topics-only mode", () => {
-    expect(
-      privacyFacts(
-        receipt({
-          mode: "strict",
-          inferenceSource: "IN_CLOUD",
-          entries: [
-            {
-              step: "ask_device",
-              clauseId: "C1",
-              bytesSent: 0,
-              canaryHits: 0,
-              status: "local-only",
-            },
-          ],
-        }),
-      )[0].value,
-    ).toBe("Topics only: some questions were answered on this device (no contract text sent)");
+  it("falls back to topics only when no clause text was requested", () => {
+    const [, sent] = privacyFacts(receipt({ inferenceSource: "IN_CLOUD" }));
+    expect(sent.value).toMatch(/^Clause topics only/);
+  });
+
+  it("says nothing was sent when the review ran on this device without sending anything", () => {
+    expect(privacyFacts(receipt({ inferenceSource: "ON_DEVICE", totalBytesSent: 0 }))).toEqual([
+      { label: "Reviewed by", value: "This device" },
+      { label: "Sent to the online AI", value: "Nothing. Your contract stayed on this device." },
+    ]);
+  });
+
+  it("still reports what was sent when the online AI failed after receiving topics", () => {
+    const facts = privacyFacts(receipt({ mode: "strict", inferenceSource: "ON_DEVICE" }));
+    expect(facts[0].value).toBe("This device");
+    expect(facts[1].value).toMatch(/^Clause topics only/);
   });
 });

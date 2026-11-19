@@ -11,7 +11,7 @@ import { contractTypes } from "@/infra/config";
 import { NO_SEVERITY, type Perspective } from "@/core/enums";
 import { ClauseTable } from "./ClauseTable";
 import { cloudReviewedRows, groupScrRows } from "./clauseView";
-import { clauseStatuses, countReviewed } from "./clauseStatus";
+import { clauseStatuses, reviewProgress } from "./clauseStatus";
 import { SEVERITY_LABEL, type Report } from "./exportReport";
 import { privacyFacts } from "./privacyFacts";
 
@@ -67,6 +67,7 @@ export function Result({
   const count = analysis.risks.length;
   const groups = groupScrRows(scrClauses);
   const statuses = cloudPending ? clauseStatuses(groups, receipt, true) : undefined;
+  const progress = statuses ? reviewProgress(statuses) : { done: 0, total: groups.length };
 
   /** The report with real names restored. It is built here and saved to the device only. */
   const download = () => {
@@ -107,7 +108,7 @@ export function Result({
       {cloudPending && (
         <Callout
           kind="info"
-          title={`Review in progress… ${statuses ? countReviewed(statuses) : 0} of ${groups.length} clauses reviewed`}
+          title={`Review in progress… ${progress.done} of ${progress.total} clauses reviewed`}
         >
           Findings so far are preliminary. The highlighted clause is being analyzed right now.
         </Callout>
