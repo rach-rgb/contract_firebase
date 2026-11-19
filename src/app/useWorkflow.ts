@@ -4,6 +4,7 @@ import { addEntry, buildEntry } from "@/core/historyEntry";
 import { assessContractDocument } from "@/core/contractGate";
 import { splitClauses, splitLongClauses, type Clause, type ScrClause } from "@/core/clauses";
 import { createCanary, type PrivacyMode } from "@/core/gatekeeper";
+import { isMostlyLatin } from "@/core/language";
 import { buildKeywordScr } from "@/core/missingProtections";
 import { getContractPack } from "@/core/packs";
 import { detectInjections, injectionNotice } from "@/core/recognize/flags";
@@ -123,6 +124,18 @@ export function useWorkflow(notify: (message: string) => void) {
       });
       return;
     }
+    // English only: the on-device model could not reliably hide names written in other scripts.
+    if (!isMostlyLatin(raw)) {
+      dispatch({
+        type: "fail",
+        stage: "upload",
+        error: {
+          title: "Only contracts in English can be checked.",
+          hint: "Most of this document isn’t in English. Choose an English version. Nothing was sent anywhere.",
+        },
+      });
+      return;
+    }
     const rawClauseList = splitClauses(raw);
     if (!opts?.skipGate) {
       const gate = assessContractDocument(raw, rawClauseList.length, contractType);
@@ -145,11 +158,11 @@ export function useWorkflow(notify: (message: string) => void) {
     source.current.id = crypto.randomUUID().slice(0, 8);
     dispatch({ type: "maskStart" });
     try {
-      const result = await maskText(
-        raw,
-        (done, total) => send(id, { type: "maskProgress", progress: { done, total } }),
-        !deviceReady,
-      );
+      const result = await maskText(raw, {
+        onProgress: (done, total) => send(id, { type: "maskProgress", progress: { done, total } }),
+        skipModel: !deviceReady,
+        isCancelled: () => !isCurrent(id),
+      });
       if (!isCurrent(id)) return;
       const parts = splitLongClauses(rawClauseList, result.map.values());
       classifiedRef.current = {

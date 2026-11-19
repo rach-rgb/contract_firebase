@@ -7,6 +7,18 @@ import { PLACEHOLDER_ONLY_RE } from "@/core/placeholders";
 import type { Entity, MaskResult } from "@/core/types";
 import { Masker, regexMask, replaceEntities } from "./regexMask";
 
+/** Tries per chunk: the on-device model now and then returns broken JSON, and a retry fixes it. */
+const CHUNK_ATTEMPTS = 2;
+
+export interface MaskOptions {
+  /** Called with chunks done / total. */
+  onProgress?: (done: number, total: number) => void;
+  /** Regex pass only, without the on-device model. Only Strict mode may send this result. */
+  skipModel?: boolean;
+  /** True once the user left this run: no further chunk is sent to the on-device model. */
+  isCancelled?: () => boolean;
+}
+
 async function extractEntities(chunk: string): Promise<Entity[]> {
   const result = await generate(
     "mask",
@@ -25,11 +37,18 @@ async function extractEntities(chunk: string): Promise<Entity[]> {
   );
 }
 
-export async function maskText(
-  raw: string,
-  onProgress?: (done: number, total: number) => void,
-  skipModel = false,
-): Promise<MaskResult> {
+async function extractWithRetry(chunk: string, isCancelled: () => boolean): Promise<Entity[]> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await extractEntities(chunk);
+    } catch (e) {
+      if (attempt >= CHUNK_ATTEMPTS || isCancelled()) throw e;
+    }
+  }
+}
+
+export async function maskText(raw: string, opts: MaskOptions = {}): Promise<MaskResult> {
+  const { onProgress, skipModel = false, isCancelled = () => false } = opts;
   const masker = new Masker();
   const regexMasked = regexMask(raw, masker);
   if (skipModel) {
@@ -41,8 +60,10 @@ export async function maskText(
   const entities: Entity[] = [];
   onProgress?.(0, chunks.length);
   for (let i = 0; i < chunks.length; i++) {
-    // Any failure aborts: we must never pass unmasked chunks along.
-    entities.push(...(await extractEntities(chunks[i])));
+    // A cancelled run must not keep the on-device model busy for the next file.
+    if (isCancelled()) throw new Error("Hiding was cancelled.");
+    // Any failure that survives the retry aborts: we must never pass unmasked chunks along.
+    entities.push(...(await extractWithRetry(chunks[i], isCancelled)));
     onProgress?.(i + 1, chunks.length);
   }
 
