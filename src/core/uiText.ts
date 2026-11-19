@@ -16,7 +16,7 @@ export const WHERE = {
 export const STEP_LABELS = [
   "Set up",
   "Add a contract",
-  "Check hidden info",
+  "Check before sending",
   "Analyze",
   "Results",
 ] as const;

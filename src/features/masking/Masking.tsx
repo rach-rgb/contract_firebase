@@ -1,5 +1,3 @@
-import { WHERE } from "@/core/uiText";
-
 const LINE_COUNT = 15;
 // Fixed pseudo-random line shapes so the sweep looks the same on every run.
 const LINES = (() => {
@@ -28,11 +26,11 @@ export function Masking({
   const doneLines = total ? Math.round((done / total) * LINE_COUNT) : 0;
   return (
     <>
-      <h1>Hiding sensitive info {WHERE.device.sentence}</h1>
+      <h1>Hiding names, numbers and amounts</h1>
       <p className="lead">
-        Names, numbers and amounts are being replaced with labels.
+        They are replaced with labels like [PARTY_1].
         <br />
-        <strong>Nothing leaves this computer during this step.</strong>
+        <strong>Nothing leaves this device during this step.</strong>
       </p>
       <div className="sweep" aria-hidden="true">
         {LINES.map((line, i) => (

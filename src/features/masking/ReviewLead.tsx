@@ -10,7 +10,7 @@ interface Props {
 export function ReviewLead({ total, typeCount }: Props) {
   return (
     <>
-      <h1>Check what was hidden</h1>
+      <h1>Check before sending</h1>
       <p className="lead">
         {total === 0 ? (
           "We found nothing to hide in this file."
