@@ -37,13 +37,13 @@
 | 업로드 | 기본 file input | 드래그앤드롭 영역(키보드 접근 가능), 제약(.txt, UTF-8, 50KB) 상시 표시, 오류는 파일명·크기 포함 인라인, **샘플 NDA 버튼**(수동 검증 지원) |
 | 마스킹 | 텍스트 한 줄 + 스피너 | 문서 줄이 위에서 아래로 지워지는 스윕, "Part n of 4", 취소 |
 | 확인 | `<pre>` 한 덩어리 | 문서 시트, 원문/마스킹 토글, 유형별 필터 칩(개수), placeholder 클릭 시 원문 확인과 **탐지 출처(정규식 / 온디바이스 모델)** 표시, 하단 고정 액션 바 |
-| 확인(예외) | 없음 | 마스킹 0건이면 경고 + 버튼을 "Send anyway"로 변경 |
-| 분석 | 텍스트 한 줄 | 클라우드 대기(불확정 바) → 실패 시 제목 전환 + 온디바이스 파트 진행률 |
+| 확인(예외) | 없음 | 마스킹 0건이면 공유 방식별 안내(Topics only: 문구는 기기에 남음 / Topics and text: 요청된 조항은 쓰인 그대로 감) + 버튼을 "Send anyway"로 변경 |
+| 분석 | 텍스트 한 줄 | 기기에서 조항 주제를 만드는 동안 불확정 바. 온라인 검토는 결과 화면에서 조항별 상태로 이어지고, 실패하면 결과 화면이 경고 배너와 함께 이 기기의 결과를 보여 준다 |
 | 결과 | 요약 + 색 테두리 리스트 | 요약 우선, 위험도 요약 막대, 구분선 리스트(카드 아님), 복원된 값은 점선 밑줄(툴팁에 출처 placeholder), "Real names / As Gemini wrote it" 토글, 요약 복사, "Analyze another file"(메모리 삭제) |
 
 ## 상태 목록 (프로토타입에서 모두 확인 가능)
 
-Prepare model, Upload(오류 포함), Masking, Review, Review(마스킹 0건), Analyzing(클라우드), Analyzing(fallback), Result(클라우드), Result(간이 분석), 기기 진단(available / downloadable / unavailable).
+Prepare model, Upload(오류 포함), Masking, Review, Review(마스킹 0건), Analyzing(클라우드), Analyzing(fallback, 프로토타입에만 있음. 앱은 결과 화면의 경고 배너로 대신한다), Result(클라우드), Result(간이 분석), 기기 진단(available / downloadable / unavailable).
 
 ## 구현 시 참고
 

@@ -1,8 +1,8 @@
 # 해커톤: #BuildHybridAI 2026
 
-- 페이지: https://firebasehybridaihackathon.devpost.com/ (Rules: `/rules` — 자동 조회가 403이라 **직접 확인 필요**)
+- 페이지: https://firebasehybridaihackathon.devpost.com/ (Rules: `/rules`, Resources: `/resources`. 봇 차단(403)이 있어 브라우저 User-Agent로 받아 확인)
 - 주제: Firebase AI Logic Hybrid Inference SDK로 온디바이스 모델 우선, 불가 시 클라우드 fallback 앱 제작
-- 정리 기준일: 2026-11-13 (Devpost 메인/일정 페이지 기준. 변경될 수 있으니 제출 전 재확인)
+- 정리 기준일: 2026-11-13, 요구 모델·Rules는 2026-11-19 재확인 (변경될 수 있으니 제출 전 재확인)
 
 ## 일정 (PST)
 
@@ -16,6 +16,8 @@
 
 - Firebase AI Logic을 사용하는 Gen AI 앱 (App Check / Remote Config / Firestore / Authentication 병행 가능)
 - 플랫폼 최소 1개: **Web(Chrome)** = Gemini Nano 4 (웹앱 또는 확장), Android = Gemini Nano 4, iOS = Apple Foundation Models
+  - Rules 원문: "Web (Chrome): Integrating with Gemini Nano 4 via Firebase AI Logic; The build must support Web applications or Chrome extensions" / "(multi-platform solution is preferred)"
+  - Rules 원문: "All required tools, including Firebase AI Logic and Gemini Nano 4, can be used at no cost through the free tier."
 - **App Check 필수** (제출물에서는 debug token 허용)
 - 개발 도구 제한 없음(Claude Code 가능). 단 AI는 반드시 Firebase AI Logic으로 실행
 - 신규 또는 대폭 개선한 기존 앱. 무료로 이용 가능해야 하며 제출 자료는 모두 영어
@@ -48,7 +50,13 @@ Grand $10,000 / 1st Runner Up $7,000 / 2nd Runner Up $4,000 / Best iOS·Android�
 ## 이 프로젝트 적용 메모
 
 - 카테고리: **Web(Chrome)**. 마스킹(`ONLY_ON_DEVICE`) → 클라우드 분석 → 온디바이스 fallback 구조가 "Technological Implementation" 기준에 부합
-- 문서상 Nano 요구사항(Chrome 139+, SDK ≥ 12.5.0)과 대회가 명시한 **Gemini Nano 4**가 일치하는지 확인 필요 (`architecture.md`)
+- **요구 모델 확인 (2026-11-19, 충족)**: 대회 요건은 "Web (Chrome): Gemini Nano 4 via Firebase AI Logic"이다. Web에서는 앱이 온디바이스 모델 버전을 고르지 않고, Chrome이 내려받은 내장 모델(Prompt API)을 Firebase AI Logic hybrid SDK가 호출한다. 이 앱은 `firebase/ai`(package.json `^13.3.0`, 최소 12.5.0)의 `InferenceMode.ONLY_ON_DEVICE`(마스킹·분류·`ask_device`)와 `PREFER_IN_CLOUD`(Strict 단발 리뷰)로 그 모델을 부르므로 요건에 맞는다.
+  - Chrome·Firebase 문서는 버전 번호 없이 "Gemini Nano"라고만 쓴다. 영상·README에서는 `chrome://on-device-internals`의 모델 정보를 보여 주고, Rules 표현대로 "Gemini Nano 4 via Firebase AI Logic"이라고 쓴다.
+  - Chrome 버전: [Prompt API 문서](https://developer.chrome.com/docs/ai/prompt-api)는 웹 페이지 사용을 **Chrome 148**(데스크톱)로 표기하고, [Firebase hybrid 문서](https://firebase.google.com/docs/ai-logic/hybrid/web/get-started)는 139+로 표기한다. 심사자 안내는 플래그가 필요 없는 **148+**로 통일한다.
+  - 하드웨어: Windows 10/11·macOS 13+·Linux·ChromeOS(Chromebook Plus), Chrome 프로필 볼륨에 여유 22GB, GPU VRAM 4GB 초과 또는 RAM 16GB·4코어 이상. 미충족 기기는 앱이 "Topics only"(Strict)로 계속 진행한다.
+  - 언어: Prompt API는 en·ja·es·de·fr만 받는다. 이 앱은 영어 계약서만 분석한다([architecture.md](architecture.md#계약서-언어)).
+  - 클라우드 모델 `gemini-3.5-flash-lite`·`gemini-4-hydrogen`은 Firebase 모델 문서에 Stable로 등재되어 있다.
+  - App Check: 프로덕션 빌드는 `VITE_APP_CHECK_SITE_KEY`가 없으면 실패한다(`vite.config.ts`).
 - 심사자 테스트 경로: Firebase Hosting 배포 + App Check debug token/reCAPTCHA 설정 + 데스크톱 Chrome에서 Nano 활성화 방법 안내(README)
 - 영상: Nano 지원 데스크톱 Chrome에서 촬영, 클라우드 실패 시 fallback 장면 포함
 - 실제 계약서는 커밋·영상에 노출 금지 (샘플 NDA 사용)
@@ -87,5 +95,5 @@ Grand $10,000 / 1st Runner Up $7,000 / 2nd Runner Up $4,000 / Best iOS·Android�
 ### Devpost 제출
 - [ ] 플랫폼 선택: Web(Chrome)
 - [ ] 저장소 URL, 데모 URL, YouTube URL, 텍스트 설명 입력
-- [ ] Rules 페이지 직접 읽고 누락 조건 확인
+- [x] Rules 페이지 읽고 요구 모델·플랫폼 조건 확인 (2026-11-19)
 - [ ] **2026-11-30 14:00 PST 이전** 제출 (여유 두고 하루 전 목표)
