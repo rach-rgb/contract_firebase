@@ -1,26 +1,22 @@
 import type { PrivacyReceipt } from "@/core/gatekeeper";
-import { ON_DEVICE_MODEL_LABEL } from "@/infra/config";
+import { WHERE } from "@/core/uiText";
 
-/** The sharing mode and where the review ran, as label/value pairs for the Privacy summary card. */
+const NOTHING_SENT = `Nothing. Your contract stayed ${WHERE.device.sentence}.`;
+const TOPICS_SENT = `Clause topics only. The wording of your contract stayed ${WHERE.device.sentence}.`;
+
+/** Who reviewed the contract and what left this device, as label/value pairs for the Privacy summary. */
 export function privacyFacts(receipt: PrivacyReceipt): { label: string; value: string }[] {
   const onDevice =
     receipt.inferenceSource === "ON_DEVICE" ||
     (receipt.inferenceSource === undefined && receipt.totalBytesSent === 0);
-  const usedAskDevice = receipt.entries.some(
-    (e) => e.step === "ask_device" && e.status === "local-only",
-  );
-  const strictValue = usedAskDevice
-    ? "Strict: clause summaries + on-device yes/no checks (0 contract bytes)"
-    : "Strict: clause summaries only";
+  const sent =
+    receipt.totalBytesSent === 0
+      ? NOTHING_SENT
+      : receipt.mode === "standard" && receipt.clausesSent > 0
+        ? `Clause topics, plus the text of ${receipt.clausesSent} of ${receipt.totalClauses} clauses with names, numbers and amounts hidden.`
+        : TOPICS_SENT;
   return [
-    {
-      label: "Sharing mode",
-      value:
-        receipt.mode === "strict" ? strictValue : "Standard: summaries + masked text when needed",
-    },
-    {
-      label: "Reviewed on",
-      value: onDevice ? `This device (${ON_DEVICE_MODEL_LABEL})` : "Gemini in the cloud",
-    },
+    { label: "Reviewed by", value: onDevice ? "This device" : "The online AI" },
+    { label: "Sent to the online AI", value: sent },
   ];
 }

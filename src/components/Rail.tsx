@@ -1,3 +1,5 @@
+import { STEP_LABELS } from "@/core/uiText";
+
 export type Stage = "setup" | "home" | "upload" | "masking" | "review" | "analyzing" | "result";
 
 const CURRENT: Record<Stage, number> = {
@@ -22,7 +24,7 @@ const Check = () => (
 
 export function Rail({ stage }: Props) {
   const cur = CURRENT[stage];
-  const steps = ["Set up", "Add a contract", "Review masking", "Analyze", "Results"];
+  const steps = STEP_LABELS;
 
   const item = (i: number) => {
     const state = cur > i ? "done" : cur === i ? "active" : "";

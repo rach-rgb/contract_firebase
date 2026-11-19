@@ -167,7 +167,10 @@ export function useWorkflow(notify: (message: string) => void) {
       send(id, {
         type: "fail",
         stage: "upload",
-        error: { title: "Masking failed. Nothing was sent anywhere.", hint: errMsg(e) },
+        error: {
+          title: "Hiding sensitive info failed. Nothing was sent anywhere.",
+          hint: errMsg(e),
+        },
       });
     }
   }

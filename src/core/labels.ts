@@ -22,4 +22,4 @@ export function typeLabel(type: string): string {
 export const issueLabel = (code: string) => (code === NO_ISSUE ? "No issue" : typeLabel(code));
 
 export const sourceLabel = (s: MaskSource) =>
-  s === "pattern" ? "a pattern rule" : s === "model" ? "the on-device model" : "you";
+  s === "pattern" ? "a built-in rule" : s === "model" ? "an automatic check" : "you";

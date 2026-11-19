@@ -1,6 +1,10 @@
 import { Callout } from "@/components/Callout";
+import type { PrivacyMode } from "@/core/gatekeeper";
+import { MODE_TEXT } from "@/core/uiText";
 import { DeviceStatus } from "./DeviceStatus";
 import type { DeviceDiagnosis } from "./env";
+
+const MODES: PrivacyMode[] = ["strict", "standard"];
 
 export function Setup({
   diagnosis,
@@ -21,18 +25,31 @@ export function Setup({
   const state = diagnosis?.availability;
   return (
     <>
-      <h1>Check this device</h1>
-      <p className="lead">
-        The on-device model masks your contract without uploading it. It is optional.
-        <br />
-        <strong>Your contract is never uploaded for this step.</strong>
-      </p>
+      <h1>Set up private analysis</h1>
       {blockedNote && (
         <Callout kind="warn" title="Setup is not finished">
           {blockedNote}
         </Callout>
       )}
       <DeviceStatus diagnosis={diagnosis} />
+      <section className="modes" aria-label="Sharing options">
+        <h2>Two ways to share your contract</h2>
+        <p>
+          On the next screen, you choose one of these under “What can the online AI read?”. If this
+          device can't run private analysis, only <b>{MODE_TEXT.strict.name}</b> is available.
+        </p>
+        <ul>
+          {MODES.map((mode) => (
+            <li key={mode}>
+              <span className="mode-name">{MODE_TEXT[mode].name}</span>
+              <span>{MODE_TEXT[mode].detail}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="opt-hint">
+          With either option, names, numbers and amounts are never sent as written.
+        </p>
+      </section>
       {downloading !== null ? (
         <div className="dl" role="group" aria-label="Download progress">
           <div className="dl-top">
@@ -52,21 +69,26 @@ export function Setup({
       ) : (
         diagnosis && (
           <div className="actions">
-            {state !== "unavailable" && (
-              <button className="btn" disabled={!!blockedNote} onClick={onStart}>
-                {state === "available" ? "Continue" : "Download model"}
-              </button>
-            )}
-            <button
-              className={state === "unavailable" ? "btn" : "btn line"}
-              onClick={onContinueStrict}
-            >
-              Continue in Strict mode (SCR only)
-            </button>
-            {state === "unavailable" && (
-              <button className="btn line" onClick={onRecheck}>
-                Check again
-              </button>
+            {state === "unavailable" ? (
+              <>
+                <button className="btn" onClick={onContinueStrict}>
+                  Continue
+                </button>
+                <button className="btn line" onClick={onRecheck}>
+                  Check again
+                </button>
+              </>
+            ) : (
+              <>
+                <button className="btn" disabled={!!blockedNote} onClick={onStart}>
+                  {state === "available" ? "Continue" : "Download model"}
+                </button>
+                {state === "downloadable" && (
+                  <button className="btn line" onClick={onContinueStrict}>
+                    Skip for now
+                  </button>
+                )}
+              </>
             )}
           </div>
         )

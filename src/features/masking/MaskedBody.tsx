@@ -39,7 +39,7 @@ export function MaskedBody({ masked, mode, tool, focus, onToken }: Props) {
             title={
               tool === "erase"
                 ? "Select to show the original again."
-                : `Select to edit. Masked by ${sourceLabel(item.source)}.`
+                : `Select to edit. Hidden by ${sourceLabel(item.source)}.`
             }
             onClick={(e) => onToken(e, ph)}
           >

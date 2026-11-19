@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { MaskResult } from "@/core/types";
 import { typeLabel } from "@/core/labels";
+import { HIDE_TOOLS, VIEW_LABELS } from "@/core/uiText";
 import { MaskedBody } from "./MaskedBody";
 import { ReviewLead } from "./ReviewLead";
 import { TokenPopover } from "./TokenPopover";
@@ -31,7 +32,7 @@ export function Review({ masked, onChange, onSend, onCancel }: Props) {
     <>
       <ReviewLead total={total} typeCount={counts.size} />
 
-      <div className="tools" role="toolbar" aria-label="Masking tools">
+      <div className="tools" role="toolbar" aria-label={HIDE_TOOLS.group}>
         <div className="seg" role="group" aria-label="Tool">
           <button
             className="is-dev"
@@ -39,7 +40,7 @@ export function Review({ masked, onChange, onSend, onCancel }: Props) {
             disabled={mode === "original"}
             onClick={() => ed.setTool("mark")}
           >
-            Marker
+            {HIDE_TOOLS.hide}
           </button>
           <button
             className="is-dev"
@@ -47,15 +48,15 @@ export function Review({ masked, onChange, onSend, onCancel }: Props) {
             disabled={mode === "original"}
             onClick={() => ed.setTool("erase")}
           >
-            Eraser
+            {HIDE_TOOLS.show}
           </button>
         </div>
         <form onSubmit={ed.onTyped}>
           <input
             value={ed.typed}
             onChange={(e) => ed.setTyped(e.target.value)}
-            placeholder="Or type text to hide"
-            aria-label="Text to mask"
+            placeholder={HIDE_TOOLS.typedPlaceholder}
+            aria-label={HIDE_TOOLS.typedLabel}
             autoComplete="off"
             disabled={mode === "original"}
           />
@@ -66,7 +67,7 @@ export function Review({ masked, onChange, onSend, onCancel }: Props) {
             aria-pressed={mode === "masked"}
             onClick={() => setMode("masked")}
           >
-            What the cloud sees
+            {VIEW_LABELS.hidden}
           </button>
           <button
             className="is-dev"
@@ -76,7 +77,7 @@ export function Review({ masked, onChange, onSend, onCancel }: Props) {
               ed.closePop();
             }}
           >
-            Your original
+            {VIEW_LABELS.original}
           </button>
         </div>
       </div>
@@ -90,7 +91,7 @@ export function Review({ masked, onChange, onSend, onCancel }: Props) {
       </p>
 
       {total > 0 && (
-        <div className="legend" role="group" aria-label="Filter by type">
+        <div className="legend" role="group" aria-label={HIDE_TOOLS.filterGroup}>
           {[...counts].map(([type, n]) => (
             <button
               key={type}
@@ -126,8 +127,8 @@ export function Review({ masked, onChange, onSend, onCancel }: Props) {
       {(mode === "original" || tool !== "mark") && (
         <p className="sheet-note">
           {mode === "original"
-            ? "Highlighted text is what was masked. This view is only on your screen."
-            : "Select a placeholder to show its original again."}
+            ? "Highlighted text is what was hidden. This view is only on your screen."
+            : "Select a label to show its original again."}
         </p>
       )}
 
@@ -139,7 +140,7 @@ export function Review({ masked, onChange, onSend, onCancel }: Props) {
               Discard and start over
             </button>
             <button className="btn" onClick={onSend}>
-              {total === 0 ? "Send anyway" : "Send masked text for analysis"}
+              {total === 0 ? "Send anyway" : "Send for analysis"}
             </button>
           </div>
         </div>

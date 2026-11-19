@@ -3,6 +3,7 @@ import type { NdaGateResult } from "@/core/contractGate";
 import type { PrivacyMode } from "@/core/gatekeeper";
 import type { Perspective } from "@/core/enums";
 import { Callout } from "@/components/Callout";
+import { MODE_TEXT, modeInSentence } from "@/core/uiText";
 import { contractTypes } from "@/infra/config";
 import { ContractTabs } from "./ContractTabs";
 
@@ -83,13 +84,13 @@ export function Upload({
       <p className="lead">
         Choose the contract type and add your file.
         <br />
-        You can review what will be sent before the analysis.
+        Before anything is sent, you check which names, numbers and amounts are hidden.
       </p>
       <ContractTabs value={contractType} onChange={onContractType} />
       <div className="upload-opts">
         <div>
-          <span className="opt-label">We are</span>
-          <div className="seg" role="group" aria-label="Our perspective">
+          <span className="opt-label">Our role</span>
+          <div className="seg" role="group" aria-label="Our role">
             {perspectives.map((p) => (
               <button
                 key={p.id}
@@ -103,28 +104,35 @@ export function Upload({
           </div>
         </div>
         <div>
-          <span className="opt-label">Cloud privacy mode</span>
-          <div className="seg" role="group" aria-label="Cloud privacy mode">
+          <span className="opt-label">What can the online AI read?</span>
+          <div className="seg" role="group" aria-label="What can the online AI read?">
+            <button
+              type="button"
+              aria-pressed={privacyMode === "strict"}
+              title={MODE_TEXT.strict.tip}
+              onClick={() => onPrivacyMode("strict")}
+            >
+              {MODE_TEXT.strict.name}
+            </button>
             <button
               type="button"
               aria-pressed={privacyMode === "standard"}
               disabled={!deviceReady}
-              title={deviceReady ? "Shares masked clause text when needed" : "Needs on-device AI"}
+              title={
+                deviceReady
+                  ? MODE_TEXT.standard.tip
+                  : "Not available: this device can't run private analysis"
+              }
               onClick={() => onPrivacyMode("standard")}
             >
-              Standard
-            </button>
-            <button
-              type="button"
-              aria-pressed={privacyMode === "strict"}
-              onClick={() => onPrivacyMode("strict")}
-            >
-              Strict
+              {MODE_TEXT.standard.name}
             </button>
           </div>
-          {!deviceReady && (
-            <p className="opt-hint">Strict mode is on because on-device AI is unavailable.</p>
-          )}
+          <p className="opt-hint">
+            {deviceReady
+              ? MODE_TEXT[privacyMode].summary
+              : `Using ${modeInSentence("strict")} because this device can't run private analysis.`}
+          </p>
         </div>
       </div>
       <div className="folder">

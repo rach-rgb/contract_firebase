@@ -11,9 +11,6 @@ import reviewSchema from "../../shared/schemas/review.json";
 
 // Cloud model names: configurable via Vite env vars (Remote Config later).
 export const CLOUD_MODEL = import.meta.env.VITE_CLOUD_MODEL || "gemini-3.5-flash-lite";
-// Shown to users wherever the on-device model is named. The Web MVP runs Gemini Nano; Android and
-// iOS name their own on-device model here (Remote Config later).
-export const ON_DEVICE_MODEL_LABEL = "Gemini Nano";
 export const CLOUD_FALLBACK_MODEL =
   import.meta.env.VITE_CLOUD_FALLBACK_MODEL || "gemini-4-hydrogen";
 

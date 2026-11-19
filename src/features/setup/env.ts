@@ -1,9 +1,11 @@
-/** Three-state on-device model availability, from the browser's Prompt API (`LanguageModel`). */
+import { modeInSentence } from "@/core/uiText";
+
+/** Three-state availability of on-device analysis, from the browser's Prompt API (`LanguageModel`). */
 export type DeviceAvailability = "available" | "downloadable" | "unavailable";
 
 export interface DeviceDiagnosis {
   availability: DeviceAvailability;
-  /** One sentence on why the on-device model cannot be used; empty unless unavailable. */
+  /** One sentence on why private analysis cannot be used; empty unless unavailable. */
   reason: string;
   /** Steps the user can try; empty unless unavailable. */
   fixes: string[];
@@ -17,7 +19,7 @@ export interface DeviceProbe {
 
 const CHROME_FLAG = "chrome://flags/#prompt-api-for-gemini-nano";
 const INTERNALS_PAGE = "chrome://on-device-internals";
-const STRICT_NOTE = "You can still analyze in Strict mode (SCR only) without the on-device model.";
+const STRICT_NOTE = `You can still analyze with ${modeInSentence("strict")} without it.`;
 
 const MOBILE_UA = /Android|iPhone|iPad|iPod|Mobile/i;
 const OTHER_BROWSER_UA = /Edg\/|OPR\/|Brave|Firefox\/|SamsungBrowser/i;
@@ -40,20 +42,20 @@ export function browserProbe(): DeviceProbe {
 /** The Prompt API is missing: say why from the browser, using the user agent only as a hint. */
 function diagnoseMissingApi(userAgent: string): DeviceDiagnosis {
   if (MOBILE_UA.test(userAgent)) {
-    return unavailable("Mobile browsers don't provide the on-device model.", [
+    return unavailable("Mobile browsers can't run private analysis.", [
       "Open this page in desktop Chrome on Windows, macOS, Linux or ChromeOS.",
     ]);
   }
   const chrome = CHROME_UA.exec(userAgent);
   if (!chrome || OTHER_BROWSER_UA.test(userAgent)) {
-    return unavailable("This browser doesn't expose Chrome's on-device AI (Prompt API).", [
+    return unavailable("This browser can't run private analysis.", [
       "Open this page in desktop Google Chrome.",
     ]);
   }
-  return unavailable(`Chrome ${chrome[1]} doesn't expose the on-device AI (Prompt API).`, [
+  return unavailable(`Chrome ${chrome[1]} can't run private analysis.`, [
     "Update Chrome to the latest version, then restart it.",
     `Open ${CHROME_FLAG}, set it to Enabled, and relaunch Chrome.`,
-    "If a managed device blocks it, ask your administrator to allow on-device AI.",
+    "If a managed device blocks it, ask your administrator to allow private analysis.",
   ]);
 }
 
@@ -67,13 +69,13 @@ export async function diagnoseDevice(
   try {
     state = await lm.availability();
   } catch {
-    return unavailable("The browser could not report whether the on-device model is available.", [
+    return unavailable("The browser could not report whether it can run private analysis.", [
       `Open ${INTERNALS_PAGE} to see the model status, then reload this page.`,
     ]);
   }
   if (state === "available") return AVAILABLE;
   if (state === "downloadable" || state === "downloading") return DOWNLOADABLE;
-  return unavailable("This device doesn't meet the on-device model requirements.", [
+  return unavailable("This device doesn't meet the requirements for private analysis.", [
     "Free up disk space: Chrome needs several GB free to store the model.",
     "Use a desktop with enough memory, and a supported OS (Windows 10/11, macOS 13+, Linux, ChromeOS).",
     `Open ${INTERNALS_PAGE} to see why, then press Check again.`,

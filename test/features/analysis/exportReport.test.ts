@@ -25,7 +25,7 @@ describe("buildReport", () => {
 
       - Contract type: NDA
       - Date: 2026-11-12
-      - Analyzed by: Gemini
+      - Analyzed by: Online AI
 
       ## Findings (2)
 
@@ -120,11 +120,11 @@ describe("buildReport clauses", () => {
     expect(md).toContain("| 2 | 2. Law | Governing law | No issue | None |");
   });
 
-  it("shows Gemini Nano in Analyzed by when inferenceSource is ON_DEVICE", () => {
+  it("shows this device in Analyzed by when inferenceSource is ON_DEVICE", () => {
     const md = buildReport({
       ...report(),
       inferenceSource: "ON_DEVICE",
     });
-    expect(md).toContain("- Analyzed by: Gemini Nano (on-device)");
+    expect(md).toContain("- Analyzed by: On this device");
   });
 });

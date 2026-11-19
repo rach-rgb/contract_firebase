@@ -19,18 +19,18 @@ export function Masking({
 }: {
   done: number;
   total: number;
-  /** Shown while reading the file, before masking has progress (PDF pages, OCR). */
+  /** Shown while reading the file, before hiding has progress (PDF pages, OCR). */
   note: string;
   onCancel: () => void;
 }) {
   const doneLines = total ? Math.round((done / total) * LINE_COUNT) : 0;
   return (
     <>
-      <h1>Masking on this device</h1>
+      <h1>Hiding names, numbers and amounts</h1>
       <p className="lead">
-        Names, numbers and amounts are being swapped for placeholders.
+        They are replaced with labels like [PARTY_1].
         <br />
-        <strong>Nothing leaves this computer during this step.</strong>
+        <strong>Nothing leaves this device during this step.</strong>
       </p>
       <div className="sweep" aria-hidden="true">
         {LINES.map((line, i) => (

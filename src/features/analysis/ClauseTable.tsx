@@ -2,22 +2,27 @@ import type { ReactNode } from "react";
 import type { ScrClause } from "@/core/clauses";
 import { NO_SEVERITY } from "@/core/enums";
 import { issueLabel, typeLabel } from "@/core/labels";
+import { MODE_TEXT, WHERE } from "@/core/uiText";
 import { SeverityMark } from "@/components/Severity";
-import { groupScrRows } from "./clauseView";
+import { Where, WhereIcon } from "@/components/Where";
+import { groupScrRows, isCloudReviewed } from "./clauseView";
 import { CLAUSE_STATUS, CLAUSE_STATUS_LABEL, type ClauseStatus } from "./clauseStatus";
 
-/** Every clause that was analyzed, with each finding's topic and risk level. */
+/** Every clause that was analyzed, with each finding's topic, risk level and where it was checked. */
 export function ClauseTable({
   scrClauses,
   strict,
   statuses,
+  cloudReviewed,
   view,
 }: {
   scrClauses: ScrClause[];
   strict: boolean;
   /** Set while the analysis runs: adds a Status column and opens the table. */
   statuses?: ReadonlyMap<string, ClauseStatus>;
-  /** Renders text with placeholders restored or shown, as the Real names toggle says. */
+  /** Rows the cloud also reviewed (see `cloudReviewedRows`). */
+  cloudReviewed: ReadonlySet<string>;
+  /** Renders text with labels restored or shown, as the Real names toggle says. */
   view: (text: string) => ReactNode;
 }) {
   const groups = groupScrRows(scrClauses);
@@ -27,8 +32,8 @@ export function ClauseTable({
       <summary>Clauses reviewed ({groups.length})</summary>
       {strict && (
         <p className="opt-hint">
-          Strict mode: clause headings and text stay on your device; only a summary of each clause
-          was shared.
+          {MODE_TEXT.strict.name}: clause headings and text stay {WHERE.device.sentence}; the online
+          AI got only each clause's topic.
         </p>
       )}
       <div className="clauses-table-wrap">
@@ -39,7 +44,7 @@ export function ClauseTable({
               <th>Topic</th>
               <th>Finding</th>
               <th>Risk level</th>
-              {inProgress && <th>Status</th>}
+              <th>Checked</th>
             </tr>
           </thead>
           <tbody>
@@ -60,9 +65,15 @@ export function ClauseTable({
                       <SeverityMark severity={r.severity} />
                     )}
                   </td>
-                  {inProgress && i === 0 && (
-                    <td rowSpan={g.rows.length}>
-                      <span className={`status ${status}`}>{CLAUSE_STATUS_LABEL[status]}</span>
+                  {inProgress ? (
+                    i === 0 && (
+                      <td rowSpan={g.rows.length}>
+                        <span className={`status ${status}`}>{CLAUSE_STATUS_LABEL[status]}</span>
+                      </td>
+                    )
+                  ) : (
+                    <td>
+                      <Where kind={isCloudReviewed(cloudReviewed, r) ? "cloud" : "device"} />
                     </td>
                   )}
                 </tr>
@@ -71,6 +82,16 @@ export function ClauseTable({
           </tbody>
         </table>
       </div>
+      {!inProgress && (
+        <p className="where-key">
+          <span className="where device">
+            <WhereIcon kind="device" /> Reviewed {WHERE.device.sentence}
+          </span>
+          <span className="where cloud">
+            <WhereIcon kind="cloud" /> Also reviewed {WHERE.cloud.sentence}
+          </span>
+        </p>
+      )}
     </details>
   );
 }

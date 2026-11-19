@@ -1,9 +1,9 @@
 import type { DeviceAvailability, DeviceDiagnosis } from "./env";
 
 const HEADLINE: Record<DeviceAvailability, string> = {
-  available: "On-device model: ready",
-  downloadable: "On-device model: needs a one-time download",
-  unavailable: "On-device model: not available on this device",
+  available: "Private analysis on this device: ready",
+  downloadable: "Private analysis on this device: needs a one-time download",
+  unavailable: "Private analysis on this device: not available",
 };
 
 /** The first thing the user sees: whether this device can run the on-device model, and what to do. */
