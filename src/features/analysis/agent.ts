@@ -134,11 +134,14 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   const askDevice: AskDeviceFn =
     opts.askDeviceFn ?? ((rawText, checkId) => defaultAskDevice(rawText, checkId, contractType));
   const log = createReceiptLog(receipt, opts.onReceipt);
+  // Read once: every Gatekeeper check below needs the full list, and an iterator such as
+  // `map.values()` would be empty after the first check.
+  const knownSecrets = [...opts.knownSecrets];
 
   const initialPayload = buildScrPayload(opts.scrClauses, opts.mode, opts.perspective);
   const initialGuard = guardOutboundText(
     initialPayload,
-    opts.knownSecrets,
+    knownSecrets,
     canary,
     MAX_SCR_PAYLOAD_BYTES,
   );
@@ -184,9 +187,10 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   const perRequestCap = opts.requestTimeoutMs ?? REQUEST_TIMEOUT_MS;
   const noToolsAvailable = !allowAskDevice && !allowGetClause;
   const fallbackModel = opts.fallbackModel ?? CLOUD_FALLBACK_MODEL;
+  // The on-device fallback review is the one-shot Strict prompt, whatever the cloud loop used.
   const strictSystemChars = buildAgentSystemInstruction(
     opts.perspective,
-    true,
+    "agentStrict",
     contractType,
   ).length;
   const fitsOnDeviceBudget =
@@ -198,7 +202,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
     scrMap: new Map(opts.scrClauses.map((c) => [c.clauseId, c])),
     maskedClauses: opts.maskedClauses,
     rawClauses: opts.rawClauses,
-    knownSecrets: opts.knownSecrets,
+    knownSecrets,
     canary,
     pack,
     allowGetClause,

@@ -117,7 +117,7 @@ describe("Contract Packs (NDA & MSA)", () => {
     );
     expect(classifyPrompt).not.toContain("- DOCUMENT:");
 
-    const sys = buildAgentSystemInstruction("DISCLOSING", false, "msa");
+    const sys = buildAgentSystemInstruction("DISCLOSING", "agent", "msa");
     expect(sys).toContain("Master Services Agreement (MSA)");
     expect(sys).toContain("Customer / Client");
     expect(sys).toContain("UNCAPPED_LIABILITY:");
