@@ -280,3 +280,49 @@
   font-weight: 600;
   font-size: 0.95rem;
 }
+
+/* clause status (shown while the analysis runs) */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--rule);
+  border-radius: 99px;
+  padding: 1px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.status.reviewed {
+  color: var(--cloud);
+  border-color: var(--cloud);
+}
+.status.reviewed::before {
+  content: "✓";
+}
+.status.reviewing {
+  background: var(--cloud);
+  border-color: var(--cloud);
+  color: var(--cloud-on);
+}
+.status.reviewing::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: status-pulse 1.2s ease-in-out infinite;
+}
+@keyframes status-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+.clauses-table tr.row-active td {
+  background: color-mix(in srgb, var(--cloud) 9%, transparent);
+  font-weight: 600;
+}
+.clauses-table tr.row-active td:first-child {
+  box-shadow: inset 3px 0 0 var(--cloud);
+}

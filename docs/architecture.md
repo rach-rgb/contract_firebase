@@ -203,3 +203,4 @@ AI Logic 공식 지원 대상이 아니므로, 온디바이스 마스킹을 위�
 ## 문서 판별 & 조항 구조 보기
 - **3단계 NDA 판별 (`assessNdaDocument`)**: 업로드 직후 모델 호출 0회로 `pass` / `ambiguous`("Analyze anyway" 허용, 임시 원문 ref는 `leave`/`reset` 시 즉시 폐기) / `block`을 판별한다.
 - **Clauses reviewed (`ClauseTable.tsx`)**: `scrClauses`를 쿠키(`history`)에 저장하지 않고 메모리 state로만 유지하여 분석한 조항별 주제·발견 사항·위험도를 표시한다. (쿠키 기록 조회 화면에는 SCR이 저장되지 않으므로 표가 표시되지 않는다.)
+- **Status 열 (`clauseStatus.ts`)**: 분석이 진행 중(`cloudPending`)일 때 `ClauseTable`을 펼치고 조항별 `Status`(Reviewed / Reviewing now / Waiting)를 보여준다. 처리 엔진(규칙·on-device·cloud)과 무관하게 분석 여부만 본다. 규칙 또는 on-device 모델이 이미 판정했거나(confidence가 `UNKNOWN`이 아님), 인젝션 플래그가 있거나, 에이전트 도구 호출(`get_clause`/`ask_device`)이 끝난 조항은 Reviewed, 아직 판정되지 않은 조항 중 문서 순서상 첫 번째는 Reviewing now, 나머지는 Waiting이다. cloud는 전체 조항을 한 요청으로 검토하므로 Reviewing now는 측정된 위치가 아니라 대기열의 맨 앞을 뜻한다. 분석이 끝나면 열을 숨긴다.
