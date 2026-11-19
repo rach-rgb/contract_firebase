@@ -60,4 +60,21 @@ describe("diagnoseDevice", () => {
     const d = await diagnoseDevice({ userAgent: FIREFOX });
     expect(d.fixes.at(-1)).toMatch(/topics only/);
   });
+
+  it("explains phone limits, not Chrome settings, in the Android app", async () => {
+    const d = await diagnoseDevice({
+      ...withApi("unavailable"),
+      userAgent: ANDROID_CHROME,
+      nativeApp: true,
+    });
+    expect(d.availability).toBe("unavailable");
+    expect(d.reason).toMatch(/phone/);
+    expect(d.fixes.join(" ")).not.toContain("chrome://");
+    expect(d.fixes.join(" ")).toMatch(/AICore/);
+  });
+
+  it("treats a native status failure as an unavailable phone", async () => {
+    const d = await diagnoseDevice({ ...withApi(new Error("no Firebase")), nativeApp: true });
+    expect(d.reason).toMatch(/phone/);
+  });
 });

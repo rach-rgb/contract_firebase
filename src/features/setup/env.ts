@@ -1,6 +1,11 @@
 import { modeInSentence } from "@/core/uiText";
+import { nativeAvailability } from "@/infra/onDevice/native";
+import { isNativeApp } from "@/infra/platform";
 
-/** Three-state availability of on-device analysis, from the browser's Prompt API (`LanguageModel`). */
+/**
+ * Three-state availability of on-device analysis, from the browser's Prompt API (`LanguageModel`)
+ * or, in the Android app, from the native on-device SDK.
+ */
 export type DeviceAvailability = "available" | "downloadable" | "unavailable";
 
 export interface DeviceDiagnosis {
@@ -15,6 +20,8 @@ export interface DeviceDiagnosis {
 export interface DeviceProbe {
   userAgent: string;
   languageModel?: { availability(): Promise<string> };
+  /** True in the Android app: the native SDK answers, and the fixes are about the phone. */
+  nativeApp?: boolean;
 }
 
 const CHROME_FLAG = "chrome://flags/#prompt-api-for-gemini-nano";
@@ -35,6 +42,13 @@ const unavailable = (reason: string, fixes: string[]): DeviceDiagnosis => ({
 });
 
 export function browserProbe(): DeviceProbe {
+  if (isNativeApp) {
+    return {
+      userAgent: navigator.userAgent,
+      languageModel: { availability: nativeAvailability },
+      nativeApp: true,
+    };
+  }
   const lm = (globalThis as { LanguageModel?: DeviceProbe["languageModel"] }).LanguageModel;
   return { userAgent: navigator.userAgent, languageModel: lm };
 }
@@ -59,6 +73,13 @@ function diagnoseMissingApi(userAgent: string): DeviceDiagnosis {
   ]);
 }
 
+/** The Android app's native SDK says no: the phone, not a browser setting, is the limit. */
+const NATIVE_UNAVAILABLE = unavailable("This phone can't run private analysis.", [
+  "Use a phone that supports Gemini Nano (see the ML Kit GenAI Prompt API device list).",
+  "Update Google Play services and Android System Intelligence (AICore), then press Check again.",
+  "Keep the app open in the foreground while the model downloads.",
+]);
+
 /** Reads the browser's own answer instead of guessing from the user agent. */
 export async function diagnoseDevice(
   probe: DeviceProbe = browserProbe(),
@@ -69,12 +90,14 @@ export async function diagnoseDevice(
   try {
     state = await lm.availability();
   } catch {
+    if (probe.nativeApp) return NATIVE_UNAVAILABLE;
     return unavailable("The browser could not report whether it can run private analysis.", [
       `Open ${INTERNALS_PAGE} to see the model status, then reload this page.`,
     ]);
   }
   if (state === "available") return AVAILABLE;
   if (state === "downloadable" || state === "downloading") return DOWNLOADABLE;
+  if (probe.nativeApp) return NATIVE_UNAVAILABLE;
   return unavailable("This device doesn't meet the requirements for private analysis.", [
     "Free up disk space: Chrome needs several GB free to store the model.",
     "Use a desktop with enough memory, and a supported OS (Windows 10/11, macOS 13+, Linux, ChromeOS).",

@@ -4,6 +4,11 @@
 - 목표: **이 GitHub 저장소 하나를 원본**으로, `main`에 push하면 웹앱은 Firebase Hosting에 배포되고 Android/iOS 앱은 CI가 자동으로 빌드한다.
 - 근거: [Hybrid – Android](https://firebase.google.com/docs/ai-logic/hybrid/android/get-started), [Hybrid – iOS](https://firebase.google.com/docs/ai-logic/hybrid/ios/get-started) (2026-11-19 확인), [hackathon.md](hackathon.md), [architecture.md](architecture.md#플랫폼-확장-android--ios)
 
+## 진행 상황
+
+- **Android: 구현됨** (2026-11-19). 빌드·실기기 테스트 방법과 검증 기록은 [android.md](android.md). 아래 계획과 달라진 점: 플러그인 구현은 `src/infra/onDevice/native.ts` 한 파일, 워크플로 이름은 `android-build.yml`, 기록 저장소는 Android WebView에서 쿠키가 동작해 바꾸지 않음.
+- iOS: 미착수.
+
 ## 결정: Capacitor 셸 + 네이티브 온디바이스 플러그인
 
 [architecture.md](architecture.md#플랫폼-확장-android--ios)는 원래 Kotlin/Swift 네이티브 재작성을 전제로 했다. 이 계획은 그 전제를 아래처럼 바꾼다.
