@@ -104,7 +104,7 @@ npm run eval:update   # 결과를 다시 저장 (eval/results/<평가>.json)
 
 ## NDA 판별 평가
 
-대상: `assessNdaDocument` ([src/core/clauses.ts](../src/core/clauses.ts)). 앱과 똑같이 `splitClauses`로 센 조항 수를 함께 넘긴다.
+대상: `assessNdaDocument` ([src/core/contractGate.ts](../src/core/contractGate.ts)). 앱과 똑같이 `splitClauses`로 센 조항 수를 함께 넘긴다.
 
 ### 계약서 개수: 1,117개 (두 데이터셋 전체)
 
@@ -167,7 +167,7 @@ npm run eval:update   # 결과를 다시 저장 (eval/results/<평가>.json)
 
 ## 온디바이스 SCR 발견 평가
 
-대상: Nano 없이 코드만으로 만드는 SCR (`buildKeywordScr`, [src/core/missingProtections.ts](../src/core/missingProtections.ts)). 조항별 키워드 규칙([src/core/clauses.ts](../src/core/clauses.ts) `KEYWORD_RULES`)과 문서 전체 검사(빠진 보호 조항)를 합친 것이다. 앱과 같이 `splitClauses` → `splitLongClauses` → `buildKeywordScr`로 만든다.
+대상: Nano 없이 코드만으로 만드는 SCR (`buildKeywordScr`, [src/core/missingProtections.ts](../src/core/missingProtections.ts)). 조항별 키워드 규칙([src/core/keywordRules.ts](../src/core/keywordRules.ts) `NDA_KEYWORD_RULES`)과 문서 전체 검사(빠진 보호 조항)를 합친 것이다. 앱과 같이 `splitClauses` → `splitLongClauses` → `buildKeywordScr`로 만든다.
 
 ### 계약서 개수: 607개 (ContractNLI 전체, 튜닝 484 + 보고 123)
 

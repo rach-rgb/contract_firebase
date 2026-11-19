@@ -1,4 +1,5 @@
-import { classifyClauseByKeywords, DOC_CLAUSE_ID, type Clause, type ScrClause } from "./clauses";
+import { DOC_CLAUSE_ID, type Clause, type ScrClause } from "./clauses";
+import { classifyClauseByKeywords } from "./keywordClassifier";
 import { DOCUMENT_CLAUSE_TYPE } from "./enums";
 import { getContractPack } from "./packs";
 import { DEFAULT_CONTRACT_TYPE } from "@/core/enums";

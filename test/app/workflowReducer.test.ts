@@ -6,7 +6,8 @@ import {
   type FlowAction,
   type FlowState,
 } from "@/app/workflowReducer";
-import type { NdaGateResult, ScrClause } from "@/core/clauses";
+import type { ScrClause } from "@/core/clauses";
+import type { NdaGateResult } from "@/core/contractGate";
 import type { PrivacyReceipt } from "@/core/gatekeeper";
 import type { Analysis, HistoryEntry, MaskResult } from "@/core/types";
 

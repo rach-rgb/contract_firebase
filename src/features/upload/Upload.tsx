@@ -1,5 +1,5 @@
 import { useState, type DragEvent } from "react";
-import type { NdaGateResult } from "@/core/clauses";
+import type { NdaGateResult } from "@/core/contractGate";
 import type { PrivacyMode } from "@/core/gatekeeper";
 import type { Perspective } from "@/core/enums";
 import { Callout } from "@/components/Callout";

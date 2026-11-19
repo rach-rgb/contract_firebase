@@ -12,6 +12,7 @@ import msaPackJson from "../../shared/packs/msa/pack.json";
 import msaPromptsJson from "../../shared/packs/msa/prompts.json";
 import msaPlaybookJson from "../../shared/packs/msa/playbook.json";
 import { DEFAULT_CONTRACT_TYPE } from "@/core/enums";
+import { MSA_KEYWORD_RULES, NDA_KEYWORD_RULES } from "@/core/keywordRules";
 
 export interface PackPrompts {
   agent: string;
@@ -48,60 +49,9 @@ export interface ContractPack {
   checkDescriptions: Record<string, string>;
   prompts: PackPrompts;
   playbook: PlaybookMap;
-  keywordRules?: KeywordRule[];
+  keywordRules: KeywordRule[];
   missingProtectionChecks?: MissingProtectionCheck[];
 }
-
-const MSA_KEYWORD_RULES: KeywordRule[] = [
-  {
-    re: /(?:modif|amend|chang)\w*[^.]{0,60}unilateral|unilateral\w*[^.]{0,60}(?:modif|amend|chang)|sole\s+discretion\s+to\s+(?:modify|amend|change)|(?:modify|amend|change)\s+(?:the\s+)?(?:scope|fees|rates|terms)(?:\s+(?:or|and)\s+(?:scope|fees|rates|terms))*\s+at\s+any\s+time/,
-    clauseType: "AMENDMENT",
-    issueCode: "UNILATERAL_AMENDMENT",
-    severity: "HIGH",
-  },
-  {
-    re: /unlimited\s+liability|without\s+limit(?:ation)?\s+of\s+liability|shall\s+not\s+be\s+subject\s+to\s+any\s+(?:cap|limit)|liable\s+for\s+all\s+damages\s+of\s+any\s+kind/,
-    clauseType: "LIABILITY_CAP",
-    issueCode: "UNCAPPED_LIABILITY",
-    severity: "HIGH",
-  },
-  {
-    re: /assigns?\s+all\s+right,\s+title,?\s+and\s+interest[^.]{0,120}(?:including|together\s+with)\s+(?:all\s+)?(?:pre-?existing|background|prior)\s+(?:ip|intellectual\s+property|tools)/,
-    clauseType: "IP_OWNERSHIP",
-    issueCode: "AUTOMATIC_IP_ASSIGNMENT",
-    severity: "HIGH",
-  },
-  {
-    re: /terminate\s+(?:this\s+agreement\s+)?(?:for\s+convenience|without\s+cause)\s+immediately|terminate\s+at\s+any\s+time\s+without\s+(?:prior\s+)?notice/,
-    clauseType: "TERM_TERMINATION",
-    issueCode: "TERMINATION_WITHOUT_CAUSE_NO_NOTICE",
-    severity: "HIGH",
-  },
-  {
-    re: /automatically\s+renew|auto-?renew/,
-    clauseType: "TERM_TERMINATION",
-    issueCode: "AUTO_RENEWAL_TRAP",
-    severity: "MEDIUM",
-  },
-  {
-    re: /late\s+(?:fee|charge|interest)\s+of\s+(?:[2-9]|\d{2,})(?:\.\d+)?%\s+per\s+month|suspend\s+services\s+immediately\s+without\s+notice/,
-    clauseType: "PAYMENT",
-    issueCode: "EXCESSIVE_LATE_FEES",
-    severity: "MEDIUM",
-  },
-  {
-    re: /provided\s+["“]?as\s+is["”]?[^.]{0,80}without\s+warrant(?:y|ies)|disclaims?\s+all\s+warranties,\s+express\s+or\s+implied/,
-    clauseType: "WARRANTY",
-    issueCode: "BROAD_WARRANTY_DISCLAIMER",
-    severity: "MEDIUM",
-  },
-  {
-    re: /non-?solicit|\bsolicit(?:ing|ation)?\b[^.]{0,120}\b(?:employ|personnel|staff|contractor|consultant)/,
-    clauseType: "NON_SOLICIT",
-    issueCode: "NON_SOLICITATION_OVERREACH",
-    severity: "MEDIUM",
-  },
-];
 
 const MSA_LIABILITY_CAP_RE =
   /\b(?:aggregate\s+liability|total\s+liability|liability\s+shall\s+not\s+exceed|capped\s+at|limited\s+to\s+the\s+(?:total\s+)?(?:fees|amounts)\s+paid)\b/i;
@@ -123,6 +73,7 @@ const NDA_PACK: ContractPack = {
   ...ndaPackJson,
   prompts: ndaPromptsJson,
   playbook: ndaPlaybookJson,
+  keywordRules: NDA_KEYWORD_RULES,
 };
 
 const MSA_PACK: ContractPack = {

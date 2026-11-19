@@ -1,15 +1,9 @@
 import { useReducer, useRef, useState } from "react";
 import { loadHistory, saveHistory } from "@/infra/historyStore";
 import { addEntry, buildEntry } from "@/core/historyEntry";
-import {
-  applyMaskMap,
-  assessContractDocument,
-  maskClauseHeading,
-  splitClauses,
-  splitLongClauses,
-  type Clause,
-  type ScrClause,
-} from "@/core/clauses";
+import { assessContractDocument } from "@/core/contractGate";
+import { applyMaskMap, maskClauseHeading } from "@/core/maskMap";
+import { splitClauses, splitLongClauses, type Clause, type ScrClause } from "@/core/clauses";
 import { createCanary, plantCanary, type PrivacyMode } from "@/core/gatekeeper";
 import { buildKeywordScr } from "@/core/missingProtections";
 import { getContractPack } from "@/core/packs";
