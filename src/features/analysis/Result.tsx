@@ -10,6 +10,7 @@ import { contractTypes, ON_DEVICE_MODEL_LABEL } from "@/infra/config";
 import { NO_SEVERITY, type Perspective } from "@/core/enums";
 import { ClauseTable } from "./ClauseTable";
 import { groupScrRows } from "./clauseView";
+import { clauseStatuses, countReviewed } from "./clauseStatus";
 import { SEVERITY_LABEL, type Report } from "./exportReport";
 import { privacyFacts } from "./privacyFacts";
 
@@ -65,12 +66,13 @@ export function Result({
   const n = { HIGH: 0, MEDIUM: 0, LOW: 0 };
   analysis.risks.forEach((r) => n[r.severity]++);
   const count = analysis.risks.length;
+  const groups = groupScrRows(scrClauses);
+  const statuses = cloudPending ? clauseStatuses(groups, receipt, true) : undefined;
 
   /** The report with real names restored. It is built here and saved to the device only. */
   const download = () => {
     if (!meta) return;
     const real = (text: string) => restore(text, masked.map);
-    const groups = groupScrRows(scrClauses);
     onDownload({
       title: meta.title,
       contractType: contractTypes.types.find((t) => t.id === meta.contractType)?.label ?? "",
@@ -104,8 +106,11 @@ export function Result({
         )}
       </h1>
       {cloudPending && (
-        <Callout kind="info" title="Cloud review in progress…">
-          Showing immediate on-device SCR findings below while Gemini reviews the metadata.
+        <Callout
+          kind="info"
+          title={`Review in progress… ${statuses ? countReviewed(statuses) : 0} of ${groups.length} clauses reviewed`}
+        >
+          Findings so far are preliminary. The highlighted clause is being analyzed right now.
         </Callout>
       )}
       {onDevice &&
@@ -172,6 +177,7 @@ export function Result({
         <ClauseTable
           scrClauses={scrClauses}
           strict={(receipt?.mode ?? privacyMode) === "strict"}
+          statuses={statuses}
           view={view}
         />
       )}
