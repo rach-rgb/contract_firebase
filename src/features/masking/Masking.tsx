@@ -1,3 +1,5 @@
+import { WHERE } from "@/core/uiText";
+
 const LINE_COUNT = 15;
 // Fixed pseudo-random line shapes so the sweep looks the same on every run.
 const LINES = (() => {
@@ -19,16 +21,16 @@ export function Masking({
 }: {
   done: number;
   total: number;
-  /** Shown while reading the file, before masking has progress (PDF pages, OCR). */
+  /** Shown while reading the file, before hiding has progress (PDF pages, OCR). */
   note: string;
   onCancel: () => void;
 }) {
   const doneLines = total ? Math.round((done / total) * LINE_COUNT) : 0;
   return (
     <>
-      <h1>Masking on this device</h1>
+      <h1>Hiding sensitive info {WHERE.device.sentence}</h1>
       <p className="lead">
-        Names, numbers and amounts are being swapped for placeholders.
+        Names, numbers and amounts are being replaced with labels.
         <br />
         <strong>Nothing leaves this computer during this step.</strong>
       </p>

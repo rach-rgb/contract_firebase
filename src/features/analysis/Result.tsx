@@ -1,24 +1,19 @@
 import type { ScrClause } from "@/core/clauses";
 import type { PrivacyMode, PrivacyReceipt } from "@/core/gatekeeper";
-import type { Analysis, HistoryEntry, MaskResult, RiskEvidence } from "@/core/types";
+import type { Analysis, HistoryEntry, MaskResult } from "@/core/types";
 import { issueLabel, typeLabel } from "@/core/labels";
 import { bySeverity } from "@/core/severity";
 import { restore, splitPlaceholders } from "@/core/placeholders";
+import { EVIDENCE_LABEL, WHERE } from "@/core/uiText";
 import { Callout } from "@/components/Callout";
 import { SeverityMark } from "@/components/Severity";
-import { contractTypes, ON_DEVICE_MODEL_LABEL } from "@/infra/config";
+import { contractTypes } from "@/infra/config";
 import { NO_SEVERITY, type Perspective } from "@/core/enums";
 import { ClauseTable } from "./ClauseTable";
-import { groupScrRows } from "./clauseView";
+import { cloudReviewedRows, groupScrRows } from "./clauseView";
 import { clauseStatuses, countReviewed } from "./clauseStatus";
 import { SEVERITY_LABEL, type Report } from "./exportReport";
 import { privacyFacts } from "./privacyFacts";
-
-const EVIDENCE_LABEL: Record<RiskEvidence, string> = {
-  ask_device: "Verified on-device (ask_device)",
-  get_clause: "Verified masked clause",
-  SCR: "On-device SCR",
-};
 
 interface Props {
   analysis: Analysis;
@@ -57,7 +52,11 @@ export function Result({
       const original = masked.map.get(seg.placeholder);
       if (original === undefined) return seg.placeholder;
       return (
-        <span key={i} className="rest" title={`Restored on this device from ${seg.placeholder}`}>
+        <span
+          key={i}
+          className="rest"
+          title={`Restored ${WHERE.device.sentence} from ${seg.placeholder}`}
+        >
           {original}
         </span>
       );
@@ -102,7 +101,7 @@ export function Result({
         {cloudPending ? "Initial screening" : onDevice ? "Quick analysis" : "Analysis"}
         {onDevice && !cloudPending && <span className="badge">Made on this device</span>}
         {nanoReviewed && !onDevice && !cloudPending && (
-          <span className="badge">Reviewed by {ON_DEVICE_MODEL_LABEL} on this device</span>
+          <span className="badge">Reviewed {WHERE.device.sentence}</span>
         )}
       </h1>
       {cloudPending && (
@@ -125,8 +124,8 @@ export function Result({
                 : "Cloud analysis wasn’t available.";
           return (
             <Callout kind="warn" title={title}>
-              Showing the on-device review instead. This shorter review was made on your device, one
-              part at a time, so it may miss issues or have fewer suggested changes.{" "}
+              Showing the review made {WHERE.device.sentence} instead. It was done one part at a
+              time, so it may miss issues or have fewer suggested changes.{" "}
               <button className="btn text" onClick={onRetry}>
                 Try the cloud again
               </button>
@@ -178,6 +177,7 @@ export function Result({
           scrClauses={scrClauses}
           strict={(receipt?.mode ?? privacyMode) === "strict"}
           statuses={statuses}
+          cloudReviewed={cloudReviewedRows(analysis)}
           view={view}
         />
       )}

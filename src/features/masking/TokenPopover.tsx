@@ -12,7 +12,7 @@ interface Props {
   onClose: () => void;
 }
 
-/** Popover for one placeholder: its original, how often it appears, type change, show again. */
+/** Popover for one label: its original, how often it appears, type change, show again. */
 export function TokenPopover({ masked, pop, onRetype, onUnmask, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   // Keep the editor clear of the sticky action bar.
@@ -29,13 +29,13 @@ export function TokenPopover({ masked, pop, onRetype, onUnmask, onClose }: Props
       ref={ref}
       className="pop"
       role="dialog"
-      aria-label="Edit mask"
+      aria-label="Edit hidden text"
       style={{ left: pop.left, top: pop.top, width: POP_WIDTH }}
       onKeyDown={(e) => e.key === "Escape" && onClose()}
     >
       <b>{original}</b>
       <small>
-        {masked.maskedText.split(pop.placeholder).length - 1}× · Masked by{" "}
+        {masked.maskedText.split(pop.placeholder).length - 1}× · Hidden by{" "}
         {sourceLabel(item.source)}
       </small>
       <label>

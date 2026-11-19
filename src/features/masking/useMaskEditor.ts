@@ -41,7 +41,7 @@ export function useMaskEditor(
 
   const apply = (out: EditOutcome) => {
     if (!out.ok) return setStatus({ text: out.reason, error: true });
-    setStatus({ text: `Masked ${quoteOf(out.text)} (${out.count}×)`, undo: masked });
+    setStatus({ text: `Hid ${quoteOf(out.text)} (${out.count}×)`, undo: masked });
     onChange(out.result);
   };
 

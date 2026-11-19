@@ -252,3 +252,41 @@ h1 {
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
+
+/* setup: how the contract is shared */
+.modes {
+  margin: 0 0 26px;
+  max-width: 56ch;
+  padding: 16px 18px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+.modes h2 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+.modes p {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.modes ul {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+.modes li {
+  display: grid;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+.mode-name {
+  justify-self: start;
+  padding: 3px 12px;
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 0.95rem;
+}

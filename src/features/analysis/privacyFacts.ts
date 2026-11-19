@@ -1,5 +1,5 @@
 import type { PrivacyReceipt } from "@/core/gatekeeper";
-import { ON_DEVICE_MODEL_LABEL } from "@/infra/config";
+import { MODE_TEXT, WHERE } from "@/core/uiText";
 
 /** The sharing mode and where the review ran, as label/value pairs for the Privacy summary card. */
 export function privacyFacts(receipt: PrivacyReceipt): { label: string; value: string }[] {
@@ -9,18 +9,18 @@ export function privacyFacts(receipt: PrivacyReceipt): { label: string; value: s
   const usedAskDevice = receipt.entries.some(
     (e) => e.step === "ask_device" && e.status === "local-only",
   );
-  const strictValue = usedAskDevice
-    ? "Strict: clause summaries + on-device yes/no checks (0 contract bytes)"
-    : "Strict: clause summaries only";
+  const mode = MODE_TEXT[receipt.mode].name;
+  const sharedValue =
+    receipt.mode === "strict"
+      ? usedAskDevice
+        ? `${mode}: some questions were answered ${WHERE.device.sentence} (no contract text sent)`
+        : `${mode}: the cloud got only clause topics`
+      : `${mode}: clause topics, plus clause text with sensitive info hidden when needed`;
   return [
+    { label: "Shared with the cloud", value: sharedValue },
     {
-      label: "Sharing mode",
-      value:
-        receipt.mode === "strict" ? strictValue : "Standard: summaries + masked text when needed",
-    },
-    {
-      label: "Reviewed on",
-      value: onDevice ? `This device (${ON_DEVICE_MODEL_LABEL})` : "Gemini in the cloud",
+      label: "Reviewed",
+      value: onDevice ? WHERE.device.label : "By Gemini in the cloud",
     },
   ];
 }

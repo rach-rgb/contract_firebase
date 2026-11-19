@@ -34,7 +34,7 @@ export function useModelSetup({ notify, onReady, onError }: Callbacks) {
       setTimeout(() => onReady(true), READY_DELAY_MS);
     } catch (e) {
       setDownloading(null);
-      onError({ title: "Could not prepare the on-device model.", hint: errMsg(e) });
+      onError({ title: "Could not prepare this device.", hint: errMsg(e) });
     }
   }
 

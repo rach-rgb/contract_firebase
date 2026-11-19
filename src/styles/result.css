@@ -326,3 +326,28 @@
 .clauses-table tr.row-active td:first-child {
   box-shadow: inset 3px 0 0 var(--cloud);
 }
+
+/* where a finding was checked: icon plus text, so colour is never the only cue */
+.where {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.where svg {
+  flex: none;
+}
+.where.device {
+  color: var(--device);
+}
+.where.cloud {
+  color: var(--cloud);
+}
+.where-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 10px 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}

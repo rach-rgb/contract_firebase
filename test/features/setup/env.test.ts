@@ -56,8 +56,8 @@ describe("diagnoseDevice", () => {
     expect(d.fixes.join(" ")).toMatch(/prompt-api-for-gemini-nano/);
   });
 
-  it("always offers the Strict-mode path when unavailable", async () => {
+  it("always offers the topics-only path when unavailable", async () => {
     const d = await diagnoseDevice({ userAgent: FIREFOX });
-    expect(d.fixes.at(-1)).toMatch(/Strict mode/);
+    expect(d.fixes.at(-1)).toMatch(/topics only/);
   });
 });

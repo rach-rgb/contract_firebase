@@ -1,4 +1,13 @@
-import type { PrivacyReceipt } from "@/core/gatekeeper";
+import type { PrivacyReceipt, PrivacyReceiptEntry } from "@/core/gatekeeper";
+import { BLOCKED_STEP, GENERIC_STEP, STEP_PHRASES, WHERE } from "@/core/uiText";
+
+const FIRST_STATUS = STEP_PHRASES.initial_scr;
+
+/** One plain sentence for a step; internal step names and clause ids stay off the screen. */
+function describe(e: PrivacyReceiptEntry): string {
+  if (e.status === "blocked") return BLOCKED_STEP;
+  return STEP_PHRASES[e.step] ?? GENERIC_STEP;
+}
 
 export function Analyzing({
   fallback,
@@ -13,16 +22,14 @@ export function Analyzing({
 }) {
   if (!fallback) {
     const lastEntry = receipt?.entries[receipt.entries.length - 1];
-    const statusText = lastEntry
-      ? `${lastEntry.step}${lastEntry.clauseId ? ` (${lastEntry.clauseId})` : ""} — ${lastEntry.status}`
-      : "Sending SCR metadata to Gemini";
+    const statusText = lastEntry ? describe(lastEntry) : FIRST_STATUS;
     return (
       <>
-        <h1>Running hybrid analysis</h1>
+        <h1>Analyzing your contract</h1>
         <p className="lead">
-          Gemini first sees only clause tags.
+          The cloud first sees only clause topics.
           <br />
-          Sensitive values are always masked.
+          Sensitive info is always hidden.
         </p>
         <div className="dl">
           <div className="dl-top">
@@ -33,24 +40,13 @@ export function Analyzing({
             <i />
           </div>
         </div>
-        {receipt && receipt.entries.length > 0 && (
-          <ul className="receipt-live">
-            {receipt.entries.map((e, i) => (
-              <li key={i}>
-                <strong>{e.step}</strong>
-                {e.clauseId ? ` (${e.clauseId})` : ""}: {e.status}, {e.bytesSent} B
-                {e.note ? ` · ${e.note}` : ""}
-              </li>
-            ))}
-          </ul>
-        )}
       </>
     );
   }
   const pct = total ? (done / total) * 100 : 0;
   return (
     <>
-      <h1>The cloud didn’t reply, so we’re analyzing on your device</h1>
+      <h1>The cloud didn’t reply, so we’re analyzing {WHERE.device.sentence}</h1>
       <p className="lead">
         This quick analysis is shorter and less thorough.
         <br />

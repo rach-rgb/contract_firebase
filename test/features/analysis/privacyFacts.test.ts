@@ -15,18 +15,16 @@ const receipt = (over: Partial<PrivacyReceipt>): PrivacyReceipt => ({
 describe("privacyFacts", () => {
   it("shows the mode and a cloud review location", () => {
     expect(privacyFacts(receipt({ mode: "strict", inferenceSource: "IN_CLOUD" }))).toEqual([
-      { label: "Sharing mode", value: "Strict: clause summaries only" },
-      { label: "Reviewed on", value: "Gemini in the cloud" },
+      { label: "Shared with the cloud", value: "Topics only: the cloud got only clause topics" },
+      { label: "Reviewed", value: "By Gemini in the cloud" },
     ]);
   });
 
-  it("shows the device when Gemini Nano answered", () => {
-    expect(privacyFacts(receipt({ inferenceSource: "ON_DEVICE" }))[1].value).toBe(
-      "This device (Gemini Nano)",
-    );
+  it("shows the device when the review ran on this device", () => {
+    expect(privacyFacts(receipt({ inferenceSource: "ON_DEVICE" }))[1].value).toBe("On this device");
   });
 
-  it("notes on-device yes/no checks when ask_device ran in Strict mode", () => {
+  it("notes yes/no questions answered on this device in topics-only mode", () => {
     expect(
       privacyFacts(
         receipt({
@@ -43,6 +41,6 @@ describe("privacyFacts", () => {
           ],
         }),
       )[0].value,
-    ).toBe("Strict: clause summaries + on-device yes/no checks (0 contract bytes)");
+    ).toBe("Topics only: some questions were answered on this device (no contract text sent)");
   });
 });
