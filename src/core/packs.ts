@@ -11,6 +11,7 @@ import ndaPlaybookJson from "../../shared/packs/nda/playbook.json";
 import msaPackJson from "../../shared/packs/msa/pack.json";
 import msaPromptsJson from "../../shared/packs/msa/prompts.json";
 import msaPlaybookJson from "../../shared/packs/msa/playbook.json";
+import { DEFAULT_CONTRACT_TYPE } from "@/core/enums";
 
 export interface PackPrompts {
   agent: string;
@@ -148,6 +149,6 @@ export const classifiableIssueCodes = (pack: ContractPack) => [
 ];
 
 /** Resolve the ContractPack for a contractType id; defaults to the NDA pack. */
-export function getContractPack(contractType = "nda"): ContractPack {
+export function getContractPack(contractType = DEFAULT_CONTRACT_TYPE): ContractPack {
   return PACKS[contractType] ?? NDA_PACK;
 }

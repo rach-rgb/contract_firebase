@@ -15,7 +15,7 @@ import {
   classifyParams,
   maskParams,
 } from "./modelParams";
-import { DEFAULT_PERSPECTIVE, type Perspective } from "@/core/enums";
+import { DEFAULT_PERSPECTIVE, type Perspective, DEFAULT_CONTRACT_TYPE } from "@/core/enums";
 
 export const firebaseConfigured = Boolean(
   import.meta.env.VITE_FIREBASE_API_KEY && import.meta.env.VITE_FIREBASE_PROJECT_ID,
@@ -100,7 +100,7 @@ export function createAgentModel(opts: {
 // Direct on-device Strict review model, used when a cloud timeout (AbortError) bypasses SDK fallback.
 export function createStrictOnDeviceModel(
   perspective: Perspective = DEFAULT_PERSPECTIVE,
-  contractType = "nda",
+  contractType = DEFAULT_CONTRACT_TYPE,
 ) {
   return getGenerativeModel(ai, {
     mode: InferenceMode.ONLY_ON_DEVICE,

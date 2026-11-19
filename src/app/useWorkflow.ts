@@ -1,5 +1,4 @@
 import { useReducer, useRef, useState } from "react";
-import { contractTypes } from "@/infra/config";
 import { loadHistory, saveHistory } from "@/infra/historyStore";
 import { addEntry, buildEntry } from "@/core/historyEntry";
 import {
@@ -18,7 +17,7 @@ import { detectInjections, injectionNotice } from "@/core/recognize/flags";
 import { cleanInvisible } from "@/core/recognize/invisible";
 import { maskText } from "@/features/masking/mask";
 import { buildScrFallbackAnalysis, runHybridAgent } from "@/features/analysis/agent";
-import { DEFAULT_PERSPECTIVE, type Perspective } from "@/core/enums";
+import { DEFAULT_CONTRACT_TYPE, DEFAULT_PERSPECTIVE, type Perspective } from "@/core/enums";
 import { classifyLowConfidenceClauses } from "@/features/analysis/classify";
 import { readUpload } from "@/features/upload/readFile";
 import { validateFile } from "@/features/upload/validateFile";
@@ -37,7 +36,7 @@ const sameParts = (a: readonly Clause[], b: readonly Clause[]) =>
  */
 export function useWorkflow(notify: (message: string) => void) {
   const [flow, dispatch] = useReducer(flowReducer, initialFlow);
-  const [contractType, setContractType] = useState(contractTypes.default);
+  const [contractType, setContractType] = useState(DEFAULT_CONTRACT_TYPE);
   const [perspective, setPerspective] = useState<Perspective>(DEFAULT_PERSPECTIVE);
   const [privacyMode, setPrivacyMode] = useState<PrivacyMode>("standard");
   const [deviceReady, setDeviceReady] = useState(false);

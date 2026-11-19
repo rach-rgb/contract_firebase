@@ -18,7 +18,7 @@ import {
   buildAgentTurnToolsConfig,
   buildStrictOnDeviceParams,
 } from "@/infra/modelParams";
-import { DEFAULT_PERSPECTIVE, type Perspective } from "@/core/enums";
+import { DEFAULT_PERSPECTIVE, type Perspective, DEFAULT_CONTRACT_TYPE } from "@/core/enums";
 import { CLOUD_FALLBACK_MODEL, CLOUD_MODEL, ON_DEVICE_MAX_TOTAL_CHARS } from "@/infra/config";
 import type { Analysis, CloudFallbackReason, InferenceSourceType } from "@/core/types";
 import { countClauses, type ScrClause } from "@/core/clauses";
@@ -92,7 +92,7 @@ export function buildScrFallbackAnalysis(
   scrClauses: ScrClause[],
   perspective: Perspective = DEFAULT_PERSPECTIVE,
   fallbackReason?: CloudFallbackReason,
-  contractType = "nda",
+  contractType = DEFAULT_CONTRACT_TYPE,
 ): Analysis {
   // With no cloud claims, the verifier returns exactly the on-device findings, sorted.
   const { risks } = verifyReview([], { scrClauses, perspective, entries: [], contractType });
@@ -112,7 +112,7 @@ export function buildScrFallbackAnalysis(
  */
 export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   const canary = opts.canary ?? createCanary();
-  const contractType = opts.contractType ?? "nda";
+  const contractType = opts.contractType ?? DEFAULT_CONTRACT_TYPE;
   const pack = getContractPack(contractType);
   // SCR has one row per finding; count clauses, not rows.
   const clauseCount = countClauses(opts.scrClauses);

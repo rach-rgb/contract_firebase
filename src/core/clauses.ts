@@ -6,6 +6,7 @@ import {
   UNKNOWN_CONFIDENCE,
   type Confidence,
   type ScrSeverity,
+  DEFAULT_CONTRACT_TYPE,
 } from "@/core/enums";
 import { getContractPack } from "@/core/packs";
 import { isInjected } from "@/core/recognize/flags";
@@ -181,7 +182,7 @@ const MSA_COMMERCIAL_RE =
 export function assessContractDocument(
   text: string,
   clauseCount?: number,
-  contractType = "nda",
+  contractType = DEFAULT_CONTRACT_TYPE,
 ): NdaGateResult {
   if (contractType !== "msa") return assessNdaDocument(text, clauseCount);
 
@@ -413,7 +414,10 @@ const GOVERNING_LAW_RE = /governing\s+law|jurisdiction|exclusive\s+venue/;
  * Deterministic local classifier, used when on-device Nano is unavailable (#17). Returns one SCR
  * row per finding (a clause can carry several issues), or one row with issue NONE.
  */
-export function classifyClauseByKeywords(clause: Clause, contractType = "nda"): ScrClause[] {
+export function classifyClauseByKeywords(
+  clause: Clause,
+  contractType = DEFAULT_CONTRACT_TYPE,
+): ScrClause[] {
   const row = (fields: Omit<ScrClause, "clauseId" | "heading" | "injectionFlag">): ScrClause => ({
     clauseId: clause.clauseId,
     heading: clause.heading,

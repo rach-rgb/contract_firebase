@@ -1,6 +1,7 @@
 import { classifyClauseByKeywords, DOC_CLAUSE_ID, type Clause, type ScrClause } from "./clauses";
 import { DOCUMENT_CLAUSE_TYPE } from "./enums";
 import { getContractPack } from "./packs";
+import { DEFAULT_CONTRACT_TYPE } from "@/core/enums";
 
 // Each check looks for wording that PROVIDES the protection anywhere in the contract. A contract
 // with none of it gets a "missing" finding. Tuned on ContractNLI train+dev so that a "missing"
@@ -81,14 +82,17 @@ function isMostlyLatin(text: string): boolean {
 }
 
 /** Issue codes of the protections the whole contract text does not provide. */
-export function missingProtections(text: string, contractType = "nda"): string[] {
+export function missingProtections(text: string, contractType = DEFAULT_CONTRACT_TYPE): string[] {
   if (!isMostlyLatin(text)) return [];
   const checks = getContractPack(contractType).missingProtectionChecks ?? CHECKS;
   return checks.filter((c) => !c.provided(text)).map((c) => c.issueCode);
 }
 
 /** The missing protections as SCR rows on the whole document (clauseId DOC). */
-export function findMissingProtections(text: string, contractType = "nda"): ScrClause[] {
+export function findMissingProtections(
+  text: string,
+  contractType = DEFAULT_CONTRACT_TYPE,
+): ScrClause[] {
   return missingProtections(text, contractType).map((issueCode) => ({
     clauseId: DOC_CLAUSE_ID,
     heading: "Whole document",
@@ -101,7 +105,10 @@ export function findMissingProtections(text: string, contractType = "nda"): ScrC
 }
 
 /** On-device SCR from code alone: keyword rows per clause, then whole-document rows. */
-export function buildKeywordScr(clauses: readonly Clause[], contractType = "nda"): ScrClause[] {
+export function buildKeywordScr(
+  clauses: readonly Clause[],
+  contractType = DEFAULT_CONTRACT_TYPE,
+): ScrClause[] {
   const text = clauses.map((c) => c.text).join("\n");
   return [
     ...clauses.flatMap((c) => classifyClauseByKeywords(c, contractType)),
