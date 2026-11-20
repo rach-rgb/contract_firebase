@@ -55,7 +55,6 @@ export function useWorkflow(notify: (message: string) => void) {
 
   const simulatedReady = useSyncExternalStore(subscribeDebug, () => shouldSimulateDeviceReady());
   const effectiveDeviceReady = deviceReady || simulatedReady;
-  const effectivePrivacyMode: PrivacyMode = effectiveDeviceReady ? privacyMode : "strict";
 
   const isCurrent = (id: number) => id === run.current;
   /** Dispatch only while run `id` is still the current one. */
@@ -250,7 +249,7 @@ export function useWorkflow(notify: (message: string) => void) {
         knownSecrets: masked.map.values(),
         canary,
         contractType,
-        mode: effectivePrivacyMode,
+        mode: privacyMode,
         perspective,
         deviceReady: effectiveDeviceReady,
         onReceipt: (receipt) => send(id, { type: "receipt", receipt }),
@@ -308,7 +307,7 @@ export function useWorkflow(notify: (message: string) => void) {
     setContractType: selectContractType,
     perspective,
     setPerspective,
-    privacyMode: effectivePrivacyMode,
+    privacyMode,
     setPrivacyMode,
     deviceReady: effectiveDeviceReady,
     history,
