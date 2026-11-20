@@ -3,12 +3,13 @@ import { chunkText } from "@/core/chunk";
 import { generate } from "@/infra/modelCalls";
 import { maskModel } from "@/infra/firebase";
 import { maskParams } from "@/infra/modelParams";
-import { PLACEHOLDER_ONLY_RE } from "@/core/placeholders";
+import { PLACEHOLDER_ONLY_RE, PLACEHOLDER_RE } from "@/core/placeholders";
 import type { Entity, MaskResult } from "@/core/types";
 import { Masker, maskAliases, regexMask, replaceEntities } from "./regexMask";
 
 /** Tries per chunk: the on-device model now and then returns broken JSON, and a retry fixes it. */
 const CHUNK_ATTEMPTS = 2;
+const CONTAINS_PLACEHOLDER_RE = new RegExp(PLACEHOLDER_RE.source);
 
 export interface MaskOptions {
   /** Called with chunks done / total. */
@@ -33,6 +34,7 @@ async function extractEntities(chunk: string): Promise<Entity[]> {
       typeof e.text === "string" &&
       e.text.trim().length >= 2 &&
       !PLACEHOLDER_ONLY_RE.test(e.text.trim()) &&
+      !CONTAINS_PLACEHOLDER_RE.test(e.text) &&
       chunk.includes(e.text), // drop hallucinated entities
   );
 }

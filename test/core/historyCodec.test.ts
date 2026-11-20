@@ -8,6 +8,7 @@ describe("history cookie encoding", () => {
   it("round-trips a small history", () => {
     const short = (i: number): HistoryEntry => ({
       ...entry(i, 2),
+      ...(i === 1 ? { inferenceSource: "ON_DEVICE" as const } : {}),
       findings: [
         { severity: "HIGH", clauseRef: "§1", issue: "Issue", suggestion: "Fix" },
         { severity: "LOW", issue: "Minor" },

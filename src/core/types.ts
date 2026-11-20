@@ -92,6 +92,7 @@ export interface HistoryEntry {
   /** Local date, YYYY-MM-DD. */
   date: string;
   source: Analysis["source"];
+  inferenceSource?: InferenceSourceType;
   maskCount: number;
   /** Risk counts of the full analysis, even when fewer findings fit in the saved history. */
   counts: Record<Severity, number>;

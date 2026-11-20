@@ -3,7 +3,7 @@ import { bySeverity } from "@/core/severity";
 import { splitPlaceholders } from "@/core/placeholders";
 import { SeverityMark } from "@/components/Severity";
 import { contractTypes } from "@/infra/config";
-import { shortDate } from "./format";
+import { canExpandFindings, shortDate } from "./format";
 
 /** Findings shown before "Show detail". */
 const TOP_COUNT = 3;
@@ -58,7 +58,7 @@ export function HistoryRow({
   const typeLabel = contractTypes.types.find((t) => t.id === entry.contractType)?.label ?? "";
   const findings = bySeverity(entry.findings);
   const shown = detail ? findings : findings.slice(0, TOP_COUNT);
-  const canExpand = findings.length > TOP_COUNT;
+  const canExpand = canExpandFindings(findings, TOP_COUNT);
 
   return (
     <li>

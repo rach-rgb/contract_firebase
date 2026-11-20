@@ -1,4 +1,4 @@
-import { classifyModel } from "@/infra/firebase";
+import { createClassifyModel } from "@/infra/firebase";
 import { generate, type GenerateResult, type Generator } from "@/infra/modelCalls";
 import { buildClassifyParams, buildClassifyPrompt } from "@/infra/modelParams";
 import type { ScrClause } from "@/core/clauses";
@@ -34,7 +34,7 @@ export async function classifyLowConfidenceClauses(
   scrClauses: ScrClause[],
   maskedClauses: Map<string, string>,
   deviceReady: boolean,
-  model: Generator<GenerateResult> = classifyModel,
+  model?: Generator<GenerateResult>,
   contractType = DEFAULT_CONTRACT_TYPE,
 ): Promise<ScrClause[]> {
   if (!deviceReady) return scrClauses;
@@ -43,6 +43,7 @@ export async function classifyLowConfidenceClauses(
     .filter((c) => c.confidence === UNKNOWN_CONFIDENCE && !c.injectionFlag)
     .slice(0, MAX_NANO_CLASSIFY_CLAUSES);
   if (lowClauses.length === 0) return scrClauses;
+  const activeModel = model ?? createClassifyModel(contractType);
 
   const pack = getContractPack(contractType);
   const validTypes = new Set(classifiableClauseTypes(pack));
@@ -57,7 +58,7 @@ export async function classifyLowConfidenceClauses(
   try {
     const res = await generate(
       "classify",
-      model,
+      activeModel,
       buildClassifyPrompt(payload, contractType),
       buildClassifyParams(contractType),
     );

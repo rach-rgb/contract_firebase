@@ -10,9 +10,9 @@ import {
 import {
   askDeviceParams,
   buildAgentModelParams,
+  buildClassifyParams,
   buildStrictAgentModelParams,
   buildStrictOnDeviceParams,
-  classifyParams,
   maskParams,
 } from "./modelParams";
 import { DEFAULT_PERSPECTIVE, type Perspective, DEFAULT_CONTRACT_TYPE } from "@/core/enums";
@@ -52,11 +52,21 @@ export const maskModel = getGenerativeModel(ai, {
   onDeviceParams: maskParams,
 });
 
-// Clause SCR classification: on-device only.
-export const classifyModel = getGenerativeModel(ai, {
-  mode: InferenceMode.ONLY_ON_DEVICE,
-  onDeviceParams: classifyParams,
-});
+// Clause SCR classification: on-device only, keyed by contract type so schema enums match.
+const classifyModels = new Map<string, ReturnType<typeof getGenerativeModel>>();
+
+export function createClassifyModel(contractType = DEFAULT_CONTRACT_TYPE) {
+  const existing = classifyModels.get(contractType);
+  if (existing) return existing;
+  const model = getGenerativeModel(ai, {
+    mode: InferenceMode.ONLY_ON_DEVICE,
+    onDeviceParams: buildClassifyParams(contractType),
+  });
+  classifyModels.set(contractType, model);
+  return model;
+}
+
+export const classifyModel = createClassifyModel(DEFAULT_CONTRACT_TYPE);
 
 // On-device yes/no/unclear verification for ask_device tool.
 export const askDeviceModel = getGenerativeModel(ai, {

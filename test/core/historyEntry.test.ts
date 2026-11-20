@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HISTORY_CAP, addEntry, buildEntry, maskTitle } from "@/core/historyEntry";
+import { addEntry, buildEntry, maskTitle } from "@/core/historyEntry";
 import type { Analysis, MaskResult } from "@/core/types";
 import { entry } from "./historyFixtures";
 
@@ -40,6 +40,15 @@ describe("buildEntry", () => {
     expect(e.counts).toEqual({ HIGH: 1, MEDIUM: 0, LOW: 1 });
     expect(e.findings.map((f) => f.severity)).toEqual(["HIGH", "LOW"]);
     expect(JSON.stringify(e)).not.toContain("Northwind");
+  });
+
+  it("preserves inferenceSource when the analysis ran on-device via the hybrid path", () => {
+    const e = buildEntry(
+      { source: "cloud", inferenceSource: "ON_DEVICE", risks: [] },
+      { maskedText: "", map: new Map(), items: new Map() },
+      { id: "y", fileName: "nda.txt", contractType: "nda", date: "2026-11-20" },
+    );
+    expect(e.inferenceSource).toBe("ON_DEVICE");
   });
 });
 

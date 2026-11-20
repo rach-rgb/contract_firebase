@@ -40,6 +40,7 @@ export function buildEntry(analysis: Analysis, masked: MaskResult, meta: EntryMe
     contractType: meta.contractType,
     date: meta.date,
     source: analysis.source,
+    ...(analysis.inferenceSource ? { inferenceSource: analysis.inferenceSource } : {}),
     maskCount: masked.map.size,
     counts: countBySeverity(analysis.risks),
     findings: bySeverity(analysis.risks).map(({ severity, clauseRef, issue, suggestion }) => ({
