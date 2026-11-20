@@ -9,3 +9,6 @@ package-lock.json
 docs
 samples
 eval/results/
+video/.venv-tts
+video/tts-models
+video/out

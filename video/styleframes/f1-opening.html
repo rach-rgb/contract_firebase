@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>A1 Opening</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Schibsted+Grotesk:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=block"
+    />
+    <link rel="stylesheet" href="ledger.css" />
+    <style>
+      .doc {
+        position: absolute;
+        left: 160px;
+        top: 150px;
+        width: 760px;
+        height: 640px;
+        background: var(--sheet);
+        border: 1px solid var(--rule);
+        border-radius: 10px;
+        box-shadow: var(--shadow);
+        padding: 64px 64px;
+        font: 400 25px/1.75 var(--serif);
+        transform: rotate(-1.2deg);
+      }
+      .doc h3 {
+        margin: 0 0 28px;
+        font: 600 22px/1.2 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .doc p {
+        margin: 0 0 22px;
+      }
+      /* entity found on device: teal underline + tint, not yet replaced */
+      mark {
+        white-space: nowrap;
+        background: var(--device-tint);
+        color: var(--ink);
+        border-bottom: 3px solid var(--device);
+        padding: 0 4px;
+        border-radius: 2px;
+      }
+      .ghost {
+        color: var(--muted);
+        opacity: 0.55;
+      }
+      .head {
+        position: absolute;
+        left: 1010px;
+        top: 300px;
+        width: 800px;
+      }
+      .head h1 {
+        margin: 0;
+        font: 600 84px/1.06 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .head h1 em {
+        font-style: normal;
+        color: var(--device);
+      }
+      .head p {
+        margin: 40px 0 0;
+        font: 400 30px/1.45 var(--sans);
+        color: var(--muted);
+        max-width: 640px;
+      }
+      .ledger {
+        position: absolute;
+        left: 1010px;
+        top: 200px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="frame">
+      <div class="doc">
+        <h3>Mutual Non-Disclosure Agreement</h3>
+        <p>
+          This Agreement is made on March 4, 2026 between <mark>Hanbit Robotics Co., Ltd.</mark> and
+          <mark>Northwind Analytics Inc.</mark> Notices go to <mark>Jiwoo Han</mark>.
+        </p>
+        <p>
+          For each breach, the Recipient shall pay liquidated damages of
+          <mark>KRW 300,000,000</mark>, remitted to account <mark>110-482-559013</mark>.
+        </p>
+        <p class="ghost">
+          The Recipient shall keep Confidential Information in strict confidence and use it only to
+          evaluate the proposed collaboration…
+        </p>
+      </div>
+      <div class="ledger"><span class="chip device">On this device</span></div>
+      <div class="head">
+        <h1>Your NDA is confidential.<br /><em>AI shouldn't see it raw.</em></h1>
+        <p>Names, amounts and bank details never leave your browser.</p>
+      </div>
+    </div>
+  </body>
+</html>

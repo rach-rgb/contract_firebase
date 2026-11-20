@@ -1,0 +1,29 @@
+{
+  "name": "contract-check-demo-video",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "clips": "node scripts/cut-clips.mjs",
+    "dev": "remotion studio src/index.ts",
+    "still": "remotion still src/index.ts DemoVideo",
+    "render": "remotion render src/index.ts DemoVideo out/demo.mp4",
+    "srt": "node scripts/export-srt.mjs",
+    "typecheck": "tsc",
+    "narration": "node scripts/export-narration.mjs",
+    "tts": "npm run narration && node scripts/run-tts.mjs",
+    "render:voice": "remotion render src/index.ts DemoVideoVoice out/demo-voice.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.484",
+    "@remotion/google-fonts": "4.0.484",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "remotion": "4.0.484"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.17",
+    "tsx": "4.21.0",
+    "typescript": "6.0.3"
+  }
+}

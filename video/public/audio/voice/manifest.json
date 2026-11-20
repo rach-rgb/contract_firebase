@@ -1,0 +1,152 @@
+{
+  "s1-1": {
+    "text": "Want an AI to review your NDA before you sign?",
+    "frames": 95,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s1-2": {
+    "text": "That means sending names, amounts and bank details online.",
+    "frames": 105,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s1b-1": {
+    "text": "Your NDA is confidential. AI shouldn't see it raw.",
+    "frames": 100,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s2-1": {
+    "text": "Private analysis on this device hides names, numbers and amounts.",
+    "frames": 120,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s2-2": {
+    "text": "The online AI reads clause topics, never your raw wording.",
+    "frames": 114,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s2-3": {
+    "text": "When it needs a detail, it asks this device.",
+    "frames": 79,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s3-1": {
+    "text": "It runs in Chrome. Private analysis on this device is ready.",
+    "frames": 118,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s4-1": {
+    "text": "Pick the contract type and your side of the deal.",
+    "frames": 77,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s4-2": {
+    "text": "Load a sample NDA. It's read inside the browser.",
+    "frames": 100,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s5-1": {
+    "text": "Hiding runs only on this device. Nothing goes online.",
+    "frames": 105,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s5-2": {
+    "text": "Built-in rules catch the obvious. Automatic checks find the rest.",
+    "frames": 119,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s6-1": {
+    "text": "Before anything is sent, see exactly what the online AI reads.",
+    "frames": 116,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s6-2": {
+    "text": "Switch to Original to check. Only you see it.",
+    "frames": 81,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s6-3": {
+    "text": "Missed something? Type it, and it's hidden too.",
+    "frames": 70,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s7-1": {
+    "text": "Only clause topics go to the online AI.",
+    "frames": 73,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s7-2": {
+    "text": "For risky clauses, it asks this device a yes/no question.",
+    "frames": 120,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s7-3": {
+    "text": "Private analysis reads the original here and answers YES or NO.",
+    "frames": 133,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s8-1": {
+    "text": "Each risk shows its evidence and a suggested change.",
+    "frames": 92,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s8-2": {
+    "text": "Every clause shows where it was checked.",
+    "frames": 59,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s8-3": {
+    "text": "The privacy summary records exactly what went online.",
+    "frames": 96,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s8b-1": {
+    "text": "If the online AI can't answer, this device does.",
+    "frames": 91,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s9-1": {
+    "text": "Topics only: the contract's wording never leaves the device.",
+    "frames": 107,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s9-2": {
+    "text": "Now we're offline. The review continues on this device.",
+    "frames": 102,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s9-3": {
+    "text": "Clearly labeled, with the same checks.",
+    "frames": 63,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s10-1": {
+    "text": "Contract Check. Detailed online review. Private on this device.",
+    "frames": 124,
+    "speed": 1.0,
+    "voice": "af_heart"
+  }
+}

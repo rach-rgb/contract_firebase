@@ -1,0 +1,9 @@
+node_modules/
+out/
+# Text-to-speech: Python venv and the Kokoro model (~350 MB). See README (narration section).
+.venv-tts/
+tts-models/
+# Original screen recordings (A.mp4, B.mp4). Shared outside git; see README.
+recordings/
+# Empty GPU driver log folder created while rendering.
+NVIDIA Corporation/
