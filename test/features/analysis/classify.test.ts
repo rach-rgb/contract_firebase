@@ -2,8 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 import { classifyLowConfidenceClauses } from "@/features/analysis/classify";
 import type { ScrClause } from "@/core/clauses";
 
+const { mockCreateClassifyModel } = vi.hoisted(() => ({
+  mockCreateClassifyModel: vi.fn(),
+}));
+
 vi.mock("@/infra/firebase", () => ({
   classifyModel: { generateContent: vi.fn() },
+  createClassifyModel: mockCreateClassifyModel,
 }));
 
 describe("classifyLowConfidenceClauses", () => {
@@ -129,5 +134,44 @@ describe("classifyLowConfidenceClauses", () => {
     const out2 = await classifyLowConfidenceClauses(base, new Map(), false, failing2);
     expect(out2).toEqual(base);
     expect(failing2.generateContent).not.toHaveBeenCalled();
+  });
+
+  it("creates a contract-type-specific classify model when none is passed", async () => {
+    mockCreateClassifyModel.mockReset();
+    mockCreateClassifyModel.mockReturnValue({
+      generateContent: vi.fn().mockResolvedValue({
+        response: {
+          text: () =>
+            JSON.stringify({
+              clauses: [
+                {
+                  clauseId: "C1",
+                  clauseType: "LIABILITY_CAP",
+                  issueCode: "UNCAPPED_LIABILITY",
+                  severity: "HIGH",
+                  confidence: "HIGH",
+                },
+              ],
+            }),
+        },
+      }),
+    });
+
+    const out = await classifyLowConfidenceClauses(
+      base,
+      new Map([["C1", "Customer faces unlimited liability for all claims."]]),
+      true,
+      undefined,
+      "msa",
+    );
+
+    expect(mockCreateClassifyModel).toHaveBeenCalledWith("msa");
+    expect(out[0]).toMatchObject({
+      clauseId: "C1",
+      clauseType: "LIABILITY_CAP",
+      issueCode: "UNCAPPED_LIABILITY",
+      severity: "HIGH",
+      confidence: "HIGH",
+    });
   });
 });
