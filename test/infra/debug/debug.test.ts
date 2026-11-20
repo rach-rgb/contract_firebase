@@ -42,12 +42,17 @@ describe("isLocalDebug", () => {
 describe("tracedGenerate off localhost", () => {
   it("passes through, records nothing, ignores mock flags", async () => {
     const d = await load("example.com");
-    d.setFlags({ mock: { mask: "mock", agent: "mock", classify: "mock" } });
+    d.setFlags({
+      mock: { mask: "mock", agent: "mock", classify: "mock" },
+      skipSetup: true,
+      simulateDeviceReady: true,
+    });
     const model = okModel();
     await d.tracedGenerate("agent", model, "hi");
     expect(model.generateContent).toHaveBeenCalledOnce();
     expect(d.getDebugSnapshot().traces).toEqual([]);
     expect(d.shouldSkipSetup()).toBe(false);
+    expect(d.shouldSimulateDeviceReady()).toBe(false);
   });
 });
 
@@ -300,5 +305,14 @@ describe("finishReason and runLatencyProbe", () => {
       invalidIdCount: 0,
     });
     expect(d.getDebugSnapshot().traces).toHaveLength(4);
+  });
+
+  it("enables shouldSimulateDeviceReady on localhost only when both skipSetup and simulateDeviceReady are set", async () => {
+    const d = await load("localhost");
+    expect(d.shouldSimulateDeviceReady()).toBe(false);
+    d.setFlags({ simulateDeviceReady: true });
+    expect(d.shouldSimulateDeviceReady()).toBe(false);
+    d.setFlags({ skipSetup: true });
+    expect(d.shouldSimulateDeviceReady()).toBe(true);
   });
 });

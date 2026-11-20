@@ -2,6 +2,11 @@
 .result {
   max-width: 720px;
 }
+.result-meta {
+  margin: -10px 0 14px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
 .rest {
   border-bottom: 2px dotted var(--device);
   cursor: help;

@@ -13,6 +13,7 @@ const NOTHING_HIDDEN: Record<PrivacyMode, string> = {
   strict: `Nothing is hidden. With “${MODE_TEXT.strict.name}”, the wording of your contract still stays ${WHERE.device.sentence}.`,
   standard: "Nothing is hidden, so any clause the online AI asks to read goes as written.",
 };
+const STRICT_DOCK_NOTE = `With “${MODE_TEXT.strict.name}”, your contract’s text stays ${WHERE.device.sentence} — these hidden labels are only used in your final report.`;
 
 interface Props {
   masked: MaskResult;
@@ -142,7 +143,11 @@ export function Review({ masked, privacyMode, onChange, onSend, onCancel }: Prop
 
       <div className="dock">
         <div className="dock-in">
-          {total === 0 && <p>{NOTHING_HIDDEN[privacyMode]}</p>}
+          {total === 0 ? (
+            <p>{NOTHING_HIDDEN[privacyMode]}</p>
+          ) : (
+            privacyMode === "strict" && <p>{STRICT_DOCK_NOTE}</p>
+          )}
           <div className="actions">
             <button className="btn line" onClick={onCancel}>
               Discard and start over

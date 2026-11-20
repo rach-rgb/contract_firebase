@@ -4,23 +4,9 @@ import type { PrivacyMode } from "@/core/gatekeeper";
 import type { Perspective } from "@/core/enums";
 import { Callout } from "@/components/Callout";
 import { MODE_TEXT, modeInSentence } from "@/core/uiText";
+import { perspectivesFor } from "@/core/labels";
 import { contractTypes } from "@/infra/config";
 import { ContractTabs } from "./ContractTabs";
-
-const DEFAULT_PERSPECTIVES: { id: Perspective; label: string }[] = [
-  { id: "MUTUAL", label: "Mutual" },
-  { id: "DISCLOSING", label: "Disclosing" },
-  { id: "RECEIVING", label: "Receiving" },
-];
-
-const PERSPECTIVES_BY_TYPE: Record<string, { id: Perspective; label: string }[]> = {
-  nda: DEFAULT_PERSPECTIVES,
-  msa: [
-    { id: "MUTUAL", label: "Mutual" },
-    { id: "DISCLOSING", label: "Customer" },
-    { id: "RECEIVING", label: "Provider" },
-  ],
-};
 
 export function Upload({
   maxKb,
@@ -63,7 +49,7 @@ export function Upload({
     setOver(on);
   };
   const type = contractTypes.types.find((t) => t.id === contractType) ?? contractTypes.types[0];
-  const perspectives = PERSPECTIVES_BY_TYPE[contractType] ?? DEFAULT_PERSPECTIVES;
+  const perspectives = perspectivesFor(contractType);
   const sampleLabel = type.id === "nda" ? "NDA" : type.label.toLowerCase();
   return (
     <>

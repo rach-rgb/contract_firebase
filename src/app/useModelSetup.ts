@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { shouldSkipSetup } from "@/infra/debug";
+import { shouldSimulateDeviceReady, shouldSkipSetup } from "@/infra/debug";
 import { prepareOnDeviceModels } from "@/features/setup/prepareModels";
 import type { ErrorInfo } from "./workflowReducer";
 
@@ -29,8 +29,8 @@ export function useModelSetup({ notify, onReady, onError }: Callbacks) {
 
   async function startModel() {
     if (shouldSkipSetup()) {
-      // Debug (localhost only): skip the on-device model download.
-      onReady(false);
+      // Debug (localhost only): skip download; optionally simulate a ready device for mock tests.
+      onReady(shouldSimulateDeviceReady());
       return;
     }
     abortRef.current?.abort();

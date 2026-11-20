@@ -1,14 +1,14 @@
 import type { ScrClause } from "@/core/clauses";
 import type { PrivacyMode, PrivacyReceipt } from "@/core/gatekeeper";
 import type { Analysis, HistoryEntry, MaskResult } from "@/core/types";
-import { issueLabel, typeLabel } from "@/core/labels";
+import { issueLabel, perspectiveLabel, typeLabel } from "@/core/labels";
 import { bySeverity } from "@/core/severity";
 import { restore, splitPlaceholders } from "@/core/placeholders";
 import { EVIDENCE_LABEL, WHERE } from "@/core/uiText";
 import { Callout } from "@/components/Callout";
 import { SeverityMark } from "@/components/Severity";
 import { contractTypes } from "@/infra/config";
-import { NO_SEVERITY, type Perspective } from "@/core/enums";
+import { DEFAULT_CONTRACT_TYPE, NO_SEVERITY, type Perspective } from "@/core/enums";
 import { ClauseTable } from "./ClauseTable";
 import { cloudReviewedRows, groupScrRows } from "./clauseView";
 import { clauseStatuses, reviewProgress } from "./clauseStatus";
@@ -21,6 +21,7 @@ interface Props {
   scrClauses?: ScrClause[];
   receipt: PrivacyReceipt | null;
   privacyMode?: PrivacyMode;
+  contractType?: string;
   perspective: Perspective;
   cloudPending?: boolean;
   onRetry: () => void;
@@ -36,7 +37,8 @@ export function Result({
   scrClauses = [],
   receipt,
   privacyMode,
-  perspective: _perspective,
+  contractType = DEFAULT_CONTRACT_TYPE,
+  perspective,
   cloudPending = false,
   onRetry,
   onReset,
@@ -45,6 +47,9 @@ export function Result({
 }: Props) {
   const onDevice = analysis.source === "on-device";
   const nanoReviewed = analysis.inferenceSource === "ON_DEVICE";
+  const activeType = meta?.contractType ?? contractType;
+  const activeTypeLabel = contractTypes.types.find((t) => t.id === activeType)?.label;
+  const roleLabel = perspectiveLabel(activeType, perspective);
 
   const view = (text: string) =>
     splitPlaceholders(text).map((seg, i) => {
@@ -105,6 +110,9 @@ export function Result({
           <span className="badge">Reviewed {WHERE.device.sentence}</span>
         )}
       </h1>
+      <p className="result-meta">
+        {activeTypeLabel ? `${activeTypeLabel} · ${roleLabel}` : roleLabel}
+      </p>
       {cloudPending && (
         <Callout
           kind="info"

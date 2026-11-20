@@ -18,6 +18,7 @@ export {
   clearTraces,
   getDebugSnapshot,
   setFlags,
+  shouldSimulateDeviceReady,
   shouldSkipSetup,
   subscribeDebug,
   type CallTrace,
