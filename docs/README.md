@@ -15,3 +15,4 @@ NDA 계약서 분석 Web App (Firebase AI Logic) 설계 문서 모음.
 | [ui-glossary.md](ui-glossary.md) | 화면 문구 용어 규칙(SCR·on-device·masking 등 대체어), 공유 방식 이름, 공통 문구 상수 위치 |
 | [evaluate.md](evaluate.md) | 실제 공개 계약서(ContractNLI, CUAD) 다운로드, 평가 스크립트 작성 규칙, 주입 탐지 평가 |
 | [hackathon.md](hackathon.md) | #BuildHybridAI 2026 해커톤 요구사항 / 심사 기준 / 제출 체크리스트 |
+| [devpost.md](devpost.md) | Devpost 제출용 영문 설명문 초안 |

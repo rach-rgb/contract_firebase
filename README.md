@@ -1,139 +1,179 @@
-# 계약서 분석 Web App (Firebase AI Logic)
+# Contract Check — Privacy-First Hybrid AI Contract Analyzer
 
-Firebase AI Logic(Gemini)을 사용하는 계약서 분석 웹 애플리케이션입니다. 설계 문서는 [docs/](docs/README.md)를 참고하세요.
+> **Built with Firebase AI Logic & Gemini Nano 4 (Web / Chrome)** for **#BuildHybridAI 2026**  
+> Analyze NDAs and Service Agreements (MSAs) without leaking sensitive names, numbers, or raw contract wording to the cloud.
 
-## 개발 프로세스
+---
 
-### 1. 가상환경 (venv)
+## Value Proposition
 
-사전 요구사항: Python 3.x
+Legal teams, startups, and freelancers often cannot paste confidential contracts into cloud AI tools because party names, deal values, bank accounts, and proprietary project names are exposed to external servers.
 
-**생성** (최초 1회, 프로젝트 루트에서 실행)
+**Contract Check** solves this by enforcing a **browser-local privacy boundary** using **Firebase AI Logic Hybrid Inference**:
+
+- **On-device AI (`ONLY_ON_DEVICE`)** + deterministic rules extract clauses, detect prompt injections, hide sensitive entities with reversible placeholders (`[PARTY_1]`, `[AMOUNT_1]`), and classify clauses **entirely inside the browser**.
+- **Cloud Gemini (`ONLY_IN_CLOUD` / `PREFER_IN_CLOUD`)** reasons over a **Structured Clause Representation (SCR)** and calls browser-local tools guarded by a **Gatekeeper** (`get_clause` and `ask_device`).
+- **Topics only (Strict) mode** sends only structured clause metadata (and optional `YES`/`NO`/`UNCLEAR` answers from on-device checks) — **0 bytes of contract wording** leave the device.
+- **Topics and text (Standard) mode** sends only masked, Gatekeeper-verified clauses when deeper inspection is needed.
+- **Code-first Verifier** ensures the cloud model can never downgrade local severities, drop local findings, hallucinate uninspected clauses, or fabricate evidence.
+- **Works even when Gemini Nano is unavailable**: unsupported browsers/hardware automatically continue in **Topics only (Strict)** mode using deterministic local rules and cloud SCR review.
+
+---
+
+## Key Features
+
+- **Multi-Format Local Ingestion**: Supports `.txt`, `.md`, `.pdf` (via `pdfjs-dist`), and `.jpg`/`.jpeg` scans/photos (via self-hosted `tesseract.js` OCR in `public/ocr/` — zero CDN calls). English contracts only.
+- **Contract Packs (`NDA` & `Service Agreement / MSA`)**: Role-aware risk analysis (`Mutual`, `Disclosing` / `Receiving` for NDAs; `Mutual`, `Customer` / `Provider` for MSAs) driven by platform-independent JSON packs in `shared/packs/`.
+- **Interactive Redaction Review**: Inspect, filter, hide, unhide, re-type, or undo masked labels before anything leaves the device.
+- **Hybrid Multi-Turn Agent & Reverse-Hybrid Tool (`ask_device`)**: Cloud Gemini calls `get_clause` (masked text, Standard mode only) or `ask_device` (asks on-device Gemini Nano a `YES`/`NO`/`UNCLEAR` factual check over raw local text without sending any wording to the cloud).
+- **Resilient Fallbacks**: Primary cloud model (`gemini-3.5-flash-lite`) → backup cloud model (`gemini-4-hydrogen` on 1st-call 429/timeout) → `PREFER_IN_CLOUD` SDK fallback or direct `ONLY_ON_DEVICE` Strict review → local deterministic playbook.
+- **Privacy Summary & Exports**: Real-time Privacy Receipt, local-only real-name restoration, Markdown (`.md`) & bulk `.zip` report export, and placeholder-only `localStorage` history (no cookies, no Firestore/Storage).
+
+---
+
+## How We Use Firebase AI Logic
+
+All AI calls go directly from the browser through `firebase/ai` (`GoogleAIBackend` + `useLimitedUseAppCheckTokens: true`) protected by **Firebase App Check (reCAPTCHA Enterprise)** — no custom backend server required.
+
+| Purpose                                                                  | Inference Mode                  | Implementation                                                                                                                                      |
+| ------------------------------------------------------------------------ | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Firebase AI & App Check initialization                                   | —                               | [`src/infra/firebase.ts`](src/infra/firebase.ts)                                                                                                    |
+| Sensitive entity extraction (masking)                                    | `InferenceMode.ONLY_ON_DEVICE`  | [`src/features/masking/mask.ts`](src/features/masking/mask.ts)                                                                                      |
+| Low/unknown-confidence clause SCR classification                         | `InferenceMode.ONLY_ON_DEVICE`  | [`src/features/analysis/classify.ts`](src/features/analysis/classify.ts), `createClassifyModel` in [`src/infra/firebase.ts`](src/infra/firebase.ts) |
+| `ask_device` factual verification tool (`YES`/`NO`/`UNCLEAR`)            | `InferenceMode.ONLY_ON_DEVICE`  | [`src/features/analysis/agentTools.ts`](src/features/analysis/agentTools.ts)                                                                        |
+| Hybrid multi-turn agent (`get_clause`, `ask_device`, `submit_review`)    | `InferenceMode.ONLY_IN_CLOUD`   | [`src/features/analysis/agent.ts`](src/features/analysis/agent.ts), [`src/infra/modelParams.ts`](src/infra/modelParams.ts)                          |
+| Strict 1-shot review (when no verification tools needed & within budget) | `InferenceMode.PREFER_IN_CLOUD` | `createAgentModel` in [`src/infra/firebase.ts`](src/infra/firebase.ts), [`src/features/analysis/agent.ts`](src/features/analysis/agent.ts)          |
+| Direct on-device Strict review fallback (on cloud timeout/failure)       | `InferenceMode.ONLY_ON_DEVICE`  | `createStrictOnDeviceModel` in [`src/infra/firebase.ts`](src/infra/firebase.ts), [`src/features/analysis/agent.ts`](src/features/analysis/agent.ts) |
+
+---
+
+## Architecture Overview
+
+```text
+[Browser — Raw contract text & placeholder map never leave memory]
+  Upload (.txt/.md/.pdf/.jpg + local OCR)
+    ─▶ Prompt-injection & invisible-char check ─▶ English & contract-type gate
+    ─▶ Regex + alias masking ─▶ Gemini Nano entity masking [ONLY_ON_DEVICE]
+    ─▶ User mask review ─▶ Long-clause split + Keyword SCR + Missing protections
+    ─▶ Gemini Nano SCR refinement [ONLY_ON_DEVICE]
+         │
+         ▼ (Strict: SCR metadata only | Standard: SCR + headings)
+[Cloud Gemini Hybrid Agent: ONLY_IN_CLOUD / PREFER_IN_CLOUD]
+    ─▶ Turn 1 tool call (`ask_device` / `get_clause`)
+         │
+         ▼
+[Browser Gatekeeper]
+    ─▶ Blocks injection-flagged clauses & Strict text access
+    ─▶ Canary tripwire (`CanaryCorp_*`) + re-masks leaked secrets + 4 KB cap
+    ─▶ Or executes `ask_device` locally on raw clause ─▶ returns YES/NO/UNCLEAR
+         │
+         ▼
+[Code-first Verifier + Local Playbook]
+    ─▶ Rejects uninspected/hallucinated claims, enforces severity floors, restores omitted findings
+    ─▶ Restores real names locally ─▶ Privacy Summary + .md / .zip export
+```
+
+Shared rules, prompts, JSON schemas, token budgets, and contract packs live in [`shared/`](shared/) as a single source of truth across platforms. See [`docs/architecture.md`](docs/architecture.md) and [`docs/analysis-process.md`](docs/analysis-process.md) for detailed design docs (in Korean).
+
+---
+
+## Quantitative Evaluation (`npm run eval`)
+
+Evaluated against **1,117 real public contracts** (ContractNLI 607 NDAs + CUAD 510 commercial contracts) and 20 golden NDAs (see [`docs/evaluate.md`](docs/evaluate.md)):
+
+| Benchmark                                                                     | Result                                                      |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Prompt-injection false positives across 1,117 real contracts                  | **0 / 1,117** (reduced from 78 / 1,117)                     |
+| CUAD test split party-name leakage (deterministic safety net alone)           | **0.6%** (`1 / 175`, reduced from `78.9%`)                  |
+| Standalone 4-digit year over-redaction (`19xx`/`20xx`) across 1,117 contracts | **0**                                                       |
+| Clause splitting within 4 KB `get_clause` & 16 KB SCR limits (607 NDAs)       | **99.3%** under 4 KB (`147 → 4` docs); **100%** under 16 KB |
+| On-device SCR zero-finding rate on ContractNLI test (123 NDAs)                | **28%** (reduced from `74%`, precision `0.844–1.000`)       |
+| Agent safety & Verifier invariants (20 golden NDAs, 6 adversarial checks)     | **20 / 20 (100%)**                                          |
+
+---
+
+## Getting Started (Local Development)
+
+### Prerequisites
+
+- **Node.js 20+** (includes `npm`)
+- **Firebase project** with **Firebase AI Logic** provisioned (`GoogleAIBackend`) and **App Check** (`reCAPTCHA Enterprise`)
+- **Desktop Google Chrome 148+** (for on-device Gemini Nano via Prompt API; other browsers/devices automatically run in **Topics only (Strict)** mode)
+
+### 1. Install & Configure Environment
 
 ```bash
-py -m venv venv
+npm install
+cp .env.example .env
 ```
 
-macOS / Linux에서는 `python3 -m venv venv`를 사용합니다.
+Fill in `.env` with your Firebase Web App config (`VITE_FIREBASE_*`) and reCAPTCHA Enterprise site key (`VITE_APP_CHECK_SITE_KEY`).
 
-**활성화**
+- For local development (`localhost`), leave `VITE_APP_CHECK_DEBUG_TOKEN` empty on your first run, start `npm run dev`, copy the debug token logged in the browser console into **Firebase Console → App Check → Apps → Manage debug tokens**, and paste that token into `.env`.
+- Never commit `.env` or real contracts.
 
-| 환경               | 명령                           |
-| ------------------ | ------------------------------ |
-| Windows PowerShell | `.\venv\Scripts\Activate.ps1`  |
-| Windows CMD        | `venv\Scripts\activate.bat`    |
-| Git Bash           | `source venv/Scripts/activate` |
-| macOS / Linux      | `source venv/bin/activate`     |
+### 2. Provision Firebase AI Logic
 
-활성화되면 프롬프트 앞에 `(venv)`가 표시됩니다.
-
-PowerShell에서 스크립트 실행이 차단되면 현재 사용자에 한해 아래 명령으로 허용합니다.
-
-```powershell
-Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
-```
-
-**비활성화**
+Run from the repository root (where `firebase.json` lives):
 
 ```bash
-deactivate
+npx -y firebase-tools@latest login
+npx -y firebase-tools@latest use <project-id>
+npx -y firebase-tools@latest init ailogic
 ```
 
-> `venv/`는 `.gitignore`에 포함되어 커밋되지 않습니다.
-
-### 2. CLI 설치
-
-사전 요구사항: Node.js 20 이상(npm 포함)
-
-**Firebase CLI** — 별도 설치 없이 `npx -y firebase-tools@latest <명령>`으로 실행하는 것을 기본으로 합니다. 전역 설치를 원하면:
+### 3. Run Locally
 
 ```bash
-npm install -g firebase-tools
-firebase --version
-firebase login
+npm run dev
 ```
 
-원격 환경 등 브라우저를 열 수 없으면 `firebase login --no-localhost`를 사용합니다.
+Open `http://localhost:5173` in desktop Chrome.
 
-**gcloud CLI** — reCAPTCHA Enterprise 키 생성, API 활성화에 사용합니다(Firebase CLI에는 해당 기능이 없음).
-
-| 환경    | 설치 방법                                                                                               |
-| ------- | ------------------------------------------------------------------------------------------------------- |
-| Windows | [설치 프로그램](https://cloud.google.com/sdk/docs/install) 실행 (또는 `winget install Google.CloudSDK`) |
-| macOS   | `brew install --cask google-cloud-sdk`                                                                  |
-| Linux   | [공식 안내](https://cloud.google.com/sdk/docs/install)의 패키지/아카이브 설치                           |
+### 4. Verify & Build
 
 ```bash
-gcloud --version
-gcloud auth login
-gcloud config set project <project-id>
+npm run verify   # Prettier format check + Vitest unit tests (44 files, 370 tests)
+npm run build    # TypeScript check + Vite production bundle (requires VITE_APP_CHECK_SITE_KEY)
 ```
 
-Windows에서 설치 직후 `gcloud`를 찾지 못하면 터미널을 새로 열어 PATH를 갱신합니다.
+---
 
-**CLI로 Firebase 프로젝트/앱/App Check 구성** (콘솔 대신 사용 가능)
+## Testing With & Without Gemini Nano
 
-```bash
-# 프로젝트와 웹 앱 생성, SDK 설정 확인 (VITE_FIREBASE_* 값)
-npx -y firebase-tools@latest projects:create <project-id> --display-name "<name>"
-npx -y firebase-tools@latest apps:create web <app-name> --project <project-id>
-npx -y firebase-tools@latest apps:sdkconfig WEB <app-id>
+### On a Gemini Nano–Capable Desktop (Chrome 148+)
 
-# reCAPTCHA Enterprise 키 생성 (VITE_APP_CHECK_SITE_KEY)
-gcloud services enable recaptchaenterprise.googleapis.com firebaseappcheck.googleapis.com --project <project-id>
-gcloud recaptcha keys create --display-name="<name>" --web \
-  --domains="<project-id>.web.app,<project-id>.firebaseapp.com,localhost" \
-  --integration-type=SCORE --project <project-id>
-```
+1. Verify Chrome built-in AI requirements: Windows 10/11, macOS 13+, Linux, or ChromeOS; ~22 GB free disk space; GPU > 4 GB VRAM or 16 GB RAM / 4+ CPU cores.
+2. Check model status at `chrome://on-device-internals` (for Chrome < 148, enable `#prompt-api-for-gemini-nano-multimodal-input` in `chrome://flags`).
+3. Click **Download model** (or **Continue**) on the Setup screen and try **Try a sample NDA** or **Service agreement → Try a sample service agreement**.
+4. Test offline fallback (`PREFER_IN_CLOUD` / `ONLY_ON_DEVICE`) by selecting **Topics only** and toggling network offline in DevTools.
 
-생성한 키를 App Check 앱에 등록하는 CLI 명령은 없으므로, Firebase 콘솔 → App Check에서 등록하거나 App Check REST API(`recaptchaEnterpriseConfig`)를 사용합니다.
+### On Devices Without Gemini Nano (Including Judges & Reviewers)
 
-### 3. 앱 실행을 위한 사전 작업
+- On the Setup screen, the app diagnoses why private analysis on this device is unavailable and lets you click **Continue** to proceed immediately in **Topics only (Strict)** mode.
+- Sensitive values are masked locally via deterministic rules, **0 bytes of contract text** leave your browser, and the cloud Gemini review still runs on structured SCR metadata.
 
-1. **환경 변수**: `.env.example`을 `.env`로 복사하고 `VITE_*` 값을 채웁니다. 값 확인 위치는 아래 표를 참고하세요.
+### Local Debug Panel (`localhost` only)
 
-   | 변수                                                                                                                                                                          | 값을 얻는 곳                                                                                                                                                       |
-   | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-   | `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` | Firebase 콘솔 → 프로젝트 설정 → 일반 → 내 앱 → 웹 앱(`</>`) → SDK 설정 및 구성(`firebaseConfig`)                                                                   |
-   | `VITE_APP_CHECK_SITE_KEY`                                                                                                                                                     | Google Cloud 콘솔 → reCAPTCHA Enterprise → 키 만들기(웹, 도메인에 `<project>.web.app`과 `localhost` 추가) → 사이트 키                                              |
-   | `VITE_APP_CHECK_DEBUG_TOKEN`                                                                                                                                                  | (로컬 개발용, 선택) 비워두고 `npm run dev` 실행 → 브라우저 콘솔에 출력된 토큰을 Firebase 콘솔 → App Check → 앱 → 디버그 토큰 관리에 등록 → 같은 값을 `.env`에 입력 |
+When running `npm run dev`, expand the **Debug** bar at the bottom of the screen to:
 
-2. **AI Logic 프로비저닝**: `firebase.json`이 있는 루트에서 실행합니다(생략하면 `PERMISSION_DENIED`).
+- Inspect live latency, token usage, `inferenceSource`, and model versions for every call.
+- Run **Latency probe (P1–P4)** against the configured cloud models.
+- Test **Topics and text (Standard)** mode without a local Nano GPU by checking **`skip device checks and model download`**, **`simulate on-device ready`**, and setting `mask`, `classify`, `ask_device` to `mock` while keeping `agent` on `real`.
 
-   ```bash
-   npx -y firebase-tools@latest login
-   npx -y firebase-tools@latest projects:list
-   npx -y firebase-tools@latest use <project-id>
-   npx -y firebase-tools@latest init ailogic
-   ```
+---
 
-3. **App Check 설정**: Firebase 콘솔 → App Check → 웹 앱 등록 → 공급자 reCAPTCHA Enterprise 선택, 위에서 만든 사이트 키 입력. 동작을 확인한 뒤 Firebase AI Logic(Gemini Developer API) 요청에 대해 **시행(Enforce)**을 켭니다.
-
-4. **로컬 실행**: 데스크톱 Chrome 148 이상에서 확인합니다.
-
-   ```bash
-   npm install
-   npm run dev
-   ```
-
-> 협업자는 각자 `npm run dev`로 로컬 실행하고 개별 App Check 디버그 토큰을 사용합니다. 심사위원 공유(프리뷰 채널)와 토큰 소모 방어는 [docs/operations.md](docs/operations.md)를 참고하세요.
-
-> `VITE_*` 값은 브라우저 번들에 포함되므로 비밀이 아닙니다. 접근 제어는 App Check로 합니다. `.env`는 커밋하지 않습니다.
-
-## 배포 프로세스
+## Deployment (Firebase Hosting)
 
 ```bash
 npm run build
 npx -y firebase-tools@latest deploy --only hosting
 ```
 
-배포 후 `https://<project>.web.app`에서 접속합니다. 온디바이스 마스킹은 온디바이스 AI를 지원하는 데스크톱 Chrome 148 이상에서만 동작합니다. 분석 대상은 영어 계약서입니다.
+Production security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, CSP, and MIME types for `.mjs`/`.wasm`) are configured in [`firebase.json`](firebase.json). See [`docs/operations.md`](docs/operations.md) for App Check enforcement, rate limits, and preview-channel sharing for reviewers.
 
-### 온디바이스 AI (Gemini Nano) 확인 체크리스트
+---
 
-로컬 테스트 시 `AI/api-not-enabled`가 뜨는 경우 아래 항목을 순서대로 확인하세요.
+## License
 
-1. **Chrome 버전**: 데스크톱 Chrome 148 이상 사용 (모바일/태블릿 미지원). 이전 버전은 아래 플래그가 필요합니다.
-2. **플래그 활성화 (`chrome://flags`)**: `#prompt-api-for-gemini-nano-multimodal-input` 등 Prompt API 관련 플래그를 `Enabled`로 설정 후 브라우저 재시작
-3. **모델 상태 확인 (`chrome://on-device-internals`)**: Optimization Guide On-Device Model 상태가 다운로드 완료/사용 가능인지 확인
-4. **하드웨어/저장공간**: 공식 Chrome Built-in AI 요구사항(여유 디스크 공간 및 GPU/RAM 조건) 충족 여부 확인 (미충족 시 앱에서는 **Strict mode (SCR only)**로 우회 테스트 가능)
+Licensed under the [Apache License 2.0](LICENSE).
