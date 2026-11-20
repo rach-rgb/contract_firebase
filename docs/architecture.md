@@ -173,6 +173,7 @@ shared/
 1차는 Web. 이후 **Android → iOS** 순으로 확장한다. 서버가 없으므로 Firebase 프로젝트·AI Logic·클라우드 모델은 그대로
 공유하고, 각 플랫폼 앱(Kotlin / Swift 네이티브)을 새로 만든다. Flutter는 하이브리드 문서에 없고 React Native는
 AI Logic 공식 지원 대상이 아니므로, 온디바이스 마스킹을 위해 네이티브로 구현한다.
+Android 상세 설계는 [android.md](android.md).
 
 > 근거: [Hybrid – Android](https://firebase.google.com/docs/ai-logic/hybrid/android/get-started),
 > [Hybrid – iOS](https://firebase.google.com/docs/ai-logic/hybrid/ios/get-started) (2026-11-13 확인)

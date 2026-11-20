@@ -1,0 +1,15 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+captures/
+*.iml
+
+# Firebase Android config (per project; CI writes it from a secret)
+app/google-services.json
+
+# Release signing (never commit)
+*.jks
+*.keystore
+keystore.properties
+

@@ -29,6 +29,7 @@ Stack, inference modes, on-device limits, data flow and platform expansion: [doc
 
 - `src/` — application source, by role: `app/` (root component, `useWorkflow` hook + `workflowReducer` stage transitions), `features/{setup,upload,masking,analysis,history}/` (screens + their logic), `core/` (shared types, placeholders, chunking, labels), `components/` (shared UI), `infra/` (Firebase, config, model-call port, `debug/`), `styles/`. Import across folders with the `@/` alias.
 - `shared/` — platform-independent rules, prompts, schemas, budgets.
+- `android/` — native Android app (Kotlin + Compose; `:app` + pure-Kotlin `:core`). Reads `shared/` at build time. Design: [docs/android.md](docs/android.md).
 - `test/` — Vitest tests mirroring `src/` (e.g. `src/infra/firebase.ts` → `test/infra/…`).
 - `docs/` — design documents. `samples/` — fictional sample NDAs only.
 - `.env.example` — template for local config; copy to `.env` (git-ignored).

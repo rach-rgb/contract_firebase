@@ -7,6 +7,7 @@ NDA 계약서 분석 Web App (Firebase AI Logic) 설계 문서 모음.
 |------|------|
 | [requirements.md](requirements.md) | 요구사항 / 사용자 시나리오 / 미결 사항 |
 | [architecture.md](architecture.md) | 기술 스택, Inference Mode 결정, 온디바이스 제약, 데이터 흐름 |
+| [android.md](android.md) | Android 네이티브 앱(`android/`) 설계: 모듈 구조, 모델 모드, 파일 입력, 보안, 빌드·배포(APK/AAB), 로드맵 |
 | [analysis-process.md](analysis-process.md) | 계약서 분석 프로세스 흐름도(mermaid), 단계별 Rule / Nano / Cloud 구분, 모드·실패 처리 |
 | [data-model.md](data-model.md) | 데이터 보관 원칙, Firestore 모델, Security Rules |
 | [prompts.md](prompts.md) | 마스킹·분석 프롬프트 및 구조화 출력(JSON schema) |
