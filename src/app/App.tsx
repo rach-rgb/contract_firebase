@@ -157,6 +157,7 @@ export default function App() {
                 scrClauses={w.scrClauses}
                 receipt={w.receipt}
                 privacyMode={w.privacyMode}
+                contractType={w.contractType}
                 perspective={w.perspective}
                 cloudPending={w.cloudPending}
                 onRetry={w.runAnalysis}
