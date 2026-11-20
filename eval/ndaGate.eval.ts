@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { assessNdaDocument, splitClauses } from "@/core/clauses";
+import { splitClauses } from "@/core/clauses";
+import { assessNdaDocument } from "@/core/contractGate";
 import { allDocumentIds, loadSourceText, sourceChecksums } from "./datasets/documents";
 import { loadSavedResult, saveResult } from "./results";
 

@@ -40,19 +40,9 @@ describe("flowReducer", () => {
     const state = run([
       { type: "maskDone", masked },
       { type: "analyzeStart" },
-      { type: "fallingBack" },
       { type: "fail", stage: "review", error: { title: "Analysis failed." } },
     ]);
     expect(state).toMatchObject({ stage: "review", masked, error: { title: "Analysis failed." } });
-  });
-
-  it("resets fallback state when a new analysis starts", () => {
-    const state = run([
-      { type: "fallingBack" },
-      { type: "fallbackProgress", progress: { done: 2, total: 3 } },
-      { type: "analyzeStart" },
-    ]);
-    expect(state).toMatchObject({ fallingBack: false, fallbackProgress: NO_PROGRESS });
   });
 
   it("drops raw text, mapping and results when leaving", () => {

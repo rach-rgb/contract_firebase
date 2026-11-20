@@ -1,6 +1,11 @@
 import { FunctionCallingMode, ThinkingLevel, type FunctionDeclaration } from "firebase/ai";
 import { DEFAULT_PERSPECTIVE, type Perspective, DEFAULT_CONTRACT_TYPE } from "@/core/enums";
-import { classifiableClauseTypes, classifiableIssueCodes, getContractPack } from "@/core/packs";
+import {
+  classifiableClauseTypes,
+  classifiableIssueCodes,
+  getContractPack,
+  type PackPrompts,
+} from "@/core/packs";
 import {
   CHUNK_MAX_CHARS,
   CLOUD_MODEL,
@@ -11,6 +16,9 @@ import {
   reviewSchema,
   tools,
 } from "./config";
+
+/** The review's system prompt, chosen by what the model can do (see PackPrompts). */
+export type AgentPrompt = keyof Pick<PackPrompts, "agent" | "agentStrict" | "agentStrictAskDevice">;
 
 /** Model params in one place: used to build the models and shown in the debug panel. */
 export const onDeviceCreate = {
@@ -111,7 +119,7 @@ export function buildStrictOnDeviceParams(
           content: [
             {
               type: "text" as const,
-              value: buildAgentSystemInstruction(perspective, true, contractType),
+              value: buildAgentSystemInstruction(perspective, "agentStrict", contractType),
             },
           ],
         },
@@ -156,15 +164,14 @@ export function buildAgentDeclarations(opts: {
  */
 export function buildAgentSystemInstruction(
   perspective: Perspective = DEFAULT_PERSPECTIVE,
-  strict = false,
+  prompt: AgentPrompt = "agent",
   contractType = DEFAULT_CONTRACT_TYPE,
 ): string {
   const pack = getContractPack(contractType);
   const lines = Object.entries(pack.issueDescriptions).map(
     ([issue, meaning]) => `- ${issue}: ${meaning}`,
   );
-  const basePrompt = strict ? pack.prompts.agentStrict : pack.prompts.agent;
-  return `${basePrompt}\n\n${pack.perspectiveLines[perspective]}\n\nIssue codes:\n${lines.join("\n")}`;
+  return `${pack.prompts[prompt]}\n\n${pack.perspectiveLines[perspective]}\n\nIssue codes:\n${lines.join("\n")}`;
 }
 
 export function buildStrictAgentModelParams(
@@ -174,7 +181,7 @@ export function buildStrictAgentModelParams(
 ) {
   return {
     model,
-    systemInstruction: buildAgentSystemInstruction(perspective, true, contractType),
+    systemInstruction: buildAgentSystemInstruction(perspective, "agentStrict", contractType),
     generationConfig: {
       responseMimeType: "application/json",
       responseJsonSchema: reviewSchema,
@@ -187,7 +194,12 @@ export function buildStrictAgentModelParams(
   };
 }
 
+/**
+ * Params of the tool-calling review. Without get_clause (Strict) the model can only ask the
+ * device yes/no questions, so its prompt says it never sees clause text.
+ */
 export function buildAgentModelParams(opts: {
+  allowGetClause: boolean;
   perspective?: Perspective;
   model?: string;
   contractType?: string;
@@ -196,7 +208,7 @@ export function buildAgentModelParams(opts: {
     model: opts.model ?? CLOUD_MODEL,
     systemInstruction: buildAgentSystemInstruction(
       opts.perspective ?? DEFAULT_PERSPECTIVE,
-      false,
+      opts.allowGetClause ? "agent" : "agentStrictAskDevice",
       opts.contractType,
     ),
     generationConfig: {

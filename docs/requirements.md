@@ -22,7 +22,8 @@ NDA 계약서를 업로드하면 다음을 수행한다.
 ## 비기능 요구사항
 - **원문 보호**: 원문 텍스트와 placeholder↔원문 매핑은 브라우저 메모리에만 둔다. 서버(Firestore/Storage/Gemini Cloud)로 보내지 않는다.
 - **마스킹은 절대 클라우드로 fallback하지 않는다** (`ONLY_ON_DEVICE`).
-- 지원 환경: 데스크톱 Chrome 139 이상(Windows/macOS/Linux/ChromeOS). 그 외 브라우저와 모바일에서는 마스킹이 불가능하므로 기능을 막는다.
+- 지원 환경: 데스크톱 Chrome 148 이상(Windows/macOS/Linux/ChromeOS, 웹 페이지에서 플래그 없이 Prompt API를 쓰는 버전). 그 외 브라우저와 모바일에서는 온디바이스 마스킹이 불가능하므로 "Topics only"(Strict) 모드만 허용한다.
+- **계약서 언어: 영어만** (2026-11-19 결정). 글자의 80% 이상이 라틴 문자가 아니면 업로드 단계에서 멈춘다. Chrome Prompt API의 지원 언어(en, ja, es, de, fr)에 한국어가 없어 온디바이스 마스킹 품질을 보장할 수 없고, 키워드 규칙·문서 게이트·OCR이 영어 기준이기 때문이다 ([architecture.md](architecture.md#계약서-언어)).
 - App Check 필수, Auth로 사용자 식별, Security Rules로 접근 제한 (Auth·Rules는 MVP 이후).
 - 실제 계약서 문서는 저장소에 커밋하지 않는다(테스트는 가상 NDA 샘플만 사용).
 - **모바일 전환 대비**: 마스킹 규칙·프롬프트·스키마·토큰 예산은 플랫폼 코드 밖 공통 파일로 관리하고, 온디바이스 요청은 가장 작은 플랫폼 한도(Android 4,000 토큰)에 맞춘다.
@@ -62,13 +63,13 @@ NDA 계약서를 업로드하면 다음을 수행한다.
 - 자동화 테스트 (MVP는 가상 NDA 샘플로 수동 검증)
 
 ### MVP 위험 / 전제
-- **접속 가능 ≠ 사용 가능**: URL은 누구나 열 수 있지만, 마스킹·분석은 온디바이스 AI를 지원하는 데스크톱 Chrome 139 이상에서만 동작한다. 데모 대상자에게 미리 안내한다.
+- **접속 가능 ≠ 사용 가능**: URL은 누구나 열 수 있지만, 온디바이스 마스킹은 온디바이스 AI를 지원하는 데스크톱 Chrome 148 이상에서만 동작한다. 데모 대상자에게 미리 안내한다.
 - Auth가 없으므로 할당량 보호는 App Check에만 의존한다. Gemini Developer API 사용량 한도를 콘솔에서 확인한다.
 - Spark 플랜 고정이라 서버 측 접근 검증이 불가능하다. 협업자/심사위원 공유 방식과 토큰 소모 방어는 [operations.md](operations.md)를 따른다.
-- 한국어 마스킹 정확도는 MVP에서 실측한다(아래 미결 항목).
+- 한국어 계약서는 지원하지 않는다(영어만, 위 비기능 요구사항).
 
 ## 미결 / 검증 필요
-- [ ] 한국어 NDA에 대한 Gemini Nano 개체 인식 정확도 (Chrome Prompt API의 공식 지원 언어 확인)
+- [x] 한국어 NDA에 대한 Gemini Nano 개체 인식 정확도 → Chrome Prompt API 지원 언어에 한국어가 없어 **영어만 지원**으로 결정 (2026-11-19)
 - [x] 스캔본 PDF: Tesseract.js(영어)로 결정, Nano 이미지/PDF 입력은 쓰지 않음(모든 입력은 텍스트로 정규화한 뒤 마스킹). JPG도 같은 OCR 경로를 쓴다. 한국어 OCR과 정확도는 실제 스캔 NDA로 실측 필요
 - [ ] Gemini Developer API 유료 티어(Blaze) / Agent Platform 백엔드 선택 (심사 기간 무료 티어 일일 한도 초과 대응 및 입력 데이터 사용 정책 확인 — `ai.dev/rate-limit` 기준)
 - [ ] 분석 결과를 Firestore에 저장할지 여부

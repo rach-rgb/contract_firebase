@@ -862,6 +862,55 @@ describe("429 / timeout fallback model switching and fallbackReason", () => {
     expect(turn2Contents[2].parts[0]).toHaveProperty("functionResponse");
   });
 
+  it("re-masks known secrets in get_clause even when they arrive as a one-time iterator", async () => {
+    const recordedRequests: GenerateContentRequest[] = [];
+    const replies: FunctionCall[][] = [
+      [{ name: "get_clause", args: { clauseId: "C1", reason: "verify" } }],
+      [{ name: "submit_review", args: { risks: [] } }],
+    ];
+    const model: Generator<GenerateResult> = {
+      async generateContent(req: GenerateContentRequest) {
+        recordedRequests.push(JSON.parse(JSON.stringify(req)));
+        const calls = replies[recordedRequests.length - 1] ?? [];
+        return {
+          response: {
+            text: () => "",
+            functionCalls: () => calls,
+            candidates: [
+              {
+                content: {
+                  role: "model",
+                  parts: calls.map((functionCall) => ({ type: "functionCall", functionCall })),
+                },
+              },
+            ],
+          },
+        };
+      },
+    };
+    // The mask missed a value, and no other Gatekeeper rule (email, URL, number, company suffix)
+    // would catch it: only the known-secrets check can.
+    const map = new Map([["[PROJECT_1]", "Falcon"]]);
+
+    const { receipt } = await runHybridAgent({
+      scrClauses: makeScr(),
+      maskedClauses: new Map([["C1", "Falcon may amend this agreement."]]),
+      rawClauses: new Map([["C1", "Falcon may amend this agreement."]]),
+      // What the app passes: an iterator, which the first Gatekeeper check used to use up.
+      knownSecrets: map.values(),
+      mode: "standard",
+      perspective: "MUTUAL",
+      deviceReady: true,
+      askDeviceFn: vi.fn().mockResolvedValue("YES"),
+      createModel: () => model,
+    });
+
+    const sentToCloud = JSON.stringify(recordedRequests[1].contents);
+    expect(sentToCloud).not.toContain("Falcon");
+    expect(sentToCloud).toContain("[REDACTED] may amend this agreement.");
+    expect(receipt.entries.find((e) => e.step === "get_clause")?.note).toBe("Re-masked 1 items");
+  });
+
   it("strips planted canary before ask_device and blocks outbound leak if rawClauses slip into maskedClauses", async () => {
     const canary = createCanary();
     const askDeviceInputs: string[] = [];

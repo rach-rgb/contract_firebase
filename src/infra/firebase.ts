@@ -82,12 +82,13 @@ export function createAgentModel(opts: {
   preferOnDevice?: boolean;
   contractType?: string;
 }) {
-  const isStrict = !opts.allowGetClause && !opts.allowAskDevice;
+  // No tools at all: one JSON answer from the SCR (Strict without on-device checks).
+  const oneShot = !opts.allowGetClause && !opts.allowAskDevice;
   const perspective = opts.perspective ?? DEFAULT_PERSPECTIVE;
-  const inCloudParams = isStrict
+  const inCloudParams = oneShot
     ? buildStrictAgentModelParams(perspective, opts.model, opts.contractType)
     : buildAgentModelParams(opts);
-  if (isStrict && opts.preferOnDevice) {
+  if (oneShot && opts.preferOnDevice) {
     return getGenerativeModel(ai, {
       mode: InferenceMode.PREFER_IN_CLOUD,
       inCloudParams,

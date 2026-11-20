@@ -1,5 +1,5 @@
 import type { PrivacyReceipt, PrivacyReceiptEntry } from "@/core/gatekeeper";
-import { BLOCKED_STEP, GENERIC_STEP, STEP_PHRASES, WHERE } from "@/core/uiText";
+import { BLOCKED_STEP, GENERIC_STEP, STEP_PHRASES } from "@/core/uiText";
 
 const FIRST_STATUS = STEP_PHRASES.initial_scr;
 
@@ -9,58 +9,28 @@ function describe(e: PrivacyReceiptEntry): string {
   return STEP_PHRASES[e.step] ?? GENERIC_STEP;
 }
 
-export function Analyzing({
-  fallback,
-  done,
-  total,
-  receipt,
-}: {
-  fallback: boolean;
-  done: number;
-  total: number;
-  receipt?: PrivacyReceipt | null;
-}) {
-  if (!fallback) {
-    const lastEntry = receipt?.entries[receipt.entries.length - 1];
-    const statusText = lastEntry ? describe(lastEntry) : FIRST_STATUS;
-    return (
-      <>
-        <h1>Analyzing your contract</h1>
-        <p className="lead">
-          The online AI first sees only clause topics.
-          <br />
-          Sensitive info is always hidden.
-        </p>
-        <div className="dl">
-          <div className="dl-top">
-            <span role="status">{statusText}</span>
-            {receipt && <span>{receipt.totalBytesSent} B sent</span>}
-          </div>
-          <div className="track cloud ind">
-            <i />
-          </div>
-        </div>
-      </>
-    );
-  }
-  const pct = total ? (done / total) * 100 : 0;
+/**
+ * Shown while the clause topics are prepared on this device. The online review then runs on the
+ * result screen; if it fails, that screen shows the review made on this device and says why.
+ */
+export function Analyzing({ receipt }: { receipt?: PrivacyReceipt | null }) {
+  const lastEntry = receipt?.entries[receipt.entries.length - 1];
+  const statusText = lastEntry ? describe(lastEntry) : FIRST_STATUS;
   return (
     <>
-      <h1>The online AI didn’t reply, so we’re analyzing {WHERE.device.sentence}</h1>
+      <h1>Analyzing your contract</h1>
       <p className="lead">
-        This quick analysis is shorter and less thorough.
+        The online AI first sees only clause topics.
         <br />
-        <strong>Nothing more is sent.</strong>
+        Sensitive info is always hidden.
       </p>
       <div className="dl">
         <div className="dl-top">
-          <span role="status">
-            {total ? `Reading part ${Math.min(done + 1, total)} of ${total}` : "Starting…"}
-          </span>
-          <span>{Math.round(pct)}%</span>
+          <span role="status">{statusText}</span>
+          {receipt && <span>{receipt.totalBytesSent} B sent</span>}
         </div>
-        <div className="track">
-          <i style={{ width: `${pct}%` }} />
+        <div className="track cloud ind">
+          <i />
         </div>
       </div>
     </>

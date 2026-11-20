@@ -1,20 +1,28 @@
 import { useMemo, useState } from "react";
+import type { PrivacyMode } from "@/core/gatekeeper";
 import type { MaskResult } from "@/core/types";
 import { typeLabel } from "@/core/labels";
-import { HIDE_TOOLS, VIEW_LABELS } from "@/core/uiText";
+import { HIDE_TOOLS, MODE_TEXT, VIEW_LABELS, WHERE } from "@/core/uiText";
 import { MaskedBody } from "./MaskedBody";
 import { ReviewLead } from "./ReviewLead";
 import { TokenPopover } from "./TokenPopover";
 import { useMaskEditor, type ViewMode } from "./useMaskEditor";
 
+/** Said when nothing is hidden: what the chosen sharing option will still send. */
+const NOTHING_HIDDEN: Record<PrivacyMode, string> = {
+  strict: `Nothing is hidden. With “${MODE_TEXT.strict.name}”, the wording of your contract still stays ${WHERE.device.sentence}.`,
+  standard: "Nothing is hidden, so any clause the online AI asks to read goes as written.",
+};
+
 interface Props {
   masked: MaskResult;
+  privacyMode: PrivacyMode;
   onChange: (next: MaskResult) => void;
   onSend: () => void;
   onCancel: () => void;
 }
 
-export function Review({ masked, onChange, onSend, onCancel }: Props) {
+export function Review({ masked, privacyMode, onChange, onSend, onCancel }: Props) {
   const [mode, setMode] = useState<ViewMode>("masked");
   const [focus, setFocus] = useState<string | null>(null);
   const ed = useMaskEditor(masked, mode, onChange);
@@ -134,7 +142,7 @@ export function Review({ masked, onChange, onSend, onCancel }: Props) {
 
       <div className="dock">
         <div className="dock-in">
-          {total === 0 && <p>You can still send, but the full text goes as written.</p>}
+          {total === 0 && <p>{NOTHING_HIDDEN[privacyMode]}</p>}
           <div className="actions">
             <button className="btn line" onClick={onCancel}>
               Discard and start over

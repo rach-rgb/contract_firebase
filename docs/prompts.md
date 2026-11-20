@@ -37,80 +37,30 @@
 - 반환된 `text`가 원문에 실제로 없으면 버린다(환각 방지).
 - placeholder 형식: `[TYPE_N]` (예: `[PARTY_A]`, `[AMOUNT_1]`). 같은 원문은 같은 placeholder로 치환한다.
 
-## 2. 계약서 분석 (Cloud Gemini, `ONLY_IN_CLOUD`)
+## 2. 계약서 분석 (Cloud Gemini 에이전트)
 
-- 모델: `gemini-3.8-flash` (Remote Config 키: TODO)
-- 입력: 마스킹된 전체 텍스트. placeholder는 그대로 유지하라고 지시한다.
-- 출력 스키마(초안):
+- 모델: `VITE_CLOUD_MODEL` (기본 `gemini-3.5-flash-lite`). 1차 호출이 429·타임아웃이면 `VITE_CLOUD_FALLBACK_MODEL`(`gemini-4-hydrogen`)로 1회 대체.
+- 입력: 계약서 본문이 아니라 SCR(조항별 `clauseType`·`issueCode`·`severity`·`confidence`, Standard는 마스킹된 heading 포함)과 관점. 본문은 Standard의 `get_clause`로만, Gatekeeper를 거친 마스킹 조항 단위로 간다.
+- 시스템 프롬프트: Pack `prompts.json`의 세 가지 중 하나 + 관점 한 줄 + issueCode 정의 (`buildAgentSystemInstruction`). 플레이북 권고 문구는 넣지 않는다.
 
-```json
-{
-  "type": "object",
-  "properties": {
-    "summary": { "type": "string" },
-    "contractType": { "type": "string", "enum": ["MUTUAL_NDA", "ONE_WAY_NDA", "OTHER"] },
-    "keyTerms": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "topic": { "type": "string", "description": "e.g. Definition of Confidential Information, Term, Return/Destruction, Governing Law" },
-          "clauseRef": { "type": "string" },
-          "content": { "type": "string" }
-        },
-        "required": ["topic", "content"]
-      }
-    },
-    "risks": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "clauseRef": { "type": "string" },
-          "severity": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
-          "issue": { "type": "string" },
-          "suggestion": { "type": "string" }
-        },
-        "required": ["severity", "issue"]
-      }
-    }
-  },
-  "required": ["summary", "keyTerms", "risks"]
-}
-```
+| 프롬프트 | 쓰는 경우 | 모델이 할 수 있는 것 | 출력 |
+|---|---|---|---|
+| `agent` | Standard ("Topics and text") | `get_clause`(마스킹 본문), `ask_device` | `submit_review` 도구 인자 (`shared/tools.json`) |
+| `agentStrictAskDevice` | Strict + 온디바이스 모델 준비 + 확인 필요 조항 있음 | `ask_device`만. 본문을 볼 수 없다고 명시 | `submit_review` 도구 인자 |
+| `agentStrict` | Strict 단발(도구 없음), 온디바이스 Strict 리뷰 | 없음 | JSON (`shared/schemas/review.json`, 최대 10개) |
 
-## 3. 간이 분석 fallback (온디바이스 모델, `ONLY_ON_DEVICE`)
+- 도구 루프의 프롬프트는 `get_clause` 허용 여부로 고른다(`buildAgentModelParams`). Strict 멀티턴이 Standard 프롬프트(`get_clause` 안내 포함)를 쓰지 않게 하기 위해서다.
+- 모델 출력은 그대로 쓰지 않는다. Verifier(`src/features/analysis/verify.ts`)가 없는 조항·이슈를 버리고, 확인하지 않은 조항의 새 이슈를 버리고, 심각도 하한과 빠진 로컬 판정을 복원한다.
 
-- 클라우드 분석 실패 시에만 사용. 청크(조항) 단위로 호출하고 결과를 코드에서 합친다.
-- 출력(출력 256 토큰 이하): 청크별 **한 줄 요약** + **위험 최대 3개**(`severity`, `issue`만, `suggestion` 제외).
-  전체 요약은 청크 요약을 이어 붙여 만든다.
+## 3. 온디바이스 Strict 리뷰 (fallback, `ONLY_ON_DEVICE` / `PREFER_IN_CLOUD`)
 
-```json
-{
-  "type": "object",
-  "properties": {
-    "summary": { "type": "string", "description": "One sentence" },
-    "risks": {
-      "type": "array",
-      "maxItems": 3,
-      "items": {
-        "type": "object",
-        "properties": {
-          "severity": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
-          "issue": { "type": "string" }
-        },
-        "required": ["severity", "issue"]
-      }
-    }
-  },
-  "required": ["summary", "risks"]
-}
-```
-
-- UI에 "간이 분석(온디바이스)"임을 표시한다.
+- 클라우드 리뷰가 실패하고, 온디바이스 모델이 준비되어 있고, `agentStrict` 프롬프트 + SCR이 온디바이스 예산 안에 들 때만 쓴다.
+- `agentStrict`를 `initialPrompts`(system)로 넣고, 입력은 처음 보낸 SCR 텍스트 하나뿐이다(멀티턴의 functionCall/functionResponse는 넣지 않는다).
+- 출력 스키마는 `review.json`에서 `risks`를 최대 3개로 줄인 `strictOnDeviceReviewSchema`(출력 256 토큰 예산). 모델이 빠뜨린 로컬 판정은 Verifier가 복원한다.
+- 그 밖의 실패는 모델 호출 없이 SCR 기반 로컬 결과(`buildScrFallbackAnalysis`)를 보여 준다. UI에 사유를 표시한다.
 
 ## TODO
-- [ ] 각 프롬프트 본문(시스템 지시문) 작성
-- [ ] 한국어 NDA 골든 세트(`shared/golden/`)로 플랫폼별 개체 추출 정확도 측정
+- [x] 각 프롬프트 본문(시스템 지시문) 작성 (`shared/prompts.json`, `shared/packs/*/prompts.json`)
+- [ ] 영어 NDA 골든 세트(`shared/golden/`)로 플랫폼별 개체 추출 정확도 측정 (한국어는 지원하지 않음, [architecture.md](architecture.md#계약서-언어))
 - [ ] 각 온디바이스 런타임이 `maxItems` 등 스키마 제약을 지원하는지 확인
 - [ ] 온디바이스 structured output 설정 파라미터 확인

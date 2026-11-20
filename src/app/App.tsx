@@ -34,7 +34,7 @@ export default function App() {
   const device = useDeviceCheck(skipSetup);
   const [toast, setToast] = useState("");
   const w = useWorkflow(setToast);
-  const { stage, masked, analysis, error, fallingBack } = w;
+  const { stage, masked, analysis, error } = w;
 
   useEffect(() => {
     if (!toast) return;
@@ -68,7 +68,7 @@ export default function App() {
   function downloadAll() {
     const day = new Date().toLocaleDateString("en-CA");
     downloadFile(
-      `nda-reports_${day}.zip`,
+      `contract-reports_${day}.zip`,
       buildReportsZip(w.history.map(entryReport)),
       "application/zip",
     );
@@ -143,19 +143,13 @@ export default function App() {
             {stage === "review" && masked && (
               <Review
                 masked={masked}
+                privacyMode={w.privacyMode}
                 onChange={w.setMasked}
                 onSend={w.runAnalysis}
                 onCancel={w.reset}
               />
             )}
-            {stage === "analyzing" && (
-              <Analyzing
-                fallback={fallingBack}
-                done={w.fallbackProgress.done}
-                total={w.fallbackProgress.total}
-                receipt={w.receipt}
-              />
-            )}
+            {stage === "analyzing" && <Analyzing receipt={w.receipt} />}
             {stage === "result" && analysis && masked && (
               <Result
                 analysis={analysis}

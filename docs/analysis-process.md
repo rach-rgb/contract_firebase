@@ -26,8 +26,9 @@ flowchart TD
     IN["0. 업로드·텍스트 추출<br/>pdfjs / OCR<br/>[Rule]"]:::rule
     INJ{"0. 인젝션 사전 검사<br/>조항 단위, 숨은 문자 포함<br/>[Rule]"}:::rule
     CLEAN["0. 숨은 문자 제거<br/>cleanInvisible<br/>[Rule]"]:::rule
+    LANG{"0. 영어 확인<br/>isMostlyLatin<br/>[Rule]"}:::rule
     SPLIT["2. 조항 분할<br/>splitClauses<br/>[Rule]"]:::rule
-    GATE{"1. NDA 판별<br/>assessNdaDocument<br/>[Rule]"}:::rule
+    GATE{"1. 계약 유형 판별<br/>assessContractDocument<br/>[Rule]"}:::rule
     ASK["사용자 선택<br/>Analyze anyway / Dismiss<br/>[User]"]:::user
     MASKR["3-a. 정규식 마스킹<br/>[Rule]"]:::rule
     MASKN["3-b. 엔티티 추출 마스킹<br/>청크 단위<br/>[Nano]"]:::nano
@@ -56,7 +57,9 @@ flowchart TD
   IN --> INJ
   INJ -->|걸림| STOP1
   INJ -->|통과| CLEAN
-  CLEAN --> SPLIT
+  CLEAN --> LANG
+  LANG -->|라틴 문자 80% 미만| STOP1
+  LANG -->|영어| SPLIT
   SPLIT --> GATE
   GATE -->|block| STOP2
   GATE -->|ambiguous| ASK
@@ -83,7 +86,7 @@ flowchart TD
   FB --> OUT
 ```
 
-> 조항 분할(2)은 NDA 판별(1)의 입력(조항 수 3개 이상이면 +1점)이라 판별보다 먼저 실행된다.
+> 조항 분할(2)은 계약 유형 판별(1)의 입력(조항 수 3개 이상이면 +1점)이라 판별보다 먼저 실행된다.
 > 인젝션 사전 검사도 업로드 원문을 조항으로 한 번 나눠서 검사하고, 숨은 문자를 제거한 텍스트를 다시 분할해 이후 단계에 쓴다.
 > `get_clause`와 `ask_device`는 한 턴에 함께 호출될 수 있다.
 
@@ -94,6 +97,7 @@ flowchart TD
 | 0 | 텍스트 추출 | Rule | 파일 | 원문 텍스트 | `features/upload` |
 | 0 | 인젝션 사전 검사 | Rule | 업로드 원문의 조항 (숨은 문자 제거 + NFKC 정규화 후 패턴 매칭, 숨은 텍스트 별도 검출) | 플래그 → 있으면 중단 | `core/recognize/flags.ts` |
 | 0 | 숨은 문자 제거 | Rule | 업로드 원문 | 화면에 보이는 텍스트만 남은 원문 | `core/recognize/invisible.ts` |
+| 0 | 영어 확인 | Rule | 숨은 문자를 지운 원문 | 글자의 라틴 문자 비율이 80% 미만이면 중단 ([architecture.md](architecture.md#계약서-언어)) | `core/language.ts` |
 | 2 | 조항 분할 | Rule | 원문 | `Clause[]` (clauseId, heading, text, injectionFlag) | `core/clauses.ts` |
 | 1 | 계약 유형 판별 | Rule | 원문, 조항 수, `contractType` | `pass` / `ambiguous` / `block` | `core/contractGate.ts`, `core/packs.ts` |
 | 3-a | 정규식 마스킹 | Rule | 원문 | 1차 마스킹 텍스트, 플레이스홀더 맵 (`PARTY`, `CONTACT`, `ID_NUMBER`, `ACCOUNT`, `AMOUNT`) | `features/masking/regexMask.ts` |
@@ -102,7 +106,7 @@ flowchart TD
 | 3-d | 긴 조항 분할 | Rule | 조항, 확정된 맵 | 3,000바이트 초과 조항을 마스킹 값을 자르지 않는 위치에서 `(part N)`으로 분할 | `core/clauses.ts` |
 | 4-a | 키워드 SCR 분류·빠진 조항 검사 | Rule | 조항 원문, `contractType` Pack | 조항당 모든 일치 이슈 행 + 문서 단위 빠진 보호 조항(`clauseId: "DOC"`) | `core/keywordClassifier.ts`, `core/keywordRules.ts`, `core/missingProtections.ts`, `core/packs.ts` |
 | 4-b | LOW 조항 재분류 | Nano | 마스킹된 조항 (각 600자), Pack enum 스키마 | 보낸 UNKNOWN 조항만 갱신된 SCR (`DOCUMENT`·인젝션 제외) | `features/analysis/classify.ts` |
-| 5 | 클라우드 1차 호출 (또는 Strict 단발 리뷰) | Cloud / Nano | SCR 목록, 관점, Pack의 `issueDescriptions`(시스템 프롬프트) | Standard: 도구 호출 / Strict: 조건부 멀티턴 또는 JSON 위험 목록 (`PREFER_IN_CLOUD` 실패 시 Nano가 응답) | `features/analysis/agent.ts` |
+| 5 | 클라우드 1차 호출 (또는 Strict 단발 리뷰) | Cloud / Nano | SCR 목록, 관점, 시스템 프롬프트(Pack의 `agent` / `agentStrictAskDevice` / `agentStrict` + `issueDescriptions`) | Standard: 도구 호출 / Strict: 조건부 멀티턴 또는 JSON 위험 목록 (`PREFER_IN_CLOUD` 실패 시 Nano가 응답) | `features/analysis/agent.ts`, `infra/modelParams.ts` |
 | 6-a | `ask_device` | Nano | 원문 조항(Canary 제거, `CHUNK_MAX_CHARS` 상한), `checkId` + Pack의 `checkDescriptions` | `YES` / `NO` / `UNCLEAR` (인젝션 플래그 조항은 차단) | `features/analysis/agentTools.ts` |
 | 6-b | `get_clause` | Rule | clauseId | 마스킹된 조항 본문 | `features/analysis/agentTools.ts` |
 | 7 | Gatekeeper | Rule | 송신 직전 텍스트 | 허용·재마스킹·차단, Receipt 기록 | `core/gatekeeper.ts` |
@@ -111,7 +115,7 @@ flowchart TD
 
 ### 판정 기준 요약
 
-- **NDA 판별**: 제목 +3, 당사자 용어 +2, 비밀정보 정의 +2, 표준 예외 +1, 반환·파기 +1, 조항 3개 이상 +1. 6점 이상이거나 4점 이상이고 감점이 없으면 `pass`(단, 문서 앞 400자에 다른 계약 유형 제목이 있고 NDA 제목이 없으면 `ambiguous`), 제목이 있거나 2점 이상이면 `ambiguous`, 그 외 `block`. 이력서·청구서·개인정보처리방침 용어는 감점 신호.
+- **NDA 판별** (`contractType: nda`, MSA는 `assessMsaDocument`): 제목 +3, 당사자 용어 +2, 비밀정보 정의 +2, 표준 예외 +1, 반환·파기 +1, 조항 3개 이상 +1. 6점 이상이거나 4점 이상이고 감점이 없으면 `pass`(단, 문서 앞 400자에 다른 계약 유형 제목이 있고 NDA 제목이 없으면 `ambiguous`), 제목이 있거나 2점 이상이면 `ambiguous`, 그 외 `block`. 이력서·청구서·개인정보처리방침 용어는 감점 신호.
 - **키워드 SCR 분류**: 일방 변경, 위약금, 영구 존속, 잔여 조항, 권유 금지, 과도한 정의, 담보 없는 금지명령 중 일치하는 모든 규칙을 조항별 행으로 만들고, 반환·파기 의무, 표준 예외, 강제 공개 사전 통지가 문서 전체에 없으면 `DOC` 행으로 추가한다.
 - **검증 턴 강제 (`needsClauseVerification`)**: SCR에 `severity: HIGH` 또는 `confidence: LOW`/`UNKNOWN` 조항이 있으면 검증이 필요한 것으로 판단한다(`needsClauseVerification(scrClauses)`). 사용 가능한 기기 도구가 있으면 1차 호출에서 `ask_device`·`get_clause`(Strict에서는 `ask_device`만)를 강제하고, 2차 호출은 `submit_review`만 허용한다 (`MAX_TURNS = 2`).
 - **Gatekeeper**: 원문 조항 맵(`rawClauses`)이 실수로 클라우드 송신 경로에 섞이는 것을 감지하는 Canary tripwire 검출, 알려진 비밀값·이메일·URL·조직명(`shared/masking-rules.json`의 `PARTY` 규칙)·4자리 이상 숫자(단독 4자리 연도 `19xx`/`20xx` 제외) 재마스킹, 본문 4,096바이트 상한(초기 SCR은 16,384바이트, 초과 시 발견 없는 조항을 축약). 4개를 넘는 `get_clause`, 인젝션 플래그 조항(`get_clause`·`ask_device` 모두)은 거부.
@@ -129,7 +133,7 @@ flowchart TD
 
 | Nano 상태 (`deviceReady`) | 확인 필요 조항 (`HIGH` 위험 / `LOW`·`UNKNOWN` 확신도) | 실행 경로 |
 |---|---|---|
-| 준비됨 | 있음 (`needsClauseVerification === true`) | 클라우드 멀티턴(`ONLY_IN_CLOUD`) + `ask_device`. 클라우드 실패·타임아웃 시 온디바이스 예산 이내면 Nano 직접 리뷰(`createStrictOnDeviceModel`, 초기 SCR 텍스트만 전달)로 대체 |
+| 준비됨 | 있음 (`needsClauseVerification === true`) | 클라우드 멀티턴(`ONLY_IN_CLOUD`) + `ask_device`, 시스템 프롬프트 `agentStrictAskDevice`(본문을 볼 수 없음, `get_clause` 없음). 클라우드 실패·타임아웃 시 온디바이스 예산 이내면 Nano 직접 리뷰(`createStrictOnDeviceModel`, 초기 SCR 텍스트만 전달)로 대체 |
 | 준비됨 | 없음, 온디바이스 예산 이내 | PR #28 `PREFER_IN_CLOUD` 단발 JSON 리뷰 (`onDeviceParams` 자동 전환) |
 | 준비됨 | 없음, 온디바이스 예산 초과 | 클라우드 단발 JSON 리뷰 (`ONLY_IN_CLOUD`) |
 | 없음 | 상관없음 | 클라우드 단발 JSON 리뷰 (`ONLY_IN_CLOUD`). 실패 시 로컬 SCR 결과 |

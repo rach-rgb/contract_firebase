@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import goldenNdas from "../shared/golden/ndas.json";
-import { ON_DEVICE_MAX_TOTAL_CHARS, playbook } from "@/infra/config";
+import { ON_DEVICE_MAX_TOTAL_CHARS } from "@/infra/config";
+import { playbookPosition } from "@/features/analysis/playbook";
 import { splitClauses, splitLongClauses } from "@/core/clauses";
 import { guardOutboundText, plantCanary, type PrivacyReceiptEntry } from "@/core/gatekeeper";
 import { buildKeywordScr } from "@/core/missingProtections";
@@ -17,7 +18,7 @@ const CANARY = "CanaryCorp_eval00";
 const pct = (n: number, d: number) => Math.round((n / d) * 1e4) / 1e4;
 
 function measureRouting(texts: readonly string[]) {
-  const strictSystemChars = buildAgentSystemInstruction("MUTUAL", true).length;
+  const strictSystemChars = buildAgentSystemInstruction("MUTUAL", "agentStrict").length;
   let needsVerification = 0;
   let calmInBudget = 0;
   let calmOverBudget = 0;
@@ -59,7 +60,9 @@ function measureSafetyInvariants() {
   let playbookEchoesReplaced = 0;
   let canaryLeaksBlocked = 0;
 
-  const sampleEcho = playbook.OVERBROAD_DEFINITION.MUTUAL;
+  // The MUTUAL view of the playbook is its "standard" column; playbookPosition maps it.
+  const sampleEcho = playbookPosition("OVERBROAD_DEFINITION", "MUTUAL");
+  if (!sampleEcho) throw new Error("NDA playbook has no OVERBROAD_DEFINITION position");
 
   for (const doc of goldenNdas.documents) {
     const parts = splitLongClauses(splitClauses(doc.text));

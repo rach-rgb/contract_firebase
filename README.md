@@ -109,7 +109,7 @@ gcloud recaptcha keys create --display-name="<name>" --web \
 
 3. **App Check 설정**: Firebase 콘솔 → App Check → 웹 앱 등록 → 공급자 reCAPTCHA Enterprise 선택, 위에서 만든 사이트 키 입력. 동작을 확인한 뒤 Firebase AI Logic(Gemini Developer API) 요청에 대해 **시행(Enforce)**을 켭니다.
 
-4. **로컬 실행**: 데스크톱 Chrome 139 이상에서 확인합니다.
+4. **로컬 실행**: 데스크톱 Chrome 148 이상에서 확인합니다.
 
    ```bash
    npm install
@@ -127,13 +127,13 @@ npm run build
 npx -y firebase-tools@latest deploy --only hosting
 ```
 
-배포 후 `https://<project>.web.app`에서 접속합니다. 마스킹·분석은 온디바이스 AI를 지원하는 데스크톱 Chrome 139 이상에서만 동작합니다.
+배포 후 `https://<project>.web.app`에서 접속합니다. 온디바이스 마스킹은 온디바이스 AI를 지원하는 데스크톱 Chrome 148 이상에서만 동작합니다. 분석 대상은 영어 계약서입니다.
 
 ### 온디바이스 AI (Gemini Nano) 확인 체크리스트
 
 로컬 테스트 시 `AI/api-not-enabled`가 뜨는 경우 아래 항목을 순서대로 확인하세요.
 
-1. **Chrome 버전**: 데스크톱 Chrome 139 이상 사용 (모바일/태블릿 미지원)
+1. **Chrome 버전**: 데스크톱 Chrome 148 이상 사용 (모바일/태블릿 미지원). 이전 버전은 아래 플래그가 필요합니다.
 2. **플래그 활성화 (`chrome://flags`)**: `#prompt-api-for-gemini-nano-multimodal-input` 등 Prompt API 관련 플래그를 `Enabled`로 설정 후 브라우저 재시작
 3. **모델 상태 확인 (`chrome://on-device-internals`)**: Optimization Guide On-Device Model 상태가 다운로드 완료/사용 가능인지 확인
 4. **하드웨어/저장공간**: 공식 Chrome Built-in AI 요구사항(여유 디스크 공간 및 GPU/RAM 조건) 충족 여부 확인 (미충족 시 앱에서는 **Strict mode (SCR only)**로 우회 테스트 가능)

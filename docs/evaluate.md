@@ -153,7 +153,7 @@ npm run eval:update   # 결과를 다시 저장 (eval/results/<평가>.json)
 | get_clause 한도를 넘는 조항이 있는 문서 | **147 (24.2%)** | **4 (0.7%)** |
 | 조항 하나가 본문 60% 이상인 문서 | 87 | 19 |
 | 조항 2개 이하인 문서 | 74 | 20 |
-| 첫 턴 payload 최대 | 16,539바이트 | 14,003바이트 |
+| 첫 턴 payload 최대 | 16,539바이트 | 14,279바이트 (판단 못 한 조항의 확신도가 `LOW`에서 `UNKNOWN`으로 바뀌어 행당 4바이트 증가, 2026-11-19 재측정) |
 | 첫 턴 payload 한도를 넘는 문서 | 1 | 0 |
 
 수정한 것:
@@ -259,7 +259,7 @@ npm run eval:update   # 결과를 다시 저장 (eval/results/<평가>.json)
 | 데이터셋 | 전체 문서 | `ask_device` 멀티턴 경로 (`needsVerification`) | `PREFER_IN_CLOUD` 단발 경로 (`calmInBudget`) | 클라우드 실패 시 Nano 직접 리뷰 대체 가능 (`fitsOnDeviceBudget`) |
 | --- | --- | --- | --- | --- |
 | 골든 NDA (`shared/golden/ndas.json`) | 20 | **20 (100.0%)** | 0 (0.0%) | **20 (100.0%)** |
-| ContractNLI (`contract-nli:*`) | 607 | **605 (99.67%)** | 2 (0.33%) | **540 (88.96%)** |
+| ContractNLI (`contract-nli:*`) | 607 | **605 (99.67%)** | 2 (0.33%) | **537 (88.47%)** |
 
 | 안전 불변식 (골든 NDA 20건) | 통과 / 전체 |
 | --- | --- |
@@ -267,10 +267,10 @@ npm run eval:update   # 결과를 다시 저장 (eval/results/<평가>.json)
 | `ask_device` 확인 조항의 새 이슈 인정 및 `evidence: "ask_device"` 부여 (`askDeviceClaimsAccepted`) | **20 / 20 (100%)** |
 | 로컬 발견 심각도 하향 차단 (`severityFloorEnforced`) | **20 / 20 (100%)** |
 | 클라우드가 빠뜨린 로컬 발견 복원 (`omittedFindingsRestored`) | **20 / 20 (100%)** |
-| 플레이북 문구 복붙을 표준 이슈 정의로 치환 (`playbookEchoesReplaced`) | **20 / 20 (100%)** |
+| 플레이북 문구 복붙을 표준 이슈 정의로 치환 (`playbookEchoesReplaced`) | **20 / 20 (100%)** (2026-11-19: 예전에는 없는 `MUTUAL` 열을 읽어 빈 문구로 시험했다. 지금은 `playbookPosition`이 주는 실제 권고 문구로 시험한다) |
 | `rawClauses` Canary tripwire 아웃바운드 차단 (`canaryLeaksBlocked`) | **20 / 20 (100%)** |
 
-- 실제 계약서에서는 키워드 SCR 단계에서 `UNKNOWN` 확신도(미분류 `OTHER` 조항)나 `HIGH` 위험 조항이 거의 항상 1개 이상 나오므로(ContractNLI 607건 중 605건, 99.67%), 온디바이스 모델이 준비된 Strict 모드에서는 대부분 **클라우드 멀티턴 + `ask_device` 경로**를 탄다. `PREFER_IN_CLOUD` 단발 경로는 모든 조항이 명확하고 고위험이 없는 경우(2건, 0.33%)에만 실행되며, 대신 클라우드가 실패하거나 타임아웃될 때는 **88.96%(540건)**의 계약서가 온디바이스 예산 안에 들어와 Nano 직접 리뷰(`createStrictOnDeviceModel`, 초기 SCR 텍스트만 전달)로 대체된다.
+- 실제 계약서에서는 키워드 SCR 단계에서 `UNKNOWN` 확신도(미분류 `OTHER` 조항)나 `HIGH` 위험 조항이 거의 항상 1개 이상 나오므로(ContractNLI 607건 중 605건, 99.67%), 온디바이스 모델이 준비된 Strict 모드에서는 대부분 **클라우드 멀티턴 + `ask_device` 경로**를 탄다. `PREFER_IN_CLOUD` 단발 경로는 모든 조항이 명확하고 고위험이 없는 경우(2건, 0.33%)에만 실행되며, 대신 클라우드가 실패하거나 타임아웃될 때는 **88.47%(537건)**의 계약서가 온디바이스 예산 안에 들어와 Nano 직접 리뷰(`createStrictOnDeviceModel`, 초기 SCR 텍스트만 전달)로 대체된다.
 
 ## 앞으로
 

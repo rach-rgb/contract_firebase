@@ -1,5 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GenerateResult, Generator } from "@/infra/modelCalls";
+
+// The first import transforms the whole debug module graph, which took over 5 s on a busy machine
+// and timed out the first test. Do it once here; each test then re-runs the cached modules.
+const WARM_UP_TIMEOUT_MS = 30_000;
+
+beforeAll(async () => {
+  await import("@/infra/debug");
+}, WARM_UP_TIMEOUT_MS);
 
 async function load(hostname: string | null) {
   vi.resetModules();

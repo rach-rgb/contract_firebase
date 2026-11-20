@@ -111,7 +111,7 @@ export function buildProbeSpecs(): ProbeSpec[] {
       expectJson: true,
       inCloudParams: {
         model: CLOUD_MODEL,
-        systemInstruction: buildAgentSystemInstruction(DEFAULT_PERSPECTIVE, false),
+        systemInstruction: buildAgentSystemInstruction(DEFAULT_PERSPECTIVE, "agent"),
         generationConfig: {
           responseMimeType: "application/json",
           responseJsonSchema: tools.submit_review.parameters,

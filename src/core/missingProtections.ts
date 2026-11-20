@@ -1,6 +1,7 @@
 import { DOC_CLAUSE_ID, type Clause, type ScrClause } from "./clauses";
 import { classifyClauseByKeywords } from "./keywordClassifier";
 import { DOCUMENT_CLAUSE_TYPE } from "./enums";
+import { isMostlyLatin } from "./language";
 import { getContractPack } from "./packs";
 import { DEFAULT_CONTRACT_TYPE } from "@/core/enums";
 
@@ -73,16 +74,11 @@ const CHECKS: Array<{ issueCode: string; provided: (text: string) => boolean }> 
   { issueCode: "COMPELLED_DISCLOSURE_NO_NOTICE", provided: noticeBeforeCompelledDisclosure },
 ];
 
-// The wording above is English. In a contract in another language nothing would match and every
-// protection would look missing, so the checks only run when most letters are Latin.
-const LATIN_SHARE = 0.8;
-function isMostlyLatin(text: string): boolean {
-  const letters = text.match(/\p{L}/gu) ?? [];
-  const latin = letters.filter((ch) => /\p{Script=Latin}/u.test(ch)).length;
-  return letters.length > 0 && latin / letters.length >= LATIN_SHARE;
-}
-
-/** Issue codes of the protections the whole contract text does not provide. */
+/**
+ * Issue codes of the protections the whole contract text does not provide. The wording above is
+ * English: in another language nothing would match and every protection would look missing, so
+ * the checks only run when most letters are Latin (upload already stops other scripts).
+ */
 export function missingProtections(text: string, contractType = DEFAULT_CONTRACT_TYPE): string[] {
   if (!isMostlyLatin(text)) return [];
   const checks = getContractPack(contractType).missingProtectionChecks ?? CHECKS;

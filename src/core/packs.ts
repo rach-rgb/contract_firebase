@@ -15,8 +15,12 @@ import { DEFAULT_CONTRACT_TYPE } from "@/core/enums";
 import { MSA_KEYWORD_RULES, NDA_KEYWORD_RULES } from "@/core/keywordRules";
 
 export interface PackPrompts {
+  /** Tool loop that may read masked clause text (Standard). */
   agent: string;
+  /** One JSON answer from the SCR alone, no tools (Strict). */
   agentStrict: string;
+  /** Tool loop that can only ask the device yes/no questions (Strict); never sees clause text. */
+  agentStrictAskDevice: string;
   classify: string;
   askDevice: string;
 }

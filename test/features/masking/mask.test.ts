@@ -45,7 +45,7 @@ describe("maskText", () => {
     expect(map.size).toBe(0);
   });
 
-  it("aborts instead of passing unmasked text when the model fails", async () => {
+  it("aborts instead of passing unmasked text when the model fails twice", async () => {
     generateContent.mockImplementation(async () => {
       throw new Error("on-device unavailable");
     });
@@ -56,5 +56,33 @@ describe("maskText", () => {
       message = (e as Error).message;
     }
     expect(message).toBe("on-device unavailable");
+    expect(generateContent).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries a chunk once when the model returns broken JSON", async () => {
+    generateContent
+      .mockResolvedValueOnce({ response: { text: () => '{"entities": [' } })
+      .mockResolvedValueOnce({
+        response: {
+          text: () => JSON.stringify({ entities: [{ type: "PROJECT", text: "Project Helios" }] }),
+        },
+      });
+    const { maskedText } = await maskText("Project Helios is confidential.");
+    expect(maskedText).toBe("[PROJECT_1] is confidential.");
+    expect(generateContent).toHaveBeenCalledTimes(2);
+  });
+
+  it("stops sending chunks to the model once the run is cancelled", async () => {
+    // Two paragraphs of ~3,500 characters do not fit one chunk, so there are two chunks.
+    const paragraph = "word ".repeat(700).trim();
+    let cancelled = false;
+    generateContent.mockImplementation(async () => {
+      cancelled = true; // the user leaves while the first chunk is being read
+      return { response: { text: () => JSON.stringify({ entities: [] }) } };
+    });
+    await expect(
+      maskText(`${paragraph}\n\n${paragraph}`, { isCancelled: () => cancelled }),
+    ).rejects.toThrow("cancelled");
+    expect(generateContent).toHaveBeenCalledOnce();
   });
 });

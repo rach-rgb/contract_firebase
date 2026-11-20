@@ -18,7 +18,8 @@ export interface ToolContext {
   scrMap: Map<string, ScrClause>;
   maskedClauses: Map<string, string>;
   rawClauses: Map<string, string>;
-  knownSecrets: Iterable<string>;
+  /** A list, not an iterator: every get_clause call checks against all of it. */
+  knownSecrets: readonly string[];
   canary: string;
   pack: ContractPack;
   allowGetClause: boolean;

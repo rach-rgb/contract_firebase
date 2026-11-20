@@ -17,8 +17,9 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
 | Frontend | Vite + TypeScript + React (SPA) | |
 | AI SDK | `firebase` ≥ 12.5.0 (`firebase/ai`) | hybrid inference 최소 버전 |
 | Gemini 백엔드 | Gemini Developer API (`GoogleAIBackend`) | 데이터 정책 때문에 유료 티어/Agent Platform 검토 필요 |
-| 클라우드 모델 | `gemini-3.5-flash-lite` (기본) / `gemini-4-hydrogen` (429·타임아웃 시 1회 대체) | `VITE_CLOUD_MODEL` / `VITE_CLOUD_FALLBACK_MODEL` 환경 변수(이후 Remote Config 전환) |
-| 온디바이스 모델 | Gemini Nano (Chrome 내장 Prompt API) | |
+| 클라우드 모델 | `gemini-3.5-flash-lite` (기본) / `gemini-4-hydrogen` (429·타임아웃 시 1회 대체) | `VITE_CLOUD_MODEL` / `VITE_CLOUD_FALLBACK_MODEL` 환경 변수(이후 Remote Config 전환). 두 모델 모두 [Firebase 모델 문서](https://firebase.google.com/docs/ai-logic/models)에 Stable로 등재 (2026-11-19 확인) |
+| 온디바이스 모델 | Gemini Nano (Chrome 내장 Prompt API) | 앱이 버전을 고르지 않는다. Chrome이 내려받은 모델을 Firebase AI Logic hybrid SDK가 호출하며, 해커톤의 "Web (Chrome): Gemini Nano 4 via Firebase AI Logic" 요건이 이 경로다 ([hackathon.md](hackathon.md)). 설치된 모델은 `chrome://on-device-internals`에서 확인 |
+| 계약서 언어 | 영어만 | 아래 [계약서 언어](#계약서-언어) 참고 |
 | 문서 처리 | `pdfjs-dist` (텍스트 추출), `tesseract.js` (스캔 쪽 OCR, `public/ocr` 자체 호스팅·`npm run ocr:assets`로 복사) | 온디바이스는 PDF 입력 미지원 |
 | 보안 | App Check (reCAPTCHA Enterprise), Firebase Auth | |
 | 저장 (선택) | Firestore — 마스킹된 분석 결과만 | [data-model.md](data-model.md) |
@@ -35,6 +36,7 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
 | 하이브리드 에이전트 — Standard (`createAgentModel`) | `InferenceMode.ONLY_IN_CLOUD` | `tools` + `thinkingLevel` 기반 멀티턴 추론 루프 (온디바이스는 function calling 미지원) |
 | 하이브리드 에이전트 — Strict (`createAgentModel`, `createStrictOnDeviceModel`) | `ONLY_IN_CLOUD` (확인 필요 조항이 있어 `ask_device` 멀티턴 사용 시 또는 예산 초과·Nano 미지원) / `InferenceMode.PREFER_IN_CLOUD` (확인 필요 조항 없음 + 예산 내 단발) / `ONLY_ON_DEVICE` (클라우드 실패·타임아웃 대체) | 계약서 원문 0바이트 전송(SCR enum + 필요 시 `ask_device`의 `YES`/`NO`/`UNCLEAR` 응답만 클라우드로 이동). 확인 필요 조항(`HIGH` 위험 또는 `LOW`·`UNKNOWN` 확신도)이 있으면 `ask_device` 멀티턴으로 검증하고, 클라우드 실패 시 초기 SCR 텍스트만 Nano(`maxItems: 3`)에 넘겨 직접 리뷰 |
 
+- 에이전트 시스템 프롬프트는 모델이 할 수 있는 일에 맞춰 Pack `prompts.json`의 세 가지 중 하나를 쓴다(`buildAgentSystemInstruction`): `agent`(Standard: `get_clause`·`ask_device`), `agentStrictAskDevice`(Strict 멀티턴: `ask_device`만, "본문을 볼 수 없다"고 명시), `agentStrict`(Strict 단발 JSON과 온디바이스 Strict 리뷰). 도구 루프의 프롬프트는 `get_clause` 허용 여부로 정한다(`buildAgentModelParams`).
 - **금지**: 마스킹 및 분류에 `PREFER_ON_DEVICE`를 쓰지 않는다. Nano가 없거나 다운로드 중이면 원문을 클라우드로 보낸다.
 - **금지**: 정규식만으로 마스킹한 텍스트는 외부로 보내지 않는다. Nano가 없으면 **Strict 모드(SCR만 전송)**를 강제하거나, 사용자가 마커 편집 UI로 직접 확인한 조항만 허용한다.
 - 클라우드 에이전트가 실패하거나 미지원 환경일 때는 온디바이스 1차 결과(Nano 분류 또는 로컬 정적 규칙)를 그대로 유지해 화면에 표시한다.
@@ -52,7 +54,7 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
   - 조항 이름은 모델의 `clauseRef`가 아니라 로컬 제목을 쓴다. 모델 `issue`가 플레이북 문구와 거의 같으면 issueCode 정의 문장으로 바꾼다.
   - 바뀐 내용은 Receipt `verifier` 단계와 결과 화면 한 줄로 보여준다.
 - **에이전트 도구 (`shared/tools.json`)**:
-  - `get_clause(clauseId, reason)` *(로컬 함수 + Gatekeeper)*: 인젝션 플래그/Strict/바이트 상한/Canary/고유명사 검사 및 재마스킹 후 마스킹된 조항 1개 반환.
+  - `get_clause(clauseId, reason)` *(로컬 함수 + Gatekeeper)*: 인젝션 플래그/Strict/바이트 상한/Canary/고유명사 검사 및 재마스킹 후 마스킹된 조항 1개 반환. 재마스킹에 쓰는 알려진 비밀값(마스크 맵의 원래 값)은 `runHybridAgent`가 시작할 때 한 번 배열로 읽어 모든 Gatekeeper 검사에 같은 목록을 쓴다. 앱이 넘기는 `map.values()`는 한 번 읽으면 비는 iterator라, 예전에는 첫 SCR 검사 뒤 `get_clause` 재마스킹이 빈 목록으로 돌았다.
   - `ask_device(clauseId, checkId)` *(전용 온디바이스 모델 호출)*: 정해진 enum 항목(`checkId`)에 대해 `YES | NO | UNCLEAR`로만 응답 (호출 상한 3~4회 적용, 미지원 시 선언 제외).
   - `submit_review(...)` *(로컬 함수)*: 최종 구조화 결과(`evidence` 포함)를 인자로 받아 에이전트 루프 종료. `evidence`는 로컬 `Receipt`의 실제 실행 기록과 대조해 검증되지 않으면 `"SCR"`로 강등.
 - **에이전트 설정**:
@@ -67,7 +69,7 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
 
 ```
 [브라우저 (온디바이스)]
- 업로드(txt/PDF) ─▶ 텍스트 추출 ─▶ 인젝션 탐지(업로드 원문, 조항 단위) ─▶ 보이지 않는 문자 정리 ─▶ NDA 문서 게이트 ─▶ 원문 1회 조항 분할 (Clause[])
+ 업로드(txt/PDF/JPG) ─▶ 텍스트 추출 ─▶ 인젝션 탐지(업로드 원문, 조항 단위) ─▶ 보이지 않는 문자 정리 ─▶ 영어 확인(`isMostlyLatin`) ─▶ 원문 1회 조항 분할 (Clause[]) ─▶ 계약 유형 게이트(`assessContractDocument`)
      │
      ▼
  1차 정규식 마스킹 (이메일, 전화, 계좌, 금액 등) + 원문 조항 맵(`rawClauses`)에 Canary tripwire 부착
@@ -98,24 +100,42 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
 
 ## 코드 골격 (참고)
 
+실제 코드는 [src/infra/firebase.ts](../src/infra/firebase.ts)와 [src/infra/modelParams.ts](../src/infra/modelParams.ts).
+
 ```ts
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode } from "firebase/ai";
 
-const ai = getAI(app, { backend: new GoogleAIBackend() });
+// App Check(reCAPTCHA Enterprise)를 먼저 초기화한다. 프로덕션 빌드는 사이트 키가 없으면 실패한다(vite.config.ts).
+const ai = getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true });
 
-// 마스킹 & 기기 질의: 온디바이스 전용
-const maskModel = getGenerativeModel(ai, { mode: InferenceMode.ONLY_ON_DEVICE });
-const askDeviceModel = getGenerativeModel(ai, { mode: InferenceMode.ONLY_ON_DEVICE });
+// 마스킹·분류·기기 질의: 온디바이스 전용. 영어 입력/출력(budgets.onDevice.languages) + responseConstraint
+const maskModel = getGenerativeModel(ai, { mode: InferenceMode.ONLY_ON_DEVICE, onDeviceParams: maskParams });
+const askDeviceModel = getGenerativeModel(ai, { mode: InferenceMode.ONLY_ON_DEVICE, onDeviceParams: askDeviceParams });
 
-// 에이전트: 클라우드 전용 (실패/시간 초과 시 로컬 SCR 결과로 fallback)
+// 도구 루프(Standard, Strict + ask_device): 클라우드 전용. tools/toolConfig는 요청마다 넣는다.
 const agentModel = getGenerativeModel(ai, {
   mode: InferenceMode.ONLY_IN_CLOUD,
-  inCloudParams: {
-    model: "gemini-3.5-flash-lite", // VITE_CLOUD_MODEL (이후 Remote Config 값으로 대체)
-    systemInstruction: "규칙 + 관점 한 줄 + issueCode 정의",
-  },
+  inCloudParams: buildAgentModelParams({ allowGetClause, perspective, contractType }), // agent | agentStrictAskDevice
+});
+
+// Strict 단발(도구 없음): 확인 필요 조항이 없고 온디바이스 예산 이내면 클라우드 실패 시 SDK가 Nano로 전환
+const strictModel = getGenerativeModel(ai, {
+  mode: InferenceMode.PREFER_IN_CLOUD,
+  inCloudParams: buildStrictAgentModelParams(perspective), // agentStrict + responseJsonSchema
+  onDeviceParams: buildStrictOnDeviceParams(perspective), // agentStrict + maxItems 3
 });
 ```
+
+## 계약서 언어
+
+- **영어 계약서만 분석한다** (2026-11-19 결정). 업로드 텍스트의 글자 중 라틴 문자가 80% 미만이면 마스킹 전에 멈추고 영어 버전을 올리라고 안내한다(`src/core/language.ts`의 `isMostlyLatin`, `useWorkflow.processText`). 한국어·일본어 계약서와 한영 병기 계약서가 여기에 걸린다.
+- 이유:
+  - Chrome Prompt API가 받는 언어는 `en`, `ja`, `es`, `de`, `fr`이고 한국어는 없다([Prompt API](https://developer.chrome.com/docs/ai/prompt-api), 2026-11-19 확인). 지원하지 않는 언어에서는 온디바이스 마스킹이 이름을 놓칠 수 있고, Standard 모드는 그 결과를 클라우드로 보내므로 개인정보 원칙을 지킬 수 없다.
+  - 키워드 SCR 규칙, 문서 게이트, 빠진 보호 조항 검사, OCR(Tesseract `eng`)이 모두 영어 문구 기준이다.
+- 온디바이스 세션은 `expectedInputs`/`expectedOutputs`를 `["en"]`(`shared/budgets.json`의 `onDevice.languages`)로 만든다.
+- `charsPerToken: 2`는 영어 실제 값(약 4자/토큰)보다 보수적이다. 숫자·고유명사가 많은 계약서에서도 가장 작은 온디바이스 한도(Android 4,000 토큰)를 넘지 않게 하려는 값이라 그대로 둔다.
+- 라틴 문자 검사는 스크립트만 본다. 스페인어·독일어처럼 라틴 문자를 쓰는 다른 언어는 통과하고, 이어지는 계약 유형 게이트(영어 키워드)에서 대부분 `block`/`ambiguous`가 된다.
+- 한국어 정규식(주민등록번호, 사업자번호, 원화 금액, 한국 법인명)은 영어 계약서 안의 한국 개체를 가리기 위해 남겨 둔다. `shared/golden`의 한국어 NDA는 이 정규식의 회귀 확인용이다.
 
 ## 계약 유형 확장 구조 (Contract Packs)
 
@@ -166,8 +186,8 @@ AI Logic 공식 지원 대상이 아니므로, 온디바이스 마스킹을 위�
 | 입력 한도 | 9,216 토큰 | **4,000 토큰**, 출력 256 토큰 이하 권장 | **4,096 토큰** |
 | Structured output | 지원 | 지원 | 지원(문서 "coming soon") |
 | 모델 다운로드 | `initializeDeviceModel()` (사용자 동작 안에서) | `FirebaseAIOnDevice.download()` — 앱이 직접 | OS가 관리. 앱은 Apple Intelligence 활성화를 안내만 가능 |
-| 지원 기기 | 데스크톱 Chrome 139+ | 특정 기기만 | Apple Intelligence 지원·활성 기기 |
-| 한국어 | 확인 필요 | 영어·한국어 검증됨 | 문서에 없음 |
+| 지원 기기 | 데스크톱 Chrome 148+ (웹 페이지에서 플래그 없이 Prompt API 사용. Firebase 문서 표기는 139+), Windows 10/11·macOS 13+·Linux·ChromeOS, 여유 공간 22GB, GPU VRAM 4GB 초과 또는 RAM 16GB·4코어 | 특정 기기만 | Apple Intelligence 지원·활성 기기 |
+| 한국어 | 미지원 (Prompt API: en, ja, es, de, fr). 이 앱은 영어만 사용 | 영어·한국어 검증됨 | 문서에 없음 |
 | 모드 지정 | `InferenceMode` | `InferenceMode` (Web과 동일) | `HybridModel` primary/secondary |
 | 기타 | — | 포그라운드에서만 실행, 앱별 할당량 초과 시 `BUSY`(backoff 재시도) | 포그라운드에서만 실행 |
 | App Check | reCAPTCHA Enterprise | Play Integrity | App Attest |
@@ -187,7 +207,7 @@ AI Logic 공식 지원 대상이 아니므로, 온디바이스 마스킹을 위�
    | `shared/prompts.json` | 마스킹 프롬프트 본문 (분석·분류·기기 질의 프롬프트는 각 Pack의 `prompts.json`) |
    | `shared/schemas/*.json` | 구조화 출력 JSON schema ([prompts.md](prompts.md)) |
    | `shared/budgets.json` | 플랫폼별 온디바이스 입력/출력 토큰 한도와 공통 예산 |
-   | `shared/golden/` | 가상 NDA + 기대 개체 목록 (플랫폼별 마스킹 정확도 측정용) |
+   | `shared/golden/` | 가상 영어 NDA 10건 + 한국어 NDA 10건 + 기대 개체 목록 (정규식 마스킹·복원·Gatekeeper 회귀 확인. 앱 분석 대상은 영어만) |
 
    모델명은 공통 파일이 아니라 **Remote Config**로 관리한다(배포 없이 교체). MVP(Web)에서는 상수로 시작한다.
 6. 클라우드 실패 시 fallback은 플랫폼 공통으로 **앱 레벨**에서 처리한다(SDK 자동 fallback 미사용).
@@ -201,6 +221,6 @@ AI Logic 공식 지원 대상이 아니므로, 온디바이스 마스킹을 위�
 - Web 앱 등록, App Check(reCAPTCHA Enterprise) 설정, 개발용 debug token은 `.env`로만 주입
 
 ## 문서 판별 & 조항 구조 보기
-- **3단계 NDA 판별 (`assessNdaDocument`)**: 업로드 직후 모델 호출 0회로 `pass` / `ambiguous`("Analyze anyway" 허용, 임시 원문 ref는 `leave`/`reset` 시 즉시 폐기) / `block`을 판별한다.
+- **3단계 계약 유형 판별 (`assessContractDocument`)**: 업로드 직후 모델 호출 0회로 선택한 계약 유형(NDA는 `assessNdaDocument`, MSA는 `assessMsaDocument`)에 맞는지 `pass` / `ambiguous`("Analyze anyway" 허용, 임시 원문 ref는 `leave`/`reset` 시 즉시 폐기) / `block`을 판별한다. 그 전에 영어 확인([계약서 언어](#계약서-언어))을 통과해야 한다.
 - **Clauses reviewed (`ClauseTable.tsx`)**: `scrClauses`를 쿠키(`history`)에 저장하지 않고 메모리 state로만 유지하여 분석한 조항별 주제·발견 사항·위험도를 표시한다. (쿠키 기록 조회 화면에는 SCR이 저장되지 않으므로 표가 표시되지 않는다.)
 - **Status 열 (`clauseStatus.ts`)**: 분석이 진행 중(`cloudPending`)일 때 `ClauseTable`을 펼치고 조항별 `Status`(Reviewed / Reviewing now / Waiting)를 보여준다. 처리 엔진(규칙·on-device·cloud)과 무관하게 분석 여부만 본다. 규칙 또는 on-device 모델이 이미 판정했거나(confidence가 `UNKNOWN`이 아님), 인젝션 플래그가 있거나, 에이전트 도구 호출(`get_clause`/`ask_device`)이 끝난 조항은 Reviewed, 아직 판정되지 않은 조항 중 문서 순서상 첫 번째는 Reviewing now, 나머지는 Waiting이다. cloud는 전체 조항을 한 요청으로 검토하므로 Reviewing now는 측정된 위치가 아니라 대기열의 맨 앞을 뜻한다. 분석이 끝나면 열을 숨긴다.

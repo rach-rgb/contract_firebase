@@ -30,6 +30,27 @@ describe("privacyFacts", () => {
     );
   });
 
+  it("counts the yes/no answers checked on this device that went online with the topics", () => {
+    const answer = (clauseId: string, status: "local-only" | "blocked") => ({
+      step: "ask_device",
+      clauseId,
+      bytesSent: 0,
+      canaryHits: 0,
+      status,
+    });
+    const entries = [
+      answer("C1", "local-only"),
+      answer("C2", "local-only"),
+      answer("C3", "blocked"),
+    ];
+    const [, sent] = privacyFacts(
+      receipt({ mode: "strict", inferenceSource: "IN_CLOUD", entries }),
+    );
+    expect(sent.value).toBe(
+      "Clause topics and 2 yes/no answers from checks on this device. The wording of your contract stayed on this device.",
+    );
+  });
+
   it("falls back to topics only when no clause text was requested", () => {
     const [, sent] = privacyFacts(receipt({ inferenceSource: "IN_CLOUD" }));
     expect(sent.value).toMatch(/^Clause topics only/);

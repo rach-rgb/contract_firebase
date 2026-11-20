@@ -11,11 +11,13 @@ import {
 } from "@/infra/modelParams";
 
 const perspectives = ["MUTUAL", "DISCLOSING", "RECEIVING"] as const;
+const AGENT_PROMPTS = ["agent", "agentStrict", "agentStrictAskDevice"] as const;
+const CONTRACT_TYPES = ["nda", "msa"] as const;
 
 describe("buildAgentSystemInstruction", () => {
   it.each(perspectives)("never sends playbook remedies to the cloud (%s)", (perspective) => {
-    for (const strict of [true, false]) {
-      const text = buildAgentSystemInstruction(perspective, strict);
+    for (const prompt of AGENT_PROMPTS) {
+      const text = buildAgentSystemInstruction(perspective, prompt);
       for (const entry of Object.values(getContractPack("nda").playbook)) {
         for (const line of Object.values(entry)) expect(text).not.toContain(line);
       }
@@ -23,7 +25,7 @@ describe("buildAgentSystemInstruction", () => {
   });
 
   it("defines every issue code and states the user's side", () => {
-    const text = buildAgentSystemInstruction("RECEIVING", true);
+    const text = buildAgentSystemInstruction("RECEIVING", "agentStrict");
     for (const [code, meaning] of Object.entries(getContractPack("nda").issueDescriptions)) {
       expect(text).toContain(`- ${code}: ${meaning}`);
     }
@@ -46,8 +48,23 @@ describe("buildAgentSystemInstruction", () => {
     expect(prompt).not.toContain("A".repeat(CHUNK_MAX_CHARS + 1));
   });
 
+  it.each(CONTRACT_TYPES)(
+    "gives a Strict tool loop a prompt that offers only ask_device (%s)",
+    (contractType) => {
+      const prompts = getContractPack(contractType).prompts;
+      const strict = buildAgentModelParams({ allowGetClause: false, contractType });
+      expect(strict.systemInstruction.startsWith(prompts.agentStrictAskDevice)).toBe(true);
+      expect(prompts.agentStrictAskDevice).toContain("You cannot see clause text");
+      expect(prompts.agentStrictAskDevice).toContain("submit_review");
+      expect(prompts.agentStrictAskDevice).not.toContain("get_clause");
+
+      const standard = buildAgentModelParams({ allowGetClause: true, contractType });
+      expect(standard.systemInstruction.startsWith(prompts.agent)).toBe(true);
+    },
+  );
+
   it("defines agent tools per-turn via buildAgentTurnToolsConfig without duplicating on model params", () => {
-    const modelParams = buildAgentModelParams({ perspective: "MUTUAL" });
+    const modelParams = buildAgentModelParams({ allowGetClause: true, perspective: "MUTUAL" });
     expect("tools" in modelParams).toBe(false);
     expect("toolConfig" in modelParams).toBe(false);
 
