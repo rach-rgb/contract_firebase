@@ -172,9 +172,25 @@ export function DebugPanel() {
               type="checkbox"
               checked={flags.simulateDeviceReady}
               disabled={!flags.skipSetup}
-              onChange={(e) => setFlags({ simulateDeviceReady: e.target.checked })}
+              onChange={(e) => {
+                const checked = e.target.checked;
+                setFlags({
+                  simulateDeviceReady: checked,
+                  ...(checked
+                    ? {
+                        mock: {
+                          ...flags.mock,
+                          mask: flags.mock.mask === "off" ? "mock" : flags.mock.mask,
+                          classify: flags.mock.classify === "off" ? "mock" : flags.mock.classify,
+                          ask_device:
+                            flags.mock.ask_device === "off" ? "mock" : flags.mock.ask_device,
+                        },
+                      }
+                    : {}),
+                });
+              }}
             />{" "}
-            simulate on-device ready (set mask, classify, ask_device to mock)
+            simulate on-device ready (sets mask, classify, ask_device to mock)
           </label>
         </fieldset>
 

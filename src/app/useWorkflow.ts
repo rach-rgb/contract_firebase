@@ -1,4 +1,5 @@
-import { useReducer, useRef, useState } from "react";
+import { useReducer, useRef, useState, useSyncExternalStore } from "react";
+import { shouldSimulateDeviceReady, subscribeDebug } from "@/infra/debug";
 import { loadHistory, saveHistory } from "@/infra/historyStore";
 import { addEntry, buildEntry } from "@/core/historyEntry";
 import { assessContractDocument } from "@/core/contractGate";
@@ -52,7 +53,9 @@ export function useWorkflow(notify: (message: string) => void) {
   // The file name and an id for this analysis, used only to label its history entry.
   const source = useRef({ name: SAMPLE_NAME, id: "" });
 
-  const effectivePrivacyMode: PrivacyMode = deviceReady ? privacyMode : "strict";
+  const simulatedReady = useSyncExternalStore(subscribeDebug, () => shouldSimulateDeviceReady());
+  const effectiveDeviceReady = deviceReady || simulatedReady;
+  const effectivePrivacyMode: PrivacyMode = effectiveDeviceReady ? privacyMode : "strict";
 
   const isCurrent = (id: number) => id === run.current;
   /** Dispatch only while run `id` is still the current one. */
@@ -160,7 +163,7 @@ export function useWorkflow(notify: (message: string) => void) {
     try {
       const result = await maskText(raw, {
         onProgress: (done, total) => send(id, { type: "maskProgress", progress: { done, total } }),
-        skipModel: !deviceReady,
+        skipModel: !effectiveDeviceReady,
         isCancelled: () => !isCurrent(id),
       });
       if (!isCurrent(id)) return;
@@ -170,7 +173,7 @@ export function useWorkflow(notify: (message: string) => void) {
         scr: classifyLowConfidenceClauses(
           buildKeywordScr(parts, contractType),
           maskClauseTexts(parts, result.map),
-          deviceReady,
+          effectiveDeviceReady,
           undefined,
           contractType,
         ),
@@ -249,7 +252,7 @@ export function useWorkflow(notify: (message: string) => void) {
         contractType,
         mode: effectivePrivacyMode,
         perspective,
-        deviceReady,
+        deviceReady: effectiveDeviceReady,
         onReceipt: (receipt) => send(id, { type: "receipt", receipt }),
       });
       if (!isCurrent(id)) return;
@@ -307,7 +310,7 @@ export function useWorkflow(notify: (message: string) => void) {
     setPerspective,
     privacyMode: effectivePrivacyMode,
     setPrivacyMode,
-    deviceReady,
+    deviceReady: effectiveDeviceReady,
     history,
     removeEntry,
     clearHistory,
