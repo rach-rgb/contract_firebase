@@ -3,6 +3,7 @@ import React from "react";
 import { AbsoluteFill, Audio, Sequence, getStaticFiles, interpolate, staticFile } from "remotion";
 import { Captions } from "./components/Captions";
 import { APP_STAGE_DUR, APP_STAGE_FROM, AppStage } from "./scenes/AppStage";
+import { S0Cover } from "./scenes/S0Cover";
 import { S10Outro } from "./scenes/S10Outro";
 import { S1Scan } from "./scenes/S1Scan";
 import { S1bTitle } from "./scenes/S1bTitle";
@@ -15,6 +16,7 @@ import { NARRATION, SFX, SHOTS } from "./timeline";
 const VOICE_LEAD = 4;
 
 const MG: { id: keyof typeof SHOTS; Comp: React.FC }[] = [
+  { id: "s0", Comp: S0Cover },
   { id: "s1", Comp: S1Scan },
   { id: "s1b", Comp: S1bTitle },
   { id: "s2", Comp: S2Hybrid },

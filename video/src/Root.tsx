@@ -1,6 +1,7 @@
 import React from "react";
 import { Composition } from "remotion";
 import { Film } from "./Film";
+import { S0Cover } from "./scenes/S0Cover";
 import { S10Outro } from "./scenes/S10Outro";
 import { S1Scan } from "./scenes/S1Scan";
 import { S1bTitle } from "./scenes/S1bTitle";
@@ -26,6 +27,14 @@ export const Root: React.FC = () => (
       component={Film}
       defaultProps={{ sfx: true, voice: true }}
       durationInFrames={TOTAL}
+      fps={FPS}
+      width={W}
+      height={H}
+    />
+    <Composition
+      id="S0Cover"
+      component={S0Cover}
+      durationInFrames={SHOTS.s0.dur}
       fps={FPS}
       width={W}
       height={H}

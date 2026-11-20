@@ -92,6 +92,7 @@ M2가 이 앱만의 차별점이다(단순 "온디바이스 우선, 실패 시 �
 
 | # | 프레임 (시간) | 장면 | 촬영 | 효과 · 주 동작 | 자막 (영상에 새김) |
 |---|---|---|---|---|---|
+| 0 | 0–90 (0:00–0:03) | 표지 | MG | 프로젝트 제목 "Contract Check" 소개: 로고가 내려앉고 제목이 초점 안으로 떠오른 뒤 부제 "Detailed online review. Private on this device." (`video/src/scenes/S0Cover.tsx`). 이후 장면은 90f 뒤로 밀린다 | (없음) |
 | 1 | 0–180 (0:00–0:06) | 문제 제시 | MG | `scanline-annotate-focus`: 가상 NDA 시트(f1, `samples/sample-nda.txt`의 실제 문장: Hanbit Robotics, Northwind Analytics, Jiwoo Han, KRW 300,000,000)를 스캔선이 위에서 아래로 74f 등속으로 훑고, 지나간 항목마다 모서리 괄호가 맞물린 뒤 기계 라벨이 찍힘(`PARTY` ×2, `PERSON`, `AMOUNT`, `ACCOUNT`). 상태 줄 `SENSITIVE 00/05 → 05/05`. 기계색은 먹색, 내용 강조는 청록 | 0–90 "Want an AI to review your NDA before you sign?" · 90–180 "That means sending names, amounts and bank details online." |
 | 1b | 180–360 (0:06–0:12) | 제목 | MG | `blur-slide`: "Your NDA is confidential. / *AI shouldn't see it raw.*" + 부제 "Names, amounts and bank details never leave your browser." 끝에 40f 정지 | (제목이 자막 역할) |
 | 2 | 360–810 (0:12–0:27) | 하이브리드 구조 | MG | `flyline-arc` 밝은 배경판: 왼쪽 "On this device · Private analysis (Gemini Nano)"(청록), 오른쪽 "Online · Gemini"(남색) 패널. 호 3개를 차례로: ① 기기→클라우드 `clause topics`(400f), ② 클라우드→기기 `check a clause?`(560f), ③ 기기→클라우드 `YES / NO`(680f). 위쪽 라벨 "Firebase AI Logic · Hybrid inference", 아래 "Runs in Chrome" | 360–510 "Private analysis on this device hides names, numbers and amounts." · 510–660 "The online AI reads clause topics, not your contract's wording." · 660–810 "When it needs a detail, it asks this device." |

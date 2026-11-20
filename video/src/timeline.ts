@@ -39,7 +39,7 @@ type SceneDef = {
 };
 
 export type SceneId =
-  "s1" | "s1b" | "s2" | "s3" | "s4" | "s5" | "s6" | "s7" | "s8" | "s8b" | "s9" | "s10";
+  "s0" | "s1" | "s1b" | "s2" | "s3" | "s4" | "s5" | "s6" | "s7" | "s8" | "s8b" | "s9" | "s10";
 
 export const segLength = (s: Seg) => ("hold" in s ? s.hold : s.to - s.from);
 
@@ -51,6 +51,7 @@ const S9_BADGE_AT = 251;
 const S9_HOLD = 60;
 
 const DEFS: SceneDef[] = [
+  { id: "s0", kind: "mg", dur: 90, captions: [] },
   {
     id: "s1",
     kind: "mg",
