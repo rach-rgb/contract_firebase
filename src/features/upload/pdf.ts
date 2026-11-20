@@ -13,11 +13,6 @@ export interface PdfResult {
   pageCount: number;
 }
 
-/** OCR engine files are self-hosted (public/ocr) so nothing is fetched from a CDN. */
-function ocrUrl(name: string) {
-  return new URL(`${import.meta.env.BASE_URL}ocr/${name}`, window.location.origin).toString();
-}
-
 /**
  * Extract text from a PDF entirely in the browser. Pages with a text layer use it;
  * scanned pages are rendered to a canvas and read with Tesseract OCR (English).
