@@ -11,6 +11,7 @@ import { buildStrictAgentModelParams } from "@/infra/modelParams";
 vi.mock("@/infra/firebase", () => ({
   askDeviceModel: { generateContent: vi.fn() },
   classifyModel: { generateContent: vi.fn() },
+  createClassifyModel: vi.fn(),
   createAgentModel: vi.fn(),
   createCloudModel: vi.fn(),
   createStrictOnDeviceModel: vi.fn(),
@@ -998,5 +999,72 @@ describe("429 / timeout fallback model switching and fallbackReason", () => {
           e.note === "Injection flag detected",
       ),
     ).toBe(true);
+  });
+
+  it("falls back to on-device Strict Nano review in Standard mode when cloud fails and deviceReady is true", async () => {
+    const strictDeviceCall = vi.fn().mockResolvedValue({
+      response: {
+        text: () =>
+          JSON.stringify({
+            risks: [
+              {
+                clauseId: "C1",
+                clauseRef: "1. Amendment",
+                issueCode: "UNILATERAL_AMENDMENT",
+                severity: "HIGH",
+                evidence: "SCR",
+                issue: "Standard mode fell back to on-device review.",
+              },
+            ],
+          }),
+        inferenceSource: InferenceSource.ON_DEVICE,
+      },
+    });
+
+    const { analysis, receipt } = await runHybridAgent({
+      scrClauses: makeScr(),
+      maskedClauses: new Map([["C1", "[PARTY_1] may amend."]]),
+      rawClauses: new Map([["C1", "Acme may amend."]]),
+      knownSecrets: ["Acme"],
+      mode: "standard",
+      perspective: "MUTUAL",
+      deviceReady: true,
+      createModel: () => ({
+        generateContent: vi.fn().mockRejectedValue(new Error("503 Unavailable")),
+      }),
+      createStrictDeviceModel: () => ({ generateContent: strictDeviceCall }),
+    });
+
+    expect(strictDeviceCall).toHaveBeenCalledOnce();
+    expect(analysis.inferenceSource).toBe("ON_DEVICE");
+    expect(receipt.entries.some((e) => e.step === "on_device_review")).toBe(true);
+  });
+
+  it("passes positive remaining deadline timeout to askDeviceFn", async () => {
+    const seenTimeouts: Array<number | undefined> = [];
+    const model = makeFakeModel([
+      [{ name: "ask_device", args: { clauseId: "C1", checkId: "ALLOWS_UNILATERAL_CHANGE" } }],
+      [{ name: "submit_review", args: { risks: [] } }],
+    ]);
+
+    await runHybridAgent({
+      scrClauses: makeScr(),
+      maskedClauses: new Map(),
+      rawClauses: new Map([["C1", "Acme may amend."]]),
+      knownSecrets: [],
+      mode: "strict",
+      perspective: "MUTUAL",
+      deviceReady: true,
+      deadlineMs: 25_000,
+      createModel: () => model,
+      askDeviceFn: async (_raw, _checkId, timeoutMs) => {
+        seenTimeouts.push(timeoutMs);
+        return "YES";
+      },
+    });
+
+    expect(seenTimeouts).toHaveLength(1);
+    expect(seenTimeouts[0]).toBeGreaterThan(0);
+    expect(seenTimeouts[0]).toBeLessThanOrEqual(25_000);
   });
 });

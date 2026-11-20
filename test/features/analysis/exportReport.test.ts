@@ -4,6 +4,7 @@ import {
   buildReportsZip,
   fileStem,
   reportFileName,
+  reportOf,
 } from "@/features/analysis/exportReport";
 import type { Report } from "@/features/analysis/exportReport";
 
@@ -125,6 +126,26 @@ describe("buildReport clauses", () => {
       ...report(),
       inferenceSource: "ON_DEVICE",
     });
+    expect(md).toContain("- Analyzed by: On this device");
+  });
+
+  it("carries inferenceSource from HistoryEntry via reportOf", () => {
+    const md = buildReport(
+      reportOf(
+        {
+          id: "h1",
+          title: "Sample NDA",
+          contractType: "nda",
+          date: "2026-11-20",
+          source: "cloud",
+          inferenceSource: "ON_DEVICE",
+          maskCount: 1,
+          counts: { HIGH: 0, MEDIUM: 0, LOW: 0 },
+          findings: [],
+        },
+        "NDA",
+      ),
+    );
     expect(md).toContain("- Analyzed by: On this device");
   });
 });

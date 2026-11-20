@@ -11,7 +11,11 @@ const MAX_GET_CLAUSE = 4;
 const MAX_ASK_DEVICE = 3;
 
 export type AskDeviceAnswer = "YES" | "NO" | "UNCLEAR";
-export type AskDeviceFn = (rawText: string, checkId: string) => Promise<AskDeviceAnswer>;
+export type AskDeviceFn = (
+  rawText: string,
+  checkId: string,
+  timeoutMs?: number,
+) => Promise<AskDeviceAnswer>;
 
 /** Everything the browser-local tools need; shared by all tool calls of one agent run. */
 export interface ToolContext {
@@ -60,9 +64,16 @@ export async function defaultAskDevice(
   rawText: string,
   checkId: string,
   contractType: string,
+  timeoutMs?: number,
 ): Promise<AskDeviceAnswer> {
   const prompt = buildAskDevicePrompt(rawText, checkId, contractType);
-  const res = await generate("ask_device", askDeviceModel, prompt, askDeviceParams);
+  const res = await generate(
+    "ask_device",
+    askDeviceModel,
+    prompt,
+    askDeviceParams,
+    timeoutMs !== undefined ? { timeout: timeoutMs } : undefined,
+  );
   return parseAskDeviceResponse(res.response.text());
 }
 
@@ -146,12 +157,13 @@ async function askDevice(args: Record<string, unknown>, ctx: ToolContext): Promi
   if (ctx.used.askDevice >= MAX_ASK_DEVICE) {
     return { response: { answer: "UNCLEAR", note: "On-device query limit reached." } };
   }
-  if (Date.now() >= ctx.deadlineAt) {
+  const remaining = ctx.deadlineAt - Date.now();
+  if (remaining <= 0) {
     return { response: { answer: "UNCLEAR", note: "Overall deadline reached." } };
   }
 
   ctx.used.askDevice++;
-  const answer = await ctx.askDevice(stripCanary(rawText, ctx.canary), checkId);
+  const answer = await ctx.askDevice(stripCanary(rawText, ctx.canary), checkId, remaining);
   ctx.log.record({
     step: "ask_device",
     clauseId,
