@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { Masker, maskByRegex, replaceEntities } from "@/features/masking/regexMask";
+import {
+  Masker,
+  maskAliases,
+  maskByRegex,
+  regexMask,
+  replaceEntities,
+} from "@/features/masking/regexMask";
 
 describe("maskByRegex", () => {
   it("masks emails and phone numbers with pattern placeholders", () => {
@@ -34,5 +40,75 @@ describe("maskByRegex", () => {
     expect(map.get("[AMOUNT_1]")).toBe("$250,000");
     expect(map.get("[AMOUNT_2]")).toBe("US$1.5 million");
     expect(map.get("[CONTACT_1]")).toBe("(415) 555-0199");
+  });
+});
+
+describe("context rules (people, addresses, dates, projects, currency codes)", () => {
+  it("hides the name after a label and keeps the label readable", () => {
+    const { maskedText, map } = maskByRegex(
+      "Kestrel Dynamics, Inc., represented by Dr. Hannah Lin. Attn: Marcus Vance. By: /s/ Jane Q. Roe",
+    );
+    expect(maskedText).toContain("represented by Dr. [PERSON_1]");
+    expect(maskedText).toContain("Attn: [PERSON_2]");
+    expect(maskedText).toContain("By: /s/ [PERSON_3]");
+    expect([...map.values()]).toEqual(
+      expect.arrayContaining(["Hannah Lin", "Marcus Vance", "Jane Q. Roe"]),
+    );
+  });
+
+  it("does not take job titles or form labels for names", () => {
+    const text = "Attn: General Counsel. Attention: Legal Department. Name: Print Name Title: CEO";
+    expect(maskByRegex(text).maskedText).toBe(text);
+  });
+
+  it("hides US and Korean street addresses with their city, state and ZIP code", () => {
+    const { map } = maskByRegex(
+      "located at 233 S. Wacker Drive, Chicago, IL 60606 and at 17 Teheran-ro, Gangnam-gu, Seoul.",
+    );
+    expect([...map.values()]).toEqual([
+      "233 S. Wacker Drive, Chicago, IL 60606",
+      "17 Teheran-ro, Gangnam-gu, Seoul",
+    ]);
+  });
+
+  it("hides dates but leaves bare years and durations", () => {
+    const { maskedText } = maskByRegex(
+      "Signed April 14, 2026 (or 4/14/2026, 2026-04-14). It lasts two (2) years from 2026.",
+    );
+    expect(maskedText).toBe(
+      "Signed [DATE_1] (or [DATE_2], [DATE_3]). It lasts two (2) years from 2026.",
+    );
+  });
+
+  it("hides joined project code names but not capitalized defined terms", () => {
+    const { maskedText } = maskByRegex("Data for ProjectTalon goes to the Project Manager.");
+    expect(maskedText).toBe("Data for [PROJECT_1] goes to the Project Manager.");
+  });
+
+  it("hides amounts written with a currency code or symbol", () => {
+    const { map } = maskByRegex("Pay KRW 300,000,000, €5,000 or 60,000.00 USD.");
+    expect([...map.values()]).toEqual(["KRW 300,000,000", "€5,000", "60,000.00 USD"]);
+  });
+});
+
+describe("maskAliases", () => {
+  it("hides a party's defined alias and its name without the legal suffix", () => {
+    const masker = new Masker();
+    const text =
+      'Kestrel Dynamics, Inc. ("Kestrel") and Kestrel Dynamics agree. Kestrel shall pay. Kestrels fly.';
+    const masked = maskAliases(regexMask(text, masker), masker);
+    expect(masked).toBe(
+      '[PARTY_1] ("[PARTY_2]") and [PARTY_3] agree. [PARTY_2] shall pay. Kestrels fly.',
+    );
+    expect(masker.map.get("[PARTY_2]")).toBe("Kestrel");
+    expect(masker.map.get("[PARTY_3]")).toBe("Kestrel Dynamics");
+  });
+
+  it("keeps role aliases such as the Company or the Recipient", () => {
+    const masker = new Masker();
+    const text = 'Northwind Analytics Inc. (the "Recipient") and Acme Corp. ("Company").';
+    const masked = maskAliases(regexMask(text, masker), masker);
+    expect(masked).toContain('(the "Recipient")');
+    expect(masked).toContain('("Company")');
   });
 });

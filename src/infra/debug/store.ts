@@ -55,6 +55,7 @@ export interface DownloadTrace {
 export interface DebugFlags {
   mock: Record<CallLabel, MockMode>;
   skipSetup: boolean;
+  simulateDeviceReady: boolean;
 }
 
 export interface DebugSnapshot {
@@ -72,6 +73,7 @@ const defaultFlags = (): DebugFlags => ({
     agent: "off",
   },
   skipSetup: false,
+  simulateDeviceReady: false,
 });
 
 function loadFlags(): DebugFlags {
@@ -79,7 +81,13 @@ function loadFlags(): DebugFlags {
   if (!isLocalDebug) return base;
   try {
     const saved = JSON.parse(sessionStorage.getItem(FLAGS_KEY) ?? "null") as Partial<DebugFlags>;
-    if (saved) return { mock: { ...base.mock, ...saved.mock }, skipSetup: !!saved.skipSetup };
+    if (saved) {
+      return {
+        mock: { ...base.mock, ...saved.mock },
+        skipSetup: !!saved.skipSetup,
+        simulateDeviceReady: !!saved.simulateDeviceReady,
+      };
+    }
   } catch {
     /* storage unavailable: use defaults */
   }
@@ -105,11 +113,13 @@ export const getDebugSnapshot = () => snapshot;
 export function setFlags(patch: {
   mock?: Partial<Record<CallLabel, MockMode>>;
   skipSetup?: boolean;
+  simulateDeviceReady?: boolean;
 }) {
   if (!isLocalDebug) return;
   const flags: DebugFlags = {
     mock: { ...snapshot.flags.mock, ...patch.mock },
     skipSetup: patch.skipSetup ?? snapshot.flags.skipSetup,
+    simulateDeviceReady: patch.simulateDeviceReady ?? snapshot.flags.simulateDeviceReady,
   };
   try {
     sessionStorage.setItem(FLAGS_KEY, JSON.stringify(flags));
@@ -125,6 +135,10 @@ export function clearTraces() {
 
 /** True when the dev asked to skip on-device checks and the model download. */
 export const shouldSkipSetup = () => isLocalDebug && snapshot.flags.skipSetup;
+
+/** True when local debug simulates a ready on-device model (for testing Standard mode with mocks). */
+export const shouldSimulateDeviceReady = () =>
+  isLocalDebug && snapshot.flags.skipSetup && snapshot.flags.simulateDeviceReady;
 
 export function pushTrace(t: CallTrace) {
   commit({ traces: [...snapshot.traces, t] });

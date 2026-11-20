@@ -259,7 +259,7 @@ export function useWorkflow(notify: (message: string) => void) {
         contractType,
         date: new Date().toLocaleDateString("en-CA"),
       });
-      setHistory(saveHistory(addEntry(history, entry)));
+      setHistory((prev) => saveHistory(addEntry(prev, entry)));
       dispatch({ type: "analyzeDone", analysis: res.analysis, entry, receipt: res.receipt });
     } catch (e) {
       send(id, {
@@ -288,15 +288,21 @@ export function useWorkflow(notify: (message: string) => void) {
     dispatch({ type: "ambiguousClear" });
   }
 
+  function selectContractType(next: string) {
+    setContractType(next);
+    dismissAmbiguous();
+  }
+
   const dismissError = () => dispatch({ type: "clearError" });
   const setMasked = (masked: MaskResult) => dispatch({ type: "maskEdited", masked });
-  const removeEntry = (id: string) => setHistory(saveHistory(history.filter((e) => e.id !== id)));
+  const removeEntry = (id: string) =>
+    setHistory((prev) => saveHistory(prev.filter((e) => e.id !== id)));
   const clearHistory = () => setHistory(saveHistory([]));
 
   return {
     ...flow,
     contractType,
-    setContractType,
+    setContractType: selectContractType,
     perspective,
     setPerspective,
     privacyMode: effectivePrivacyMode,

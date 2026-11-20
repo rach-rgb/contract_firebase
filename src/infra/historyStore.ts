@@ -1,33 +1,60 @@
-import { COOKIE_VALUE_BUDGET, decodeHistory, encodeHistory } from "@/core/historyCodec";
+import { HISTORY_VALUE_BUDGET, decodeHistory, encodeHistory } from "@/core/historyCodec";
 import type { HistoryEntry } from "@/core/types";
 
-/** The history lives in this one cookie in the browser. Nothing is sent to a store of ours. */
-const COOKIE_NAME = "nda_history";
-const MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
+/**
+ * The history lives in localStorage in this browser. Unlike a cookie, localStorage is never sent
+ * with requests, so even the masked results stay on this device.
+ */
+const STORAGE_KEY = "contract_history";
+/** Where the history used to live. A cookie goes to the server with every request. */
+const OLD_COOKIE = "nda_history";
 
-export const COOKIE_LIMIT_BYTES = 4096;
-
-function readValue(): string | undefined {
-  const prefix = `${COOKIE_NAME}=`;
+function readOldCookie(): string | undefined {
+  if (typeof document === "undefined") return undefined;
+  const prefix = `${OLD_COOKIE}=`;
   return document.cookie
     .split("; ")
     .find((part) => part.startsWith(prefix))
     ?.slice(prefix.length);
 }
 
-export function loadHistory(): HistoryEntry[] {
-  return decodeHistory(readValue());
+/** Move a history saved by an older version out of its cookie, then delete the cookie. */
+function moveOldCookie(): void {
+  const old = readOldCookie();
+  if (old === undefined) return;
+  if (!readValue()) writeValue(old);
+  document.cookie = `${OLD_COOKIE}=; Max-Age=0; Path=/; SameSite=Strict`;
 }
 
-/** Write the history and return what was actually kept after fitting the cookie size. */
+function readValue(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null; // storage blocked (private mode, site data off): no history
+  }
+}
+
+function writeValue(value: string): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, value);
+  } catch {
+    // Storage blocked or full: the history simply is not kept.
+  }
+}
+
+export function loadHistory(): HistoryEntry[] {
+  moveOldCookie();
+  return decodeHistory(readValue() ?? undefined);
+}
+
+/** Write the history and return what was actually kept after fitting the size budget. */
 export function saveHistory(entries: readonly HistoryEntry[]): HistoryEntry[] {
   const value = encodeHistory(entries);
-  const secure = location.protocol === "https:" ? "; Secure" : "";
-  document.cookie = `${COOKIE_NAME}=${value}; Max-Age=${MAX_AGE_SECONDS}; Path=/; SameSite=Strict${secure}`;
+  writeValue(value);
   return decodeHistory(value);
 }
 
-/** Share of the cookie in use, 0 to 1. */
+/** Share of the history storage in use, 0 to 1. */
 export function historyUsage(entries: readonly HistoryEntry[]): number {
-  return Math.min(1, encodeHistory(entries).length / COOKIE_VALUE_BUDGET);
+  return Math.min(1, encodeHistory(entries).length / HISTORY_VALUE_BUDGET);
 }

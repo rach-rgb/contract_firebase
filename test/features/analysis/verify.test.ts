@@ -11,8 +11,9 @@ import {
 } from "@/features/analysis/verify";
 
 // The built-in sample as the app screens it without Nano (clause rows only):
-// C2 "2. Definition" -> OVERBROAD_DEFINITION MEDIUM ("whether or not marked"),
-// C4 "5. Remedies" -> EXCESSIVE_LIQUIDATED_DAMAGES HIGH, C5 "7. Term" -> PERPETUAL_SURVIVAL MEDIUM.
+// C2 "1. Confidential Information" -> OVERBROAD_DEFINITION MEDIUM ("whether or not marked"),
+// C4 "3. Residual Knowledge" -> RESIDUALS_CLAUSE MEDIUM, C5 "4. Amendment" -> UNILATERAL_AMENDMENT HIGH,
+// C6 "5. Remedies" -> EXCESSIVE_LIQUIDATED_DAMAGES HIGH, C7 "6. Term" -> PERPETUAL_SURVIVAL MEDIUM.
 const sampleScr = (): ScrClause[] =>
   splitClauses(SAMPLE_NDA).flatMap((c) => classifyClauseByKeywords(c));
 
@@ -24,12 +25,12 @@ const summary = (risks: { clauseId?: string; issueCode?: string; severity: strin
 
 describe("verifyReview", () => {
   it("restores the sample findings when the cloud swaps an issue and drops another", () => {
-    // What gemini-3.5-flash-lite returned on 2026-11-15: an amendment issue the sample does not
-    // have, worded as the playbook line, and nothing for the term clause.
+    // What gemini-3.5-flash-lite returned on 2026-11-15: an amendment issue on the remedies
+    // clause, worded as the playbook line, and nothing for the other clauses.
     const res = check([
       {
-        clauseId: "C4",
-        clauseRef: "Clause 4",
+        clauseId: "C6",
+        clauseRef: "Clause 6",
         issueCode: "UNILATERAL_AMENDMENT",
         severity: "HIGH",
         evidence: "SCR",
@@ -37,11 +38,13 @@ describe("verifyReview", () => {
       },
     ]);
     expect(summary(res.risks)).toEqual([
-      "C4:EXCESSIVE_LIQUIDATED_DAMAGES:HIGH",
+      "C5:UNILATERAL_AMENDMENT:HIGH",
+      "C6:EXCESSIVE_LIQUIDATED_DAMAGES:HIGH",
       "C2:OVERBROAD_DEFINITION:MEDIUM",
-      "C5:PERPETUAL_SURVIVAL:MEDIUM",
+      "C4:RESIDUALS_CLAUSE:MEDIUM",
+      "C7:PERPETUAL_SURVIVAL:MEDIUM",
     ]);
-    expect(res).toMatchObject({ rejected: 1, restored: 3 });
+    expect(res).toMatchObject({ rejected: 1, restored: 5 });
   });
 
   it("restores every finding of a clause that carries several issues", () => {
@@ -66,19 +69,21 @@ describe("verifyReview", () => {
 
   it("never lets the cloud lower an on-device severity, but lets it raise one", () => {
     const res = check([
-      { clauseId: "C4", issueCode: "EXCESSIVE_LIQUIDATED_DAMAGES", severity: "LOW", issue: "x" },
-      { clauseId: "C5", issueCode: "PERPETUAL_SURVIVAL", severity: "HIGH", issue: "y" },
+      { clauseId: "C6", issueCode: "EXCESSIVE_LIQUIDATED_DAMAGES", severity: "LOW", issue: "x" },
+      { clauseId: "C7", issueCode: "PERPETUAL_SURVIVAL", severity: "HIGH", issue: "y" },
     ]);
     expect(summary(res.risks)).toEqual([
-      "C4:EXCESSIVE_LIQUIDATED_DAMAGES:HIGH",
-      "C5:PERPETUAL_SURVIVAL:HIGH",
+      "C5:UNILATERAL_AMENDMENT:HIGH",
+      "C6:EXCESSIVE_LIQUIDATED_DAMAGES:HIGH",
+      "C7:PERPETUAL_SURVIVAL:HIGH",
       "C2:OVERBROAD_DEFINITION:MEDIUM",
+      "C4:RESIDUALS_CLAUSE:MEDIUM",
     ]);
-    expect(res).toMatchObject({ rejected: 0, restored: 1 });
+    expect(res).toMatchObject({ rejected: 0, restored: 3 });
   });
 
   it("rejects unknown clauses, unknown issues, bad severities and duplicates", () => {
-    const ok = { clauseId: "C4", issueCode: "EXCESSIVE_LIQUIDATED_DAMAGES", severity: "HIGH" };
+    const ok = { clauseId: "C6", issueCode: "EXCESSIVE_LIQUIDATED_DAMAGES", severity: "HIGH" };
     const res = check([
       ok,
       { ...ok },
@@ -88,7 +93,7 @@ describe("verifyReview", () => {
       "not an object",
     ]);
     expect(res.rejected).toBe(5);
-    expect(summary(res.risks)).toContain("C4:EXCESSIVE_LIQUIDATED_DAMAGES:HIGH");
+    expect(summary(res.risks)).toContain("C6:EXCESSIVE_LIQUIDATED_DAMAGES:HIGH");
   });
 
   it("adds a new issue only for a clause the review actually inspected", () => {
@@ -139,13 +144,13 @@ describe("verifyReview", () => {
   it("rejects an inspected claim whose issue does not fit the clause type", () => {
     const sent: PrivacyReceiptEntry = {
       step: "get_clause",
-      clauseId: "C4",
+      clauseId: "C6",
       bytesSent: 90,
       canaryHits: 0,
       status: "sent",
     };
     const res = check(
-      [{ clauseId: "C4", issueCode: "UNFAVORABLE_JURISDICTION", severity: "HIGH", issue: "x" }],
+      [{ clauseId: "C6", issueCode: "UNFAVORABLE_JURISDICTION", severity: "HIGH", issue: "x" }],
       sampleScr(),
       [sent],
     );
@@ -155,17 +160,17 @@ describe("verifyReview", () => {
   it("uses the local heading and replaces an issue that only repeats the playbook", () => {
     const res = check([
       {
-        clauseId: "C4",
-        clauseRef: "Clause 4",
+        clauseId: "C6",
+        clauseRef: "Clause 6",
         issueCode: "EXCESSIVE_LIQUIDATED_DAMAGES",
         severity: "HIGH",
         issue: playbookPosition("EXCESSIVE_LIQUIDATED_DAMAGES", "MUTUAL"),
       },
     ]);
-    const c4 = res.risks.find((r) => r.clauseId === "C4");
-    expect(c4?.clauseRef).toBe("5. Remedies");
-    expect(c4?.issue).not.toBe(c4?.suggestion);
-    expect(c4?.issue).toMatch(/fixed damages amount/i);
+    const remedies = res.risks.find((r) => r.clauseId === "C6");
+    expect(remedies?.clauseRef).toBe("5. Remedies");
+    expect(remedies?.issue).not.toBe(remedies?.suggestion);
+    expect(remedies?.issue).toMatch(/fixed damages amount/i);
   });
 
   it("keeps an on-device injection finding the cloud left out", () => {

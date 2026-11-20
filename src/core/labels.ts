@@ -1,5 +1,26 @@
-import { NO_ISSUE } from "@/core/enums";
+import { NO_ISSUE, type Perspective } from "@/core/enums";
 import type { MaskSource } from "@/core/types";
+
+const DEFAULT_PERSPECTIVES: readonly { id: Perspective; label: string }[] = [
+  { id: "MUTUAL", label: "Mutual" },
+  { id: "DISCLOSING", label: "Disclosing" },
+  { id: "RECEIVING", label: "Receiving" },
+];
+
+const PERSPECTIVES_BY_TYPE: Record<string, readonly { id: Perspective; label: string }[]> = {
+  nda: DEFAULT_PERSPECTIVES,
+  msa: [
+    { id: "MUTUAL", label: "Mutual" },
+    { id: "DISCLOSING", label: "Customer" },
+    { id: "RECEIVING", label: "Provider" },
+  ],
+};
+
+export const perspectivesFor = (contractType: string) =>
+  PERSPECTIVES_BY_TYPE[contractType] ?? DEFAULT_PERSPECTIVES;
+
+export const perspectiveLabel = (contractType: string, perspective: Perspective): string =>
+  perspectivesFor(contractType).find((p) => p.id === perspective)?.label ?? perspective;
 
 const LABELS: Record<string, string> = {
   PARTY: "Party",

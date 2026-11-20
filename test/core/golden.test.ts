@@ -24,7 +24,7 @@ describe("golden NDA set (10 English + 10 Korean)", () => {
   );
 
   it.each(golden.documents.map((d) => [d.id, d] as const))(
-    "%s masks all regex-targeted entities (PARTY, CONTACT, ID_NUMBER, ACCOUNT, AMOUNT) deterministically",
+    "%s masks every entity marked byRegex with a built-in rule, deterministically",
     (_, doc) => {
       const { maskedText, map, items } = maskByRegex(doc.text);
       const maskedOriginals = new Map(

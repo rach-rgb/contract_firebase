@@ -167,6 +167,15 @@ export function DebugPanel() {
             />{" "}
             skip device checks and model download
           </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={flags.simulateDeviceReady}
+              disabled={!flags.skipSetup}
+              onChange={(e) => setFlags({ simulateDeviceReady: e.target.checked })}
+            />{" "}
+            simulate on-device ready (set mask, classify, ask_device to mock)
+          </label>
         </fieldset>
 
         <h4>On-device model download</h4>

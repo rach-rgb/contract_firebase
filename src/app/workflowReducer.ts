@@ -83,6 +83,7 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
         stage: action.next,
         masked: null,
         analysis: null,
+        current: null,
         error: null,
         scrClauses: [],
         ambiguousGate: null,
@@ -122,6 +123,7 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
       return {
         ...state,
         stage: "analyzing",
+        current: null,
         error: null,
         scrClauses: [],
         receipt: null,

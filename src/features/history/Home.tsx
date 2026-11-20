@@ -5,7 +5,7 @@ import { monthLabel } from "./format";
 
 interface Props {
   entries: HistoryEntry[];
-  /** Share of the cookie in use, 0 to 1. */
+  /** Share of the history storage in use, 0 to 1. */
   usage: number;
   onNew: () => void;
   onRemove: (id: string) => void;

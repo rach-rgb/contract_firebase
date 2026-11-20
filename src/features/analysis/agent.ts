@@ -132,7 +132,8 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   const factory = opts.createModel ?? createAgentModel;
   const strictDeviceFactory = opts.createStrictDeviceModel ?? createStrictOnDeviceModel;
   const askDevice: AskDeviceFn =
-    opts.askDeviceFn ?? ((rawText, checkId) => defaultAskDevice(rawText, checkId, contractType));
+    opts.askDeviceFn ??
+    ((rawText, checkId, timeoutMs) => defaultAskDevice(rawText, checkId, contractType, timeoutMs));
   const log = createReceiptLog(receipt, opts.onReceipt);
   // Read once: every Gatekeeper check below needs the full list, and an iterator such as
   // `map.values()` would be empty after the first check.
@@ -196,7 +197,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
   const fitsOnDeviceBudget =
     strictSystemChars + initialGuard.safeText.length <= ON_DEVICE_MAX_TOTAL_CHARS;
   const canUseOnDeviceReview = noToolsAvailable && opts.deviceReady && fitsOnDeviceBudget;
-  const canFallbackToOnDevice = opts.mode === "strict" && opts.deviceReady && fitsOnDeviceBudget;
+  const canFallbackToOnDevice = opts.deviceReady && fitsOnDeviceBudget;
   const toolContext: ToolContext = {
     // Any row of a clause carries its heading and injection flag.
     scrMap: new Map(opts.scrClauses.map((c) => [c.clauseId, c])),
@@ -415,9 +416,9 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
         return runWithModel(fallbackModel);
       }
 
-      // When Strict review fails or times out (either 1-shot or multi-turn with ask_device),
-      // fall back to on-device Nano directly using ONLY the initial SCR payload (never multi-turn
-      // functionCall/functionResponse contents, which the on-device model cannot parse).
+      // When the cloud review fails or times out (Strict or Standard), fall back to on-device
+      // Nano directly using ONLY the initial SCR payload (never multi-turn functionCall /
+      // functionResponse contents, which the on-device model cannot parse).
       if (canFallbackToOnDevice && deadlineAt - Date.now() > 1000) {
         try {
           const deviceModel = strictDeviceFactory(opts.perspective, contractType);

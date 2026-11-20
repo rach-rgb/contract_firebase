@@ -17,6 +17,7 @@ import {
 vi.mock("@/infra/firebase", () => ({
   askDeviceModel: { generateContent: vi.fn() },
   classifyModel: { generateContent: vi.fn() },
+  createClassifyModel: vi.fn(),
   createAgentModel: vi.fn(),
   createCloudModel: vi.fn(),
   createStrictOnDeviceModel: vi.fn(),

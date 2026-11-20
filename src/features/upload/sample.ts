@@ -2,7 +2,7 @@ import { DEFAULT_CONTRACT_TYPE } from "@/core/enums";
 /** Fictional NDA for trying the app without a real contract. */
 export const SAMPLE_NDA = `Mutual Non-Disclosure Agreement
 
-This Agreement is made on March 4, 2026 between Hanbit Robotics Co., Ltd. (Business Reg. No. 214-81-52907), located at 17 Teheran-ro, Gangnam-gu, Seoul (the "Discloser"), and Northwind Analytics Inc. (the "Recipient").
+This Agreement is made on March 4, 2026 between Hanbit Robotics Co., Ltd. (Business Reg. No. 214-81-52907), located at 17 Teheran-ro, Gangnam-gu, Seoul, represented by Jiwoo Han (the "Discloser"), and Northwind Analytics Inc., represented by Daniel Brooks (the "Recipient").
 
 1. Confidential Information
 
@@ -12,13 +12,25 @@ Confidential Information means any information disclosed by the Discloser in con
 
 The Recipient shall keep Confidential Information in strict confidence and use it only to evaluate the proposed collaboration. Notices go to Jiwoo Han at jiwoo.han@hanbit-robotics.example or 02-555-0142.
 
+3. Residual Knowledge
+
+The Recipient may freely use any ideas, concepts and know-how retained in the unaided memory of its personnel.
+
+4. Amendment
+
+The Discloser may amend this Agreement unilaterally, at its sole discretion, by written notice to the Recipient.
+
 5. Remedies
 
 For each breach, the Recipient shall pay liquidated damages of KRW 300,000,000, remitted to account 110-482-559013, in addition to any other remedy.
 
-7. Term
+6. Term
 
 The obligations of confidentiality survive termination of this Agreement and continue indefinitely. Either party may terminate on three (3) days' written notice.
+
+7. Governing Law
+
+This Agreement is governed by the laws of the Republic of Korea.
 `;
 
 /** Fictional MSA for trying the Service Agreement pack without a real contract. */

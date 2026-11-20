@@ -3,8 +3,8 @@ import type { HistoryEntry, HistoryFinding } from "@/core/types";
 import { HISTORY_CAP, TITLE_MAX } from "./historyEntry";
 import { bySeverity } from "./severity";
 
-/** Max length of the encoded cookie value. A cookie holds 4096 bytes including its name. */
-export const COOKIE_VALUE_BUDGET = 3800;
+/** Max length of the encoded history. Keeps the saved history small; the Home screen shows how much is left. */
+export const HISTORY_VALUE_BUDGET = 3800;
 
 const VERSION = "2";
 const MIN_KEPT = 4;
@@ -41,7 +41,7 @@ function toTuple(e: HistoryEntry, level: (typeof LEVELS)[number]): Tuple {
     clip(e.title, TITLE_MAX),
     e.contractType,
     e.date,
-    e.source === "cloud" ? "c" : "d",
+    e.source === "cloud" ? (e.inferenceSource === "ON_DEVICE" ? "n" : "c") : "d",
     e.maskCount,
     [e.counts.HIGH, e.counts.MEDIUM, e.counts.LOW],
     findings,
@@ -60,14 +60,14 @@ export function encodeHistory(entries: readonly HistoryEntry[]): string {
   for (const level of LEVELS) {
     for (let n = newest.length; n >= keepAtLeast; n--) {
       const value = encode(newest.slice(0, n).map((e) => toTuple(e, level)));
-      if (value.length <= COOKIE_VALUE_BUDGET) return value;
+      if (value.length <= HISTORY_VALUE_BUDGET) return value;
     }
   }
   // Last resort: the bare minimum, dropping entries until it fits.
   const last = LEVELS[LEVELS.length - 1];
   for (let n = keepAtLeast - 1; n >= 0; n--) {
     const value = encode(newest.slice(0, n).map((e) => toTuple(e, last)));
-    if (value.length <= COOKIE_VALUE_BUDGET) return value;
+    if (value.length <= HISTORY_VALUE_BUDGET) return value;
   }
   return encode([]);
 }
@@ -98,7 +98,8 @@ function fromTuple(t: unknown): HistoryEntry | null {
     title,
     contractType,
     date,
-    source: src === "c" ? "cloud" : "on-device",
+    source: src === "d" ? "on-device" : "cloud",
+    ...(src === "n" ? { inferenceSource: "ON_DEVICE" as const } : {}),
     maskCount,
     counts: { HIGH: counts[0], MEDIUM: counts[1], LOW: counts[2] },
     findings: parsed,

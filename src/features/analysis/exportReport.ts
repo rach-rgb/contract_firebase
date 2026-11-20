@@ -53,6 +53,7 @@ export const reportOf = (entry: HistoryEntry, contractType: string): Report => (
   contractType,
   date: entry.date,
   source: entry.source,
+  ...(entry.inferenceSource ? { inferenceSource: entry.inferenceSource } : {}),
   findings: entry.findings,
 });
 

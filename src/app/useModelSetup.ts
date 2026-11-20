@@ -1,11 +1,11 @@
-import { useState } from "react";
-import { shouldSkipSetup } from "@/infra/debug";
-import { initModel } from "@/infra/modelCalls";
-import { askDeviceModel, classifyModel, maskModel } from "@/infra/firebase";
+import { useEffect, useRef, useState } from "react";
+import { shouldSimulateDeviceReady, shouldSkipSetup } from "@/infra/debug";
+import { prepareOnDeviceModels } from "@/features/setup/prepareModels";
 import type { ErrorInfo } from "./workflowReducer";
 
 const READY_DELAY_MS = 600;
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const isAbort = (e: unknown) => e instanceof DOMException && e.name === "AbortError";
 
 interface Callbacks {
   notify: (message: string) => void;
@@ -17,22 +17,41 @@ interface Callbacks {
 /** Downloads and prepares the on-device models; `downloading` is 0..1, or null when idle. */
 export function useModelSetup({ notify, onReady, onError }: Callbacks) {
   const [downloading, setDownloading] = useState<number | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const readyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+      if (readyTimerRef.current) clearTimeout(readyTimerRef.current);
+    };
+  }, []);
 
   async function startModel() {
     if (shouldSkipSetup()) {
-      // Debug (localhost only): skip the on-device model download.
-      onReady(false);
+      // Debug (localhost only): skip download; optionally simulate a ready device for mock tests.
+      onReady(shouldSimulateDeviceReady());
       return;
     }
+    abortRef.current?.abort();
+    if (readyTimerRef.current) clearTimeout(readyTimerRef.current);
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     setDownloading(0);
     try {
-      await initModel("mask model", maskModel, (p) => setDownloading(p));
-      await initModel("classify model", classifyModel);
-      await initModel("ask_device model", askDeviceModel);
+      await prepareOnDeviceModels({
+        onProgress: (p) => setDownloading(p),
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
       setDownloading(1);
       notify("Model ready");
-      setTimeout(() => onReady(true), READY_DELAY_MS);
+      readyTimerRef.current = setTimeout(() => {
+        if (!controller.signal.aborted) onReady(true);
+      }, READY_DELAY_MS);
     } catch (e) {
+      if (isAbort(e) || controller.signal.aborted) return;
       setDownloading(null);
       onError({ title: "Could not prepare this device.", hint: errMsg(e) });
     }

@@ -74,7 +74,7 @@ export interface ContractType {
   checklist: string[];
 }
 
-// ---- history (browser cookie) ----
+// ---- history (browser localStorage) ----
 
 export interface HistoryFinding {
   severity: Severity;
@@ -92,8 +92,9 @@ export interface HistoryEntry {
   /** Local date, YYYY-MM-DD. */
   date: string;
   source: Analysis["source"];
+  inferenceSource?: InferenceSourceType;
   maskCount: number;
-  /** Risk counts of the full analysis, even when fewer findings fit in the cookie. */
+  /** Risk counts of the full analysis, even when fewer findings fit in the saved history. */
   counts: Record<Severity, number>;
   /** Highest severity first; may hold fewer than the counts say. */
   findings: HistoryFinding[];

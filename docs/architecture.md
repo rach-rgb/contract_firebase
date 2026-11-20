@@ -72,11 +72,11 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
  업로드(txt/PDF/JPG) ─▶ 텍스트 추출 ─▶ 인젝션 탐지(업로드 원문, 조항 단위) ─▶ 보이지 않는 문자 정리 ─▶ 영어 확인(`isMostlyLatin`) ─▶ 원문 1회 조항 분할 (Clause[]) ─▶ 계약 유형 게이트(`assessContractDocument`)
      │
      ▼
- 1차 정규식 마스킹 (이메일, 전화, 계좌, 금액 등) + 원문 조항 맵(`rawClauses`)에 Canary tripwire 부착
+ 1차 규칙 마스킹 (이메일, 전화, 계좌, 금액, 날짜, 주소, 라벨 뒤 사람 이름, 프로젝트 코드명 등. `shared/masking-rules.json`) + 원문 조항 맵(`rawClauses`)에 Canary tripwire 부착
      │
      ▼
  Gemini Nano [ONLY_ON_DEVICE] (미지원 시 Strict 강제, 로컬 키워드 규칙 사용)
-     ├─▶ 민감 개체 마스킹 + 사용자 Marker 편집 반영 (`masked.map` 기준 조항 정렬)
+     ├─▶ 민감 개체 마스킹 → 별칭 전파(찾은 이름의 정의 별칭·법인 접미사 없는 이름도 가림, `maskAliases`) + 사용자 Marker 편집 반영 (`masked.map` 기준 조항 정렬)
      ├─▶ 긴 조항 나누기 (`splitLongClauses`): 3,000바이트를 넘는 조항을 줄바꿈·문장 끝에서 part로 나눈다. 마스킹 원문 안에서는 자르지 않는다(조항별 `applyMaskMap`이 반쪽 값을 못 가리므로). 분석 직전 최종 마스크로 다시 나누고, 결과가 다르면 Nano 분류 대신 키워드 SCR을 쓴다
      ├─▶ 빠진 보호 조항 검사 (`missingProtections.ts`, 코드만): 반환·파기 의무, 표준 예외, 강제 공개 시 통지가 계약서 어디에도 없으면 clauseId `DOC`(clauseType `DOCUMENT`) 행으로 SCR에 추가. 영어 계약서만. 조항 수에는 세지 않고, 클라우드는 enum만 받으며 새 문서 단위 발견을 추가할 수 없다(Verifier)
      └─▶ SCR 생성: 발견 사항마다 1행(한 조항에 위험이 여럿이면 같은 clauseId로 여러 행), 키워드 1차 + 확신도 UNKNOWN 조항 백그라운드 Nano 분류, 마스킹된 헤딩 사용
@@ -222,5 +222,5 @@ AI Logic 공식 지원 대상이 아니므로, 온디바이스 마스킹을 위�
 
 ## 문서 판별 & 조항 구조 보기
 - **3단계 계약 유형 판별 (`assessContractDocument`)**: 업로드 직후 모델 호출 0회로 선택한 계약 유형(NDA는 `assessNdaDocument`, MSA는 `assessMsaDocument`)에 맞는지 `pass` / `ambiguous`("Analyze anyway" 허용, 임시 원문 ref는 `leave`/`reset` 시 즉시 폐기) / `block`을 판별한다. 그 전에 영어 확인([계약서 언어](#계약서-언어))을 통과해야 한다.
-- **Clauses reviewed (`ClauseTable.tsx`)**: `scrClauses`를 쿠키(`history`)에 저장하지 않고 메모리 state로만 유지하여 분석한 조항별 주제·발견 사항·위험도를 표시한다. (쿠키 기록 조회 화면에는 SCR이 저장되지 않으므로 표가 표시되지 않는다.)
+- **Clauses reviewed (`ClauseTable.tsx`)**: `scrClauses`를 기록(localStorage `contract_history`)에 저장하지 않고 메모리 state로만 유지하여 분석한 조항별 주제·발견 사항·위험도를 표시한다. (기록 조회 화면에는 SCR이 저장되지 않으므로 표가 표시되지 않는다.)
 - **Status 열 (`clauseStatus.ts`)**: 분석이 진행 중(`cloudPending`)일 때 `ClauseTable`을 펼치고 조항별 `Status`(Reviewed / Reviewing now / Waiting)를 보여준다. 처리 엔진(규칙·on-device·cloud)과 무관하게 분석 여부만 본다. 규칙 또는 on-device 모델이 이미 판정했거나(confidence가 `UNKNOWN`이 아님), 인젝션 플래그가 있거나, 에이전트 도구 호출(`get_clause`/`ask_device`)이 끝난 조항은 Reviewed, 아직 판정되지 않은 조항 중 문서 순서상 첫 번째는 Reviewing now, 나머지는 Waiting이다. cloud는 전체 조항을 한 요청으로 검토하므로 Reviewing now는 측정된 위치가 아니라 대기열의 맨 앞을 뜻한다. 분석이 끝나면 열을 숨긴다.
