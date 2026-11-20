@@ -26,7 +26,7 @@ export function DeviceStatus({ diagnosis }: { diagnosis: DeviceDiagnosis | null 
       </li>
       {diagnosis.fixes.map((fix) => (
         <li key={fix}>
-          <span className="mark ok" aria-hidden="true" />
+          <span className="mark fix" aria-hidden="true" />
           <span>{fix}</span>
         </li>
       ))}

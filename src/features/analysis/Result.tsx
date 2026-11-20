@@ -7,13 +7,14 @@ import { restore, splitPlaceholders } from "@/core/placeholders";
 import { EVIDENCE_LABEL, WHERE } from "@/core/uiText";
 import { Callout } from "@/components/Callout";
 import { SeverityMark } from "@/components/Severity";
+import { WhereIcon } from "@/components/Where";
 import { contractTypes } from "@/infra/config";
 import { DEFAULT_CONTRACT_TYPE, NO_SEVERITY, type Perspective } from "@/core/enums";
 import { ClauseTable } from "./ClauseTable";
 import { cloudReviewedRows, groupScrRows } from "./clauseView";
 import { clauseStatuses, reviewProgress } from "./clauseStatus";
 import { SEVERITY_LABEL, type Report } from "./exportReport";
-import { privacyFacts } from "./privacyFacts";
+import { analysisTrace, privacyFacts } from "./privacyFacts";
 
 interface Props {
   analysis: Analysis;
@@ -167,9 +168,14 @@ export function Result({
               <div className="risk-head">
                 {r.clauseRef && <h3>{view(r.clauseRef)}</h3>}
                 {r.evidence && (
-                  <span className={`evid ${r.evidence}`}>{EVIDENCE_LABEL[r.evidence]}</span>
+                  <span className={`evid ${r.evidence}`}>
+                    {r.evidence === "ask_device" && <WhereIcon kind="device" />}
+                    {r.evidence === "get_clause" && <WhereIcon kind="cloud" />}
+                    {EVIDENCE_LABEL[r.evidence]}
+                  </span>
                 )}
               </div>
+              {r.issueCode && <p className="risk-issue">{issueLabel(r.issueCode)}</p>}
               <p>{view(r.issue)}</p>
               {r.suggestion && (
                 <p className="sugg">
@@ -202,6 +208,17 @@ export function Result({
               </div>
             ))}
           </dl>
+          <details className="how-analyzed">
+            <summary>How this was analyzed</summary>
+            <dl className="how-analyzed-list">
+              {analysisTrace(receipt).map((item) => (
+                <div key={item.label}>
+                  <dt>{item.label}</dt>
+                  <dd>{item.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
         </section>
       )}
 

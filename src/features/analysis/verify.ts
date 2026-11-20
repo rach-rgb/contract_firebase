@@ -1,4 +1,4 @@
-import type { ScrClause } from "@/core/clauses";
+import { DOC_CLAUSE_ID, type ScrClause } from "@/core/clauses";
 import {
   ANY_CLAUSE_ISSUE,
   INJECTION_ISSUE,
@@ -215,6 +215,18 @@ export function verifyReview(
     if (hasFinding(clause) && !kept.has(key)) {
       kept.set(key, localRisk(clause, ctx.perspective, contractType));
       restored++;
+    }
+  }
+
+  // Avoid showing the same issue twice when a specific clause already carries what a whole-doc check flagged.
+  const clauseIssues = new Set(
+    [...kept.values()]
+      .filter((r) => r.clauseId && r.clauseId !== DOC_CLAUSE_ID && r.issueCode)
+      .map((r) => r.issueCode),
+  );
+  for (const [key, risk] of kept) {
+    if (risk.clauseId === DOC_CLAUSE_ID && risk.issueCode && clauseIssues.has(risk.issueCode)) {
+      kept.delete(key);
     }
   }
 

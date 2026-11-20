@@ -29,18 +29,18 @@ export const MODE_TEXT: Record<
   strict: {
     name: "Topics only",
     summary:
-      "The online AI reads only each clause's topic and risk level. Your contract's wording stays on this device.",
+      "The online AI reads only each clause's topic and risk level. Contract wording stays on this device.",
     detail:
-      "The online AI sees only the topic and risk level of each clause. The wording of your contract never leaves this device.",
-    tip: "The wording of your contract stays on this device",
+      "The online AI sees only each clause's topic and risk level. The wording of your contract never leaves this device.",
+    tip: "Contract wording stays on this device",
   },
   standard: {
-    name: "Topics and text",
+    name: "Topics + masked text",
     summary:
-      "The online AI also reads the clause text, with names, numbers and amounts hidden. Suggestions are more detailed.",
+      "Sends clause topics plus needed clause wording with names, numbers and amounts hidden. Suggestions are more detailed.",
     detail:
-      "Names, numbers and amounts are hidden first. The online AI can then ask to read a clause with those values hidden, which gives more detailed suggestions.",
-    tip: "Sends clause text with sensitive info hidden, when needed",
+      "Names, numbers and amounts are hidden first. When needed, the online AI can read a clause with those values hidden, giving more detailed suggestions.",
+    tip: "Names, numbers and amounts are hidden before sending",
   },
 };
 
@@ -63,13 +63,11 @@ export const VIEW_LABELS = {
   original: "Original",
 } as const;
 
-const CONFIRMED = "Confirmed in the clause";
-
-/** Evidence badges on a finding: what the finding rests on, not where it was made (that is the Checked column). */
+/** Three-tier evidence badges showing how a finding was verified. */
 export const EVIDENCE_LABEL: Record<RiskEvidence, string> = {
-  SCR: "Based on clause topic",
-  ask_device: CONFIRMED,
-  get_clause: CONFIRMED,
+  SCR: "Topic check",
+  ask_device: `Checked ${WHERE.device.sentence}`,
+  get_clause: "Checked in masked text",
 };
 
 /**

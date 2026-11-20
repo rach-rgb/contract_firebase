@@ -29,7 +29,7 @@ Existing "on-device only" tools struggle with multi-clause legal reasoning, whil
 3. **On-Device Entity Hiding (`ONLY_ON_DEVICE`)**: Combines deterministic rules (`shared/masking-rules.json`) + alias propagation + **Gemini Nano** to replace parties, people, addresses, contacts, amounts, dates, IDs, accounts, and project names with reversible placeholders like `[PARTY_1]`. Users can review, edit, undo, or filter every label before sending.
 4. **Two Privacy Sharing Modes**:
    - **Topics only (Strict)**: Sends only a Structured Clause Representation (SCR — clause topics, issue codes, severities, and confidence levels) with **0 bytes of contract wording**. When Nano is available and a clause needs verification, Cloud Gemini can ask the on-device model `YES`/`NO`/`UNCLEAR` factual checks via our reverse-hybrid `ask_device` tool.
-   - **Topics and text (Standard)**: Allows Cloud Gemini to request specific masked clauses via `get_clause`, guarded by a local **Gatekeeper** (Canary tripwire, secret re-masking, injection block, 4 KB cap).
+   - **Topics + masked text (Standard)**: Allows Cloud Gemini to request specific masked clauses via `get_clause`, guarded by a local **Gatekeeper** (Canary tripwire, secret re-masking, injection block, 4 KB cap).
 5. **Code-First Verifier & Local Restoration**: Rejects uninspected or hallucinated cloud claims, enforces severity floors, restores omitted local findings, attaches local role-specific playbook guidance (`Mutual`, `Disclosing`/`Receiving`, `Customer`/`Provider`), and restores real names only inside the user's browser for Markdown/ZIP export and `localStorage` history.
 
 ## How We Built It & How We Use Firebase AI Logic

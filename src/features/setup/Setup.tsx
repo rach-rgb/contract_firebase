@@ -1,6 +1,6 @@
 import { Callout } from "@/components/Callout";
 import type { PrivacyMode } from "@/core/gatekeeper";
-import { MODE_TEXT } from "@/core/uiText";
+import { MODE_TEXT, modeInSentence } from "@/core/uiText";
 import { DeviceStatus } from "./DeviceStatus";
 import type { DeviceDiagnosis } from "./env";
 
@@ -72,7 +72,7 @@ export function Setup({
             {state === "unavailable" ? (
               <>
                 <button className="btn" onClick={onContinueStrict}>
-                  Continue
+                  {`Continue with ${modeInSentence("strict")}`}
                 </button>
                 <button className="btn line" onClick={onRecheck}>
                   Check again
@@ -85,7 +85,7 @@ export function Setup({
                 </button>
                 {state === "downloadable" && (
                   <button className="btn line" onClick={onContinueStrict}>
-                    Skip for now
+                    {`Use ${modeInSentence("strict")} for now`}
                   </button>
                 )}
               </>
