@@ -85,4 +85,12 @@ describe("maskText", () => {
     ).rejects.toThrow("cancelled");
     expect(generateContent).toHaveBeenCalledOnce();
   });
+
+  it("drops model entities that contain an existing placeholder so tokens are never nested", async () => {
+    modelReturns([{ type: "OTHER", text: "with [PARTY_1]" }]);
+    const { maskedText, map } = await maskText("Agreement with Acme Corp for review.");
+    expect(maskedText).toBe("Agreement with [PARTY_1] for review.");
+    expect(map.get("[PARTY_1]")).toBe("Acme Corp");
+    expect(map.size).toBe(1);
+  });
 });
