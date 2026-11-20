@@ -85,11 +85,13 @@ describe("flowReducer", () => {
     expect(run([{ type: "maskStart" }], asked).ambiguousGate).toBeNull();
 
     const shown = run([
+      { type: "analyzeDone", analysis, entry },
       { type: "scrReady", scrClauses: [{ clauseId: "C1" }] as unknown as ScrClause[], analysis },
       { type: "receipt", receipt: { entries: [] } as unknown as PrivacyReceipt },
     ]);
     for (const next of [{ type: "analyzeStart" }, { type: "leave", next: "home" }] as const) {
       expect(run([next], shown)).toMatchObject({
+        current: null,
         scrClauses: [],
         receipt: null,
         cloudPending: false,
