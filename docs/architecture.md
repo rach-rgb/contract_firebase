@@ -32,8 +32,8 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
 | 용도 | Mode | 이유 |
 |------|------|------|
 | 마스킹 (`maskModel`) | `InferenceMode.ONLY_ON_DEVICE` | Nano를 못 쓰면 예외. 원문이 클라우드로 새는 경로 차단 |
-| 조항 분류 / 로컬 검증 (`classifyModel`, `askDeviceModel`) | `InferenceMode.ONLY_ON_DEVICE` | 조항별 SCR 생성 및 `ask_device` O/X 응답 (structured output, 단발) |
-| 하이브리드 에이전트 — Standard (`createAgentModel`) | `InferenceMode.ONLY_IN_CLOUD` | `tools` + `thinkingLevel` 기반 멀티턴 추론 루프 (온디바이스는 function calling 미지원) |
+| 조항 분류 / 로컬 검증 (`createClassifyModel`, `askDeviceModel`) | `InferenceMode.ONLY_ON_DEVICE` | 계약 유형별 스키마(`buildClassifyParams(contractType)`) 기반 조항별 SCR 생성 및 `ask_device` O/X 응답 (structured output, 단발) |
+| 하이브리드 에이전트 — Standard (`createAgentModel`) | `InferenceMode.ONLY_IN_CLOUD` (클라우드 실패·타임아웃 시 `ONLY_ON_DEVICE` Strict 리뷰 폴백 가능) | `tools` + `thinkingLevel` 기반 멀티턴 추론 루프 (온디바이스는 function calling 미지원). 실패 시 예산 이내면 초기 SCR만 Nano(`createStrictOnDeviceModel`)로 폴백 |
 | 하이브리드 에이전트 — Strict (`createAgentModel`, `createStrictOnDeviceModel`) | `ONLY_IN_CLOUD` (확인 필요 조항이 있어 `ask_device` 멀티턴 사용 시 또는 예산 초과·Nano 미지원) / `InferenceMode.PREFER_IN_CLOUD` (확인 필요 조항 없음 + 예산 내 단발) / `ONLY_ON_DEVICE` (클라우드 실패·타임아웃 대체) | 계약서 원문 0바이트 전송(SCR enum + 필요 시 `ask_device`의 `YES`/`NO`/`UNCLEAR` 응답만 클라우드로 이동). 확인 필요 조항(`HIGH` 위험 또는 `LOW`·`UNKNOWN` 확신도)이 있으면 `ask_device` 멀티턴으로 검증하고, 클라우드 실패 시 초기 SCR 텍스트만 Nano(`maxItems: 3`)에 넘겨 직접 리뷰 |
 
 - 에이전트 시스템 프롬프트는 모델이 할 수 있는 일에 맞춰 Pack `prompts.json`의 세 가지 중 하나를 쓴다(`buildAgentSystemInstruction`): `agent`(Standard: `get_clause`·`ask_device`), `agentStrictAskDevice`(Strict 멀티턴: `ask_device`만, "본문을 볼 수 없다"고 명시), `agentStrict`(Strict 단발 JSON과 온디바이스 Strict 리뷰). 도구 루프의 프롬프트는 `get_clause` 허용 여부로 정한다(`buildAgentModelParams`).
@@ -110,6 +110,7 @@ const ai = getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTok
 
 // 마스킹·분류·기기 질의: 온디바이스 전용. 영어 입력/출력(budgets.onDevice.languages) + responseConstraint
 const maskModel = getGenerativeModel(ai, { mode: InferenceMode.ONLY_ON_DEVICE, onDeviceParams: maskParams });
+const classifyModel = createClassifyModel(contractType); // buildClassifyParams(contractType)
 const askDeviceModel = getGenerativeModel(ai, { mode: InferenceMode.ONLY_ON_DEVICE, onDeviceParams: askDeviceParams });
 
 // 도구 루프(Standard, Strict + ask_device): 클라우드 전용. tools/toolConfig는 요청마다 넣는다.
@@ -222,5 +223,6 @@ AI Logic 공식 지원 대상이 아니므로, 온디바이스 마스킹을 위�
 
 ## 문서 판별 & 조항 구조 보기
 - **3단계 계약 유형 판별 (`assessContractDocument`)**: 업로드 직후 모델 호출 0회로 선택한 계약 유형(NDA는 `assessNdaDocument`, MSA는 `assessMsaDocument`)에 맞는지 `pass` / `ambiguous`("Analyze anyway" 허용, 임시 원문 ref는 `leave`/`reset` 시 즉시 폐기) / `block`을 판별한다. 그 전에 영어 확인([계약서 언어](#계약서-언어))을 통과해야 한다.
-- **Clauses reviewed (`ClauseTable.tsx`)**: `scrClauses`를 기록(localStorage `contract_history`)에 저장하지 않고 메모리 state로만 유지하여 분석한 조항별 주제·발견 사항·위험도를 표시한다. (기록 조회 화면에는 SCR이 저장되지 않으므로 표가 표시되지 않는다.)
+- **모델 준비 완료 대기 (`src/features/setup/prepareModels.ts`)**: `initializeDeviceModel()`은 Chrome 다운로드를 시작만 하고 완료를 기다리지 않으므로, `prepareOnDeviceModels`가 `LanguageModel.availability()`가 `"available"`이 될 때까지 폴링 대기한 뒤 다음 모델을 초기화한다.
+- **Clauses reviewed (`ClauseTable.tsx`)**: `scrClauses`를 기록(localStorage `contract_history`)에 저장하지 않고 메모리 state로만 유지하여 분석한 조항별 주제·발견 사항·위험도를 표시한다. (기록 조회 화면에는 SCR이 저장되지 않으므로 표가 표시되지 않는다.) `HistoryEntry`에는 `inferenceSource`(`ON_DEVICE` 시 인코딩 코드 `"n"`)를 보존해 기록 내보내기(`.md`)에서도 실제 추론 위치를 표기한다.
 - **Status 열 (`clauseStatus.ts`)**: 분석이 진행 중(`cloudPending`)일 때 `ClauseTable`을 펼치고 조항별 `Status`(Reviewed / Reviewing now / Waiting)를 보여준다. 처리 엔진(규칙·on-device·cloud)과 무관하게 분석 여부만 본다. 규칙 또는 on-device 모델이 이미 판정했거나(confidence가 `UNKNOWN`이 아님), 인젝션 플래그가 있거나, 에이전트 도구 호출(`get_clause`/`ask_device`)이 끝난 조항은 Reviewed, 아직 판정되지 않은 조항 중 문서 순서상 첫 번째는 Reviewing now, 나머지는 Waiting이다. cloud는 전체 조항을 한 요청으로 검토하므로 Reviewing now는 측정된 위치가 아니라 대기열의 맨 앞을 뜻한다. 분석이 끝나면 열을 숨긴다.

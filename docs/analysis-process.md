@@ -144,7 +144,7 @@ flowchart TD
 |------|------|
 | Strict 단발 모드(`PREFER_IN_CLOUD`)에서 클라우드 `FETCH_ERROR`(429·500·오프라인·App Check 실패) | SDK가 자동으로 온디바이스 Gemini Nano(`ON_DEVICE`)로 전환해 리뷰 완료 후 동일한 Verifier 통과. 결과 화면과 Receipt에 `"Reviewed by Gemini Nano on this device"` 표시 |
 | 1차 클라우드 호출이 타임아웃 (또는 `ONLY_IN_CLOUD`에서 429) | 대체 클라우드 모델(`gemini-4-hydrogen`)로 1회 전환 |
-| Strict 모드(단발 또는 멀티턴)에서 클라우드가 최종 실패/타임아웃 (Nano 준비됨 + 예산 이내) | 대화 도중 쌓인 `functionCall`/`functionResponse`는 제외하고 **초기 SCR 텍스트(`initialGuard.safeText`)만** 온디바이스 Strict 모델(`ONLY_ON_DEVICE`)에 전달해 직접 리뷰 후 Verifier 통과 (이미 수행된 `ask_device` Receipt 기록은 유지되어 Verifier가 인정) |
+| Strict 모드(단발 또는 멀티턴) 및 Standard 모드에서 클라우드가 최종 실패/타임아웃 (Nano 준비됨 + 예산 이내) | 대화 도중 쌓인 `functionCall`/`functionResponse`는 제외하고 **초기 SCR 텍스트(`initialGuard.safeText`)만** 온디바이스 Strict 모델(`ONLY_ON_DEVICE`)에 전달해 직접 리뷰 후 Verifier 통과 (이미 수행된 `ask_device` Receipt 기록은 유지되어 Verifier가 인정) |
 | 그 외 실패, 모델 전환·온디바이스 리뷰 후에도 실패, 전체 데드라인(60초) 초과 | SCR 기반 로컬 결과 (`buildScrFallbackAnalysis`, 플레이북 권고 포함)로 대체. UI에 사유 표시 |
 | `ask_device` 불가·한도 초과 | `UNCLEAR` 반환 |
 | Nano 재분류 실패 | 키워드 SCR 결과를 그대로 사용 |
