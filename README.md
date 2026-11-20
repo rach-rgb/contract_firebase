@@ -13,8 +13,8 @@ Legal teams, startups, and freelancers often cannot paste confidential contracts
 
 - **On-device AI (`ONLY_ON_DEVICE`)** + deterministic rules extract clauses, detect prompt injections, hide sensitive entities with reversible placeholders (`[PARTY_1]`, `[AMOUNT_1]`), and classify clauses **entirely inside the browser**.
 - **Cloud Gemini (`ONLY_IN_CLOUD` / `PREFER_IN_CLOUD`)** reasons over a **Structured Clause Representation (SCR)** and calls browser-local tools guarded by a **Gatekeeper** (`get_clause` and `ask_device`).
-- **Topics only (Strict) mode** sends only structured clause metadata (and optional `YES`/`NO`/`UNCLEAR` answers from on-device checks) — **0 bytes of contract wording** leave the device.
-- **Topics and text (Standard) mode** sends only masked, Gatekeeper-verified clauses when deeper inspection is needed.
+- **Topics only (Strict) mode** sends only structured clause metadata (and optional `YES`/`NO`/`UNCLEAR` answers from on-device checks) — **contract wording stays on this device (0 bytes sent)**.
+- **Topics + masked text (Standard) mode** sends only masked, Gatekeeper-verified clauses when deeper inspection is needed (names, numbers, and amounts stay hidden).
 - **Code-first Verifier** ensures the cloud model can never downgrade local severities, drop local findings, hallucinate uninspected clauses, or fabricate evidence.
 - **Works even when Gemini Nano is unavailable**: unsupported browsers/hardware automatically continue in **Topics only (Strict)** mode using deterministic local rules and cloud SCR review.
 
@@ -150,7 +150,7 @@ npm run build    # TypeScript check + Vite production bundle (requires VITE_APP_
 
 ### On Devices Without Gemini Nano (Including Judges & Reviewers)
 
-- On the Setup screen, the app diagnoses why private analysis on this device is unavailable and lets you click **Continue** to proceed immediately in **Topics only (Strict)** mode.
+- On the Setup screen, the app diagnoses why private analysis on this device is unavailable and lets you click **Continue with topics only** to proceed immediately in **Topics only (Strict)** mode.
 - Sensitive values are masked locally via deterministic rules, **0 bytes of contract text** leave your browser, and the cloud Gemini review still runs on structured SCR metadata.
 
 ### Local Debug Panel (`localhost` only)
@@ -159,7 +159,7 @@ When running `npm run dev`, expand the **Debug** bar at the bottom of the screen
 
 - Inspect live latency, token usage, `inferenceSource`, and model versions for every call.
 - Run **Latency probe (P1–P4)** against the configured cloud models.
-- Test **Topics and text (Standard)** mode without a local Nano GPU by checking **`skip device checks and model download`**, **`simulate on-device ready`**, and setting `mask`, `classify`, `ask_device` to `mock` while keeping `agent` on `real`.
+- Test **Topics + masked text (Standard)** mode without a local Nano GPU by checking **`skip device checks and model download`**, **`simulate on-device ready`**, and setting `mask`, `classify`, `ask_device` to `mock` while keeping `agent` on `real`.
 
 ---
 

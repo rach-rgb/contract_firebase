@@ -3,7 +3,7 @@ import type { NdaGateResult } from "@/core/contractGate";
 import type { PrivacyMode } from "@/core/gatekeeper";
 import type { Perspective } from "@/core/enums";
 import { Callout } from "@/components/Callout";
-import { MODE_TEXT, modeInSentence } from "@/core/uiText";
+import { MODE_TEXT } from "@/core/uiText";
 import { perspectivesFor } from "@/core/labels";
 import { contractTypes } from "@/infra/config";
 import { ContractTabs } from "./ContractTabs";
@@ -103,12 +103,7 @@ export function Upload({
             <button
               type="button"
               aria-pressed={privacyMode === "standard"}
-              disabled={!deviceReady}
-              title={
-                deviceReady
-                  ? MODE_TEXT.standard.tip
-                  : "Not available: this device can't run private analysis"
-              }
+              title={MODE_TEXT.standard.tip}
               onClick={() => onPrivacyMode("standard")}
             >
               {MODE_TEXT.standard.name}
@@ -117,7 +112,9 @@ export function Upload({
           <p className="opt-hint">
             {deviceReady
               ? MODE_TEXT[privacyMode].summary
-              : `Using ${modeInSentence("strict")} because this device can't run private analysis.`}
+              : privacyMode === "standard"
+                ? `${MODE_TEXT.standard.summary} Built-in rules handle hiding—check the next screen before sending.`
+                : `${MODE_TEXT.strict.summary} (Default while on-device AI is unavailable.)`}
           </p>
         </div>
       </div>

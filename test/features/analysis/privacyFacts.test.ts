@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PrivacyReceipt } from "@/core/gatekeeper";
-import { privacyFacts } from "@/features/analysis/privacyFacts";
+import { EVIDENCE_LABEL, MODE_TEXT } from "@/core/uiText";
+import { analysisTrace, privacyFacts } from "@/features/analysis/privacyFacts";
 
 const receipt = (over: Partial<PrivacyReceipt>): PrivacyReceipt => ({
   mode: "standard",
@@ -67,5 +68,61 @@ describe("privacyFacts", () => {
     const facts = privacyFacts(receipt({ mode: "strict", inferenceSource: "ON_DEVICE" }));
     expect(facts[0].value).toBe("This device");
     expect(facts[1].value).toMatch(/^Clause topics only/);
+  });
+});
+
+describe("analysisTrace", () => {
+  it("summarizes topics-only hybrid pipeline steps for judges", () => {
+    const items = analysisTrace(
+      receipt({
+        mode: "strict",
+        inferenceSource: "IN_CLOUD",
+        totalBytesSent: 320,
+        clausesSent: 0,
+        entries: [
+          { step: "initial_scr", bytesSent: 320, canaryHits: 0, status: "sent" },
+          { step: "ask_device", clauseId: "C2", bytesSent: 0, canaryHits: 0, status: "local-only" },
+          { step: "verifier", bytesSent: 0, canaryHits: 0, status: "local-only" },
+        ],
+      }),
+    );
+    expect(items).toEqual([
+      { label: "Mode", value: "Topics only" },
+      { label: "Engine", value: "Hybrid (Online Gemini + local Gatekeeper & Verifier)" },
+      {
+        label: "Pipeline",
+        value: "SCR (320 B metadata) → ask_device ×1 (on-device YES/NO) → Local verifier",
+      },
+      { label: "Outbound budget", value: "320 B total · 0/5 clauses · 0 canary hits" },
+    ]);
+  });
+
+  it("summarizes Topics + masked text get_clause pipeline steps", () => {
+    const items = analysisTrace(
+      receipt({
+        mode: "standard",
+        inferenceSource: "IN_CLOUD",
+        totalBytesSent: 900,
+        clausesSent: 1,
+        entries: [
+          { step: "initial_scr", bytesSent: 300, canaryHits: 0, status: "sent" },
+          { step: "get_clause", clauseId: "C3", bytesSent: 600, canaryHits: 0, status: "sent" },
+        ],
+      }),
+    );
+    expect(items[0]).toEqual({ label: "Mode", value: "Topics + masked text" });
+    expect(items[2].value).toBe(
+      "SCR (300 B metadata) → get_clause ×1 (600 B masked) → Local verifier",
+    );
+  });
+
+  it("uses clear three-tier evidence labels and mode names", () => {
+    expect(MODE_TEXT.strict.name).toBe("Topics only");
+    expect(MODE_TEXT.standard.name).toBe("Topics + masked text");
+    expect(EVIDENCE_LABEL).toEqual({
+      SCR: "Topic check",
+      ask_device: "Checked on this device",
+      get_clause: "Checked in masked text",
+    });
   });
 });

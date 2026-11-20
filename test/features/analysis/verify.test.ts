@@ -189,6 +189,43 @@ describe("verifyReview", () => {
     expect(summary(res.risks)).toEqual(["C1:PROMPT_INJECTION_DETECTED:HIGH"]);
     expect(res.restored).toBe(1);
   });
+
+  it("drops a whole-document DOC row when a specific clause already carries the same issue", () => {
+    const scr: ScrClause[] = [
+      {
+        clauseId: "C1",
+        heading: "1. Term",
+        clauseType: "TERM",
+        issueCode: "PERPETUAL_SURVIVAL",
+        severity: "HIGH",
+        confidence: "HIGH",
+        injectionFlag: false,
+      },
+      {
+        clauseId: "DOC",
+        heading: "Whole contract (missing clause)",
+        clauseType: "OTHER",
+        issueCode: "PERPETUAL_SURVIVAL",
+        severity: "HIGH",
+        confidence: "HIGH",
+        injectionFlag: false,
+      },
+      {
+        clauseId: "DOC",
+        heading: "Whole contract (missing clause)",
+        clauseType: "OTHER",
+        issueCode: "MISSING_SURVIVAL_LIMIT",
+        severity: "MEDIUM",
+        confidence: "HIGH",
+        injectionFlag: false,
+      },
+    ];
+    const res = check([], scr);
+    expect(summary(res.risks)).toEqual([
+      "C1:PERPETUAL_SURVIVAL:HIGH",
+      "DOC:MISSING_SURVIVAL_LIMIT:MEDIUM",
+    ]);
+  });
 });
 
 describe("echoesPlaybook", () => {

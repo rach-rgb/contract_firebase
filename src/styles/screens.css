@@ -169,6 +169,14 @@ h1 {
 .mark.no::after {
   content: "✕";
 }
+.mark.fix {
+  background: var(--panel);
+  color: var(--muted);
+  border: 1px solid var(--rule);
+}
+.mark.fix::after {
+  content: "→";
+}
 
 /* upload */
 .drop {

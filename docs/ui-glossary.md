@@ -32,16 +32,16 @@
 | Hybrid analysis | **Analyzing your contract** | |
 | We are | **Our role** | |
 | Strict | **Topics only** | 아래 "공유 방식" 참고 |
-| Standard | **Topics and text** | 〃 |
+| Standard | **Topics + masked text** | 〃 |
 
 ## 공유 방식 (Strict / Standard 대체)
 
-`PrivacyMode`(`"strict" | "standard"`) 값과 코드 이름은 그대로 두고 **표시 이름만** 바꾼다. 이름에 `+`나 기호를 쓰지 않는다.
+`PrivacyMode`(`"strict" | "standard"`) 값과 코드 이름은 그대로 두고 **표시 이름만** 바꾼다.
 
 | 값 | 표시 이름 | 클라우드가 받는 것 |
 |---|---|---|
 | `strict` | **Topics only** | 조항별 주제와 위험도만. 계약서 문구는 기기를 떠나지 않는다 |
-| `standard` | **Topics and text** | 주제와 위험도, 그리고 필요할 때 민감 정보를 가린 조항 본문 |
+| `standard` | **Topics + masked text** | 주제와 위험도, 그리고 필요할 때 이름·숫자·금액을 가린 조항 본문 |
 
 설명 문구는 `MODE_TEXT`에 있고 Setup 화면과 Upload 화면의 툴팁이 같은 문구를 쓴다.
 
@@ -57,12 +57,15 @@
 
 ## 근거 배지와 조항 상태
 
-결과의 각 위험 항목에 붙는 근거 배지(`EVIDENCE_LABEL`)는 "무엇을 보고 판단했나"만 말한다. 누가(기기 / 온라인) 검토했는지는 배지가 아니라 조항 표의 **Checked** 열이 말한다. 위치를 두 곳에서 말하면 서로 어긋나 보인다.
+결과의 각 위험 항목에 붙는 근거 배지(`EVIDENCE_LABEL`)는 세 단계로 구분하며, "무엇을 근거로 판단했나"를 보여준다.
 
 | 내부 값 | 배지 | 뜻 |
 |---|---|---|
-| `SCR` | **Based on clause topic** | 조항의 주제만 보고 판단했다. 조항 문구는 읽지 않았다 |
-| `ask_device`, `get_clause` | **Confirmed in the clause** | 조항 문구를 읽어 확인했다 (기기에서든 온라인에서든) |
+| `SCR` | **Topic check** | 조항의 주제와 로컬 규칙만 보고 판단했다. 조항 문구는 읽지 않았다 |
+| `ask_device` | **Checked on this device** | 기기 안(온디바이스)에서 해당 조항을 직접 확인했다 |
+| `get_clause` | **Checked in masked text** | 이름·숫자·금액이 가려진 조항 본문을 온라인 AI가 확인했다 |
+
+상세한 파이프라인 단계(`SCR`, `ask_device`, `get_clause`, `Gatekeeper`, `Verifier` 및 엔진 정보)는 Privacy summary 아래 접이식 패널 **How this was analyzed**에서 확인할 수 있다.
 
 분석이 진행되는 동안 조항 표의 **Checked** 열은 조항별 상태를 보여준다.
 
