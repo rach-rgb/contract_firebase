@@ -256,6 +256,8 @@ adb push samples/sample-nda.txt /sdcard/Download/sample-nda.txt
 - P-09: 분석 중 logcat 641줄에 토큰 형태 문자열과 계약서 문구가 0건.
 - 미실시: P-07(release 서명 APK 필요), 모델 다운로드·Nano 관련(S24 미지원), 나머지 ⬜ 항목.
 
+### 2026-11-19 에뮬레이터
+
 - `npm run android:debug`, `npm run android:release`: 빌드 성공(release는 서명 값이 없어 unsigned)
 - `gradlew testDebugUnitTest`: 3개 통과 / `npm run verify`: 통과
 - 앱 실행 → 네이티브 상태 `UNAVAILABLE`(에뮬레이터에는 Gemini Nano 없음) → Android 안내 문구 표시 → Topics only 강제
