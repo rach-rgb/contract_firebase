@@ -50,9 +50,52 @@ export const DOC_CLAUSE_ID = "DOC";
 export const countClauses = (rows: readonly ScrClause[]): number =>
   new Set(rows.map((r) => r.clauseId).filter((id) => id !== DOC_CLAUSE_ID)).size;
 
-/** Split contract text into numbered/headed clauses. */
-export function splitClauses(text: string): Clause[] {
-  const lines = text.replace(/\r\n/g, "\n").split("\n");
+// Fewer numbered clauses than this means the contract probably names its sections without numbers.
+const MIN_NUMBERED_CLAUSES = 3;
+// A heading without a number: a short title line right above a paragraph ("No Solicitation").
+const PLAIN_HEADING_MAX_CHARS = 80;
+const PLAIN_HEADING_MAX_WORDS = 8;
+const PLAIN_HEADING_BODY_MIN_CHARS = 80;
+const TITLE_MINOR_WORDS = new Set([
+  "a",
+  "an",
+  "and",
+  "as",
+  "at",
+  "by",
+  "for",
+  "in",
+  "of",
+  "on",
+  "or",
+  "the",
+  "to",
+  "with",
+]);
+const BULLET_START_RE = /^[•·*–—-]/;
+const PLAIN_HEADING_BAD_RE = /[\d@]|[.,;:!?)]$/;
+
+/** A title-cased or all-caps short line, e.g. "Use of Confidential Information". */
+function isPlainHeading(line: string, next: string | undefined): boolean {
+  if (line.length === 0 || line.length > PLAIN_HEADING_MAX_CHARS) return false;
+  if (BULLET_START_RE.test(line) || PLAIN_HEADING_BAD_RE.test(line)) return false;
+  if (!next || next.length < PLAIN_HEADING_BODY_MIN_CHARS) return false;
+  const words = line.split(/\s+/);
+  if (words.length > PLAIN_HEADING_MAX_WORDS) return false;
+  return words.every(
+    (w, i) => /^[A-Z]/.test(w) || (i > 0 && TITLE_MINOR_WORDS.has(w.toLowerCase())),
+  );
+}
+
+type HeadingTest = (trimmed: readonly string[], i: number) => boolean;
+
+const numberedHeadingAt: HeadingTest = (trimmed, i) => isHeading(trimmed[i]);
+const anyHeadingAt: HeadingTest = (trimmed, i) =>
+  isHeading(trimmed[i]) || isPlainHeading(trimmed[i], trimmed.slice(i + 1).find(Boolean));
+
+function splitByHeadings(lines: readonly string[], isHeadingAt: HeadingTest): Clause[] {
+  // Invisible characters at the line start must not hide a heading.
+  const trimmed = lines.map((line) => line.replace(FORMAT_CHARS, "").trim());
   const clauses: Clause[] = [];
   let currentHeading = "Preamble";
   let currentLines: string[] = [];
@@ -69,18 +112,34 @@ export function splitClauses(text: string): Clause[] {
     });
   };
 
-  for (const line of lines) {
-    // Invisible characters at the line start must not hide a heading.
-    const trimmed = line.replace(FORMAT_CHARS, "").trim();
-    if (isHeading(trimmed)) {
+  lines.forEach((line, i) => {
+    if (isHeadingAt(trimmed, i)) {
       flush();
-      currentHeading = trimmed.slice(0, 80);
+      currentHeading = trimmed[i].slice(0, 80);
       currentLines = [line];
     } else {
       currentLines.push(line);
     }
-  }
+  });
   flush();
+  return clauses;
+}
+
+const hasOversizedClause = (clauses: readonly Clause[]) =>
+  clauses.some((c) => byteLength(c.text) > MAX_CLAUSE_BYTES);
+
+/**
+ * Split contract text into numbered/headed clauses. A contract that names its sections without
+ * numbers ("No Solicitation") would stay one clause, so when numbered headings give too few
+ * clauses or leave a clause too long, short title lines above a paragraph count as headings too.
+ */
+export function splitClauses(text: string): Clause[] {
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  let clauses = splitByHeadings(lines, numberedHeadingAt);
+  if (clauses.length < MIN_NUMBERED_CLAUSES || hasOversizedClause(clauses)) {
+    const withPlain = splitByHeadings(lines, anyHeadingAt);
+    if (withPlain.length > clauses.length) clauses = withPlain;
+  }
 
   if (clauses.length === 0 && text.trim()) {
     clauses.push({

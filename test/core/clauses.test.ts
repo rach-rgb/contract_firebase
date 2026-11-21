@@ -53,6 +53,64 @@ Liquidated damages of USD 500,000 apply.`;
     expect(clauses).toHaveLength(1);
   });
 
+  describe("headings without numbers", () => {
+    const body =
+      "The Recipient shall keep every item of Confidential Information secret and use it only for the Purpose.";
+
+    it("starts a clause at a title line above a paragraph when numbering finds too few clauses", () => {
+      const text = `NON-DISCLOSURE AGREEMENT
+Intro line.
+Use of Confidential Information
+${body}
+No Solicitation
+${body}`;
+      expect(splitClauses(text).map((c) => c.heading)).toEqual([
+        "Preamble",
+        "Use of Confidential Information",
+        "No Solicitation",
+      ]);
+    });
+
+    it("leaves a contract with enough numbered clauses alone", () => {
+      const text = `1. Term
+${body}
+2. Scope
+${body}
+3. Law
+${body}
+General Provisions
+${body}`;
+      expect(splitClauses(text).map((c) => c.heading)).toEqual(["1. Term", "2. Scope", "3. Law"]);
+    });
+
+    it("does not treat bullets, sentences, signature lines or short paragraphs as headings", () => {
+      const text = `• The name of a person
+${body}
+The Recipient agrees
+${body}
+Signature
+Name
+Body that is short.
+Adopted Title Here
+short`;
+      expect(splitClauses(text)).toHaveLength(1);
+    });
+
+    it("cuts an over-long numbered clause at the title lines inside it", () => {
+      const long = `Use of Information
+${body.repeat(15)}
+Disposal of Information
+${body.repeat(15)}`;
+      const text = `1. Term
+${long}
+2. Law
+${body}
+3. Misc
+${body}`;
+      expect(splitClauses(text).map((c) => c.heading)).toContain("Disposal of Information");
+    });
+  });
+
   it("counts clauses, not SCR rows", () => {
     const rows = [
       ...classifyClauseByKeywords({

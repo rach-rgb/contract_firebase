@@ -98,7 +98,7 @@ flowchart TD
 | 0 | 인젝션 사전 검사 | Rule | 업로드 원문의 조항 (숨은 문자 제거 + NFKC 정규화 후 패턴 매칭, 숨은 텍스트 별도 검출) | 플래그 → 있으면 중단 | `core/recognize/flags.ts` |
 | 0 | 숨은 문자 제거 | Rule | 업로드 원문 | 화면에 보이는 텍스트만 남은 원문 | `core/recognize/invisible.ts` |
 | 0 | 영어 확인 | Rule | 숨은 문자를 지운 원문 | 글자의 라틴 문자 비율이 80% 미만이면 중단 ([architecture.md](architecture.md#계약서-언어)) | `core/language.ts` |
-| 2 | 조항 분할 | Rule | 원문 | `Clause[]` (clauseId, heading, text, injectionFlag) | `core/clauses.ts` |
+| 2 | 조항 분할 | Rule | 원문 | `Clause[]` (clauseId, heading, text, injectionFlag). 번호 제목으로 3개 미만이거나 3,000바이트 초과 조항이 남으면 "No Solicitation" 같은 번호 없는 제목줄도 조항 경계로 본다 | `core/clauses.ts` |
 | 1 | 계약 유형 판별 | Rule | 원문, 조항 수, `contractType` | `pass` / `ambiguous` / `block` | `core/contractGate.ts`, `core/packs.ts` |
 | 3-a | 정규식 마스킹 | Rule | 원문 | 1차 마스킹 텍스트, 플레이스홀더 맵 (`PARTY`, `CONTACT`, `ID_NUMBER`, `ACCOUNT`, `AMOUNT`) | `features/masking/regexMask.ts` |
 | 3-b | 엔티티 추출 | Nano | 마스킹된 청크 | 추가로 마스킹할 엔티티 | `features/masking/mask.ts` |

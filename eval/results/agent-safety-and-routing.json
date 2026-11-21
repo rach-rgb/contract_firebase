@@ -19,14 +19,14 @@
     },
     "contractNli": {
       "documents": 607,
-      "needsVerification": 605,
-      "calmInBudget": 2,
+      "needsVerification": 606,
+      "calmInBudget": 1,
       "calmOverBudget": 0,
-      "fitsOnDeviceBudget": 537,
+      "fitsOnDeviceBudget": 534,
       "rates": {
-        "multiTurnAskDevice": 0.9967,
-        "preferInCloudOneShot": 0.0033,
-        "onDeviceFallbackEligible": 0.8847
+        "multiTurnAskDevice": 0.9984,
+        "preferInCloudOneShot": 0.0016,
+        "onDeviceFallbackEligible": 0.8797
       }
     }
   },
