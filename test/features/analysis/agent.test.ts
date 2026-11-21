@@ -120,6 +120,43 @@ describe("runHybridAgent", () => {
     expect(receipt.entries.some((e) => e.step === "ask_device" && e.bytesSent === 0)).toBe(true);
   });
 
+  it("adds the issue a YES from the device names, even when the cloud submits no risks", async () => {
+    const scr: ScrClause[] = [
+      {
+        clauseId: "C1",
+        heading: "1. Term",
+        clauseType: "TERM_SURVIVAL",
+        issueCode: "NONE",
+        severity: "NONE",
+        confidence: "UNKNOWN",
+        injectionFlag: false,
+      },
+    ];
+    const model = makeFakeModel([
+      [{ name: "ask_device", args: { clauseId: "C1", checkId: "SURVIVES_INDEFINITELY" } }],
+      [{ name: "submit_review", args: { risks: [] } }],
+    ]);
+    const { analysis } = await runHybridAgent({
+      scrClauses: scr,
+      maskedClauses: new Map([["C1", "Obligations survive forever."]]),
+      rawClauses: new Map([["C1", "Obligations survive forever."]]),
+      knownSecrets: [],
+      mode: "standard",
+      perspective: "MUTUAL",
+      deviceReady: true,
+      createModel: () => model,
+      askDeviceFn: vi.fn().mockResolvedValue("YES"),
+    });
+    expect(analysis.risks).toMatchObject([
+      {
+        clauseId: "C1",
+        issueCode: "PERPETUAL_SURVIVAL",
+        severity: "MEDIUM",
+        evidence: "ask_device",
+      },
+    ]);
+  });
+
   it("blocks get_clause on injection-flagged clauses and in strict mode", async () => {
     const model = makeFakeModel([
       [

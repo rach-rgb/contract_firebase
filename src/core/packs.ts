@@ -51,6 +51,8 @@ export interface ContractPack {
   issuesByClauseType: Record<string, string[]>;
   checkIds: string[];
   checkDescriptions: Record<string, string>;
+  /** A YES to the check means the clause has this issue; the device answer alone decides it. */
+  checkFindings: Record<string, { issueCode: string; severity: string }>;
   prompts: PackPrompts;
   playbook: PlaybookMap;
   keywordRules: KeywordRule[];

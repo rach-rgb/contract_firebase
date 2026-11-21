@@ -122,5 +122,27 @@
     "SURVIVES_INDEFINITELY": "Do the confidentiality obligations in this clause continue indefinitely or in perpetuity with no expiration?",
     "REQUIRES_WRITTEN_MARKING": "Does this clause require confidential information to be marked in writing or confirmed in writing within a set period to be protected?",
     "GRANTS_IP_LICENSE": "Does this clause grant or transfer any intellectual property license, ownership, or assignment to the other party?"
+  },
+  "checkFindings": {
+    "HAS_RESIDUALS_EXCEPTION": {
+      "issueCode": "RESIDUALS_CLAUSE",
+      "severity": "MEDIUM"
+    },
+    "HAS_FIXED_PENALTY_AMOUNT": {
+      "issueCode": "EXCESSIVE_LIQUIDATED_DAMAGES",
+      "severity": "HIGH"
+    },
+    "ALLOWS_UNILATERAL_CHANGE": {
+      "issueCode": "UNILATERAL_AMENDMENT",
+      "severity": "HIGH"
+    },
+    "SURVIVES_INDEFINITELY": {
+      "issueCode": "PERPETUAL_SURVIVAL",
+      "severity": "MEDIUM"
+    },
+    "GRANTS_IP_LICENSE": {
+      "issueCode": "AUTOMATIC_IP_ASSIGNMENT",
+      "severity": "MEDIUM"
+    }
   }
 }
