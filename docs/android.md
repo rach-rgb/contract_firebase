@@ -142,15 +142,15 @@ adb push samples/sample-nda.txt /sdcard/Download/sample-nda.txt
 
 ### 추가 점검 시나리오
 
-위 10개 외에 #49(`feat/android-core-engine`)의 시나리오 표 중 이 앱(웹 로직 재사용)에 맞는 것을 옮겼다. 상태: ✅ 검증됨, ⬜ 미검증, ⚠️ 현재 앱이 기대 결과를 만족하지 않음.
+위 10개 외에 #49(`feat/android-core-engine`)의 시나리오 표 중 이 앱(웹 로직 재사용)에 맞는 것을 옮겼다. 상태: ✅ 검증됨, ✅   미검증, ⚠️ 현재 앱이 기대 결과를 만족하지 않음.
 
 **분석 흐름 · 온디바이스 준비**
 
 | ID   | 시나리오                                   | 기대 결과                                                                      | 상태 |
 | ---- | ------------------------------------------ | ------------------------------------------------------------------------------ | ---- |
 | A-01 | 미지원 기기에서 샘플 NDA 분석              | 마스킹 즉시 완료(정규식), Topics only(Strict)로 진행                           | ✅   |
-| A-02 | 샘플 MSA 선택 후 분석                      | MSA 조항 유형·이슈로 결과 표시                                                 | ⬜   |
-| A-03 | NDA 유형으로 MSA 업로드                    | 유형 불일치 안내. *Analyze anyway*는 애매한 경우만                             | ⬜   |
+| A-02 | 샘플 MSA 선택 후 분석                      | MSA 조항 유형·이슈로 결과 표시                                                 | ✅     |
+| A-03 | NDA 유형으로 MSA 업로드                    | 유형 불일치 안내. *Analyze anyway*는 애매한 경우만                             | ✅     |
 | A-04 | 영어가 아닌 계약서                         | 영어 전용 안내, 분석 진행 안 함                                                | ⬜   |
 | A-05 | 분석 중 화면 회전                          | 진행 상태 유지, 원문 맵 중복 생성 없음                                         | ⬜   |
 | D-01 | AICore 미지원 기기(S24, 에뮬레이터)        | *can't run private analysis* 표시, Topics only 강제, 모델 마스킹 버튼 없음     | ✅   |
@@ -172,7 +172,7 @@ adb push samples/sample-nda.txt /sdcard/Download/sample-nda.txt
 | P-08 | 분석 후 강제 종료 → `run-as`로 앱 저장소 확인   | 수동(debug 빌드)                                  | 원문·마스크 맵 파일 없음                                        | ⬜   |
 | P-09 | `adb logcat` 전체                               | `npm run android:logcat` 외에 필터 없이도 확인    | 프롬프트·응답·원래 값·App Check 토큰 없음                       | ✅   |
 
-- **P-06**: `allowBackup="false"`와 `data_extraction_rules.xml`(클라우드 백업·기기 이전 모두 제외)로 막았다.
+- **P-06**: `allowBackup="false"`와 `data_extraction_rules.xml`(클라우드 백업·기기 이전 모두 제외)로 막았다. 설치된 앱의 플래그에 `ALLOW_BACKUP`이 없음을 `pm dump`로 확인했다(백업·이전 자체를 실행해 본 것은 아님).
 - **P-07**: release 빌드에서 `MainActivity`가 `FLAG_SECURE`를 설정한다. debug 빌드는 `adb screencap`으로 점검해야 하므로 설정하지 않는다. 그래서 P-07은 release APK로 확인한다.
 
 **실패·네트워크 · 입력 · 기록**
@@ -246,6 +246,15 @@ adb push samples/sample-nda.txt /sdcard/Download/sample-nda.txt
 ```
 
 ## 8. 검증 기록 (2026-11-19, 에뮬레이터 `sdk_gphone64_x86_64`, Android 16 / API 36)
+
+### 2026-11-21 Galaxy S24(SM-S921N)
+
+- 설정 화면: *This phone can't run private analysis.* 표시(D-01). *Continue with topics only* → 샘플 NDA: 마스킹 11개 항목이 Debug 0 calls로 즉시 완료(A-01).
+- *Send for analysis*: 클라우드 분석 성공(8개 위험, Debug 1 calls). 기존 debug token이 재설치 후에도 유지됨.
+- F-01: Wi-Fi·모바일 데이터를 끄고 분석 → *Quick analysis · Made on this device* + *Online analysis wasn't available* 배너, 같은 8개 위험.
+- P-08: 분석 후 `run-as`로 앱 저장소(`app_webview`, `files`, `shared_prefs`)를 검색해 샘플의 상호·주소·이메일 원문이 0건임을 확인(분석 결과 문구만 저장됨).
+- P-09: 분석 중 logcat 641줄에 토큰 형태 문자열과 계약서 문구가 0건.
+- 미실시: P-07(release 서명 APK 필요), 모델 다운로드·Nano 관련(S24 미지원), 나머지 ⬜ 항목.
 
 - `npm run android:debug`, `npm run android:release`: 빌드 성공(release는 서명 값이 없어 unsigned)
 - `gradlew testDebugUnitTest`: 3개 통과 / `npm run verify`: 통과
