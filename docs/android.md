@@ -2,6 +2,7 @@
 
 - 작성일: 2026-11-19
 - 구조와 결정 배경: [mobile.md](mobile.md)
+- 휴대폰 테스트(설치·확인·문제 해결)만 필요하면: [android-install.md](android-install.md)
 
 웹앱(`src/`)을 Capacitor WebView에 그대로 싣고, WebView에 없는 온디바이스 모델만 네이티브 플러그인(Firebase AI Logic `ONLY_ON_DEVICE`, Gemini Nano)으로 호출한다. **웹 소스를 바꾸면 다음 APK 빌드에 그대로 들어간다**(빌드마다 `vite build` → `cap sync`).
 
