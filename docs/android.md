@@ -142,7 +142,7 @@ adb push samples/sample-nda.txt /sdcard/Download/sample-nda.txt
 
 ### 추가 점검 시나리오
 
-위 10개 외에 #49(`feat/android-core-engine`)의 시나리오 표 중 이 앱(웹 로직 재사용)에 맞는 것을 옮겼다. 상태: ✅ 검증됨, ⬜ 미검증, ⚠️ 현재 앱이 기대 결과를 만족하지 않음(알려진 차이).
+위 10개 외에 #49(`feat/android-core-engine`)의 시나리오 표 중 이 앱(웹 로직 재사용)에 맞는 것을 옮겼다. 상태: ✅ 검증됨, ⬜ 미검증, ⚠️ 현재 앱이 기대 결과를 만족하지 않음.
 
 **분석 흐름 · 온디바이스 준비**
 
@@ -167,14 +167,13 @@ adb push samples/sample-nda.txt /sdcard/Download/sample-nda.txt
 | P-02 | 정규식만 마스킹된 텍스트                        | 같음                                              | 클라우드로 나가지 않음(Strict 강제)                             | ✅   |
 | P-04 | 인젝션 문구가 든 조항                           | Debug 패널 · 요청 본문                            | Gatekeeper가 차단하고 사용 기록에 남음                          | ⬜   |
 | P-05 | debug 빌드를 프록시(mitmproxy)로 캡처           | 수동. 사용자 CA 허용이 필요해 기본 설정으론 불가  | 요청 본문에 원문 없음                                           | ⬜   |
-| P-06 | 분석 후 `adb backup` / 기기 이전                | 수동                                              | 앱 데이터가 제외됨                                              | ⚠️   |
-| P-07 | 원문 화면의 스크린샷·최근 앱 화면               | 수동                                              | 검은 화면(`FLAG_SECURE`)                                        | ⚠️   |
+| P-06 | 분석 후 `adb backup` / 기기 이전                | 수동                                              | 앱 데이터가 제외됨                                              | ⬜   |
+| P-07 | 원문 화면의 스크린샷·최근 앱 화면               | 수동                                              | 검은 화면(`FLAG_SECURE`)                                        | ⬜   |
 | P-08 | 분석 후 강제 종료 → `run-as`로 앱 저장소 확인   | 수동(debug 빌드)                                  | 원문·마스크 맵 파일 없음                                        | ⬜   |
 | P-09 | `adb logcat` 전체                               | `npm run android:logcat` 외에 필터 없이도 확인    | 프롬프트·응답·원래 값·App Check 토큰 없음                       | ✅   |
 
-- **⚠️ P-06**: `AndroidManifest.xml`이 `allowBackup="true"`다. WebView 저장소(IndexedDB 등)에 사용 기록이 남을 수 있어 백업 대상에서 빠지는지 확인하고, 필요하면 `allowBackup="false"`와 `dataExtractionRules`를 설정해야 한다.
-- **⚠️ P-07**: `FLAG_SECURE`를 쓰지 않는다. 필요하면 `MainActivity`에서 설정해야 한다.
-- 두 항목은 이 문서의 범위(점검 표)만 보강한 것이고 앱 설정은 바꾸지 않았다.
+- **P-06**: `allowBackup="false"`와 `data_extraction_rules.xml`(클라우드 백업·기기 이전 모두 제외)로 막았다.
+- **P-07**: release 빌드에서 `MainActivity`가 `FLAG_SECURE`를 설정한다. debug 빌드는 `adb screencap`으로 점검해야 하므로 설정하지 않는다. 그래서 P-07은 release APK로 확인한다.
 
 **실패·네트워크 · 입력 · 기록**
 
