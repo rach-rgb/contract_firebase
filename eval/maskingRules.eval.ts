@@ -9,6 +9,7 @@ const TASK = "masking-rules";
 const UPDATE = import.meta.env.MODE === "eval-update";
 /** Rules that find people, places, dates and code names by context (added 2026-11-19). */
 const CONTEXT_RULES = new Set([
+  "gov-body",
   "date",
   "us-street-address",
   "us-city-state-zip",

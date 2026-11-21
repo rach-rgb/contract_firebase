@@ -112,3 +112,45 @@ describe("maskAliases", () => {
     expect(masked).toContain('("Company")');
   });
 });
+
+describe("initials at a line start", () => {
+  it("masks a name that starts with initials on its own line", () => {
+    const { maskedText } = maskByRegex("Dear Sir:\nJ.P. Morgan & Co. Incorporated\nNew York");
+    expect(maskedText).toContain("[PARTY_1]");
+    expect(maskedText).not.toMatch(/J\./);
+  });
+
+  it("still treats a lone initial at a line start as a list marker", () => {
+    const { maskedText } = maskByRegex("Terms:\nA. Acme Widgets shall pay.");
+    expect(maskedText).toContain("A. Acme Widgets shall pay.");
+  });
+});
+
+describe("public bodies", () => {
+  it.each([
+    ["Department of Education", "the Department of Education."],
+    ["Kansas Department of Labor", "the Kansas Department of Labor (KDOL)"],
+    [
+      "U.S. Department of Health and Human Services",
+      "with the U.S. Department of Health and Human Services requirements",
+    ],
+  ])("masks %s", (name, sentence) => {
+    const { maskedText, map } = maskByRegex(sentence);
+    expect([...map.values()]).toEqual([name]);
+    expect(maskedText).toContain("[PARTY_1]");
+  });
+
+  it("does not take the full stop that ends the sentence", () => {
+    const { map } = maskByRegex("It was sent to the Department of Education.");
+    expect([...map.values()]).toEqual(["Department of Education"]);
+  });
+
+  it.each([
+    "The Board of Directors approved it.",
+    "This is a State of the art system.",
+    "The Office of the Company handles it.",
+    "Notice of termination applies.",
+  ])("leaves a generic phrase alone: %s", (text) => {
+    expect(maskByRegex(text).maskedText).toBe(text);
+  });
+});

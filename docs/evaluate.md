@@ -249,6 +249,8 @@ npm run eval:update   # 결과를 다시 저장 (eval/results/<평가>.json)
 
 **2026-11-19 문맥 규칙·별칭 추가 후** (아래 절): 전체 882건 기준 유출 10 → **9**, 복원 가능 821 → **823**, 앞 단어 삼킴 48 → **45**, `[NUM_REDACTED]` 5,809 → **4,179**(날짜·주소가 복원 가능한 `[DATE_N]`·`[ADDRESS_N]`으로 먼저 바뀜). 삼킴 검사는 이제 규칙만으로 잰다(`runRulesOnly`). 별칭 전파는 뒤에 오는 당사자의 약칭을 앞 문장에서도 일부러 가리므로(`If to Conformis` → `If to [PARTY_2]`) 규칙이 앞 단어를 먹는 문제와 구분하기 위해서다.
 
+**2026-11-21 기관명·이니셜 규칙 추가 후** (SubAgent 시뮬레이션에서 발견): 줄 맨 앞의 `J.P. Morgan & Co. Incorporated`에서 `J.`가 남던 것(줄 시작에서는 목록 번호 `A.`와 구분하려고 이니셜을 제외했다)을, 줄 시작에서도 이니셜이 2개 이상(`J.P.`)이면 이름으로 보게 고쳤다. 법인 접미사가 없는 기관명(`Department of Education`, `Kansas Department of Labor`, `U.S. Department of Commerce`, `University of Texas`)을 `gov-body` 규칙(PARTY)으로 가린다. `State of New York` 같은 준거법 지명은 계약 이해에 필요하고 607건 중 수백 건에 나와 과마스킹이 크므로(처음 시도에서 1,796건) 제외했고, `Board of Directors`와 `Office of the Company`처럼 일반 표현도 가리지 않는다. 결과: 실제 계약 1,117건 중 184건에서 493회 일치(`Ministry of Health`, `Department of Justice`, `University of Connecticut` 등), 별칭 706 → 739. 앞 단어 삼킴이 45 → 48로 늘었으나 3건 모두 앞에 오는 `The University of Texas System` 같은 기관명이 정상적으로 가려진 경우라 유출·과마스킹 악화는 아니다. 단독 지명(`Kansas`)은 규칙으로 잡지 않고 사용자 마커 검토에 맡긴다.
+
 ## 문맥 마스킹 규칙 평가
 
 대상: 2026-11-19에 추가한 결정적 마스킹 보강. 영어 골든 NDA에서 DATE·ADDRESS·PERSON·PROJECT는 그동안 온디바이스 모델만 잡도록 되어 있었고, 모델이 하나라도 놓치면 Standard 모드의 `get_clause`가 그 값을 그대로 보낸다. 프롬프트를 고치는 대신 모델과 별개로 동작하는 두 단계를 더했다.
