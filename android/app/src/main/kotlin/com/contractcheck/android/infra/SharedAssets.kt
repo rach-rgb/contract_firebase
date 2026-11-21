@@ -11,7 +11,6 @@ private const val SHARED_ASSET_DIR = "shared"
 class SharedAssets(private val context: Context) {
     fun budgets(): Budgets = decodeBudgets(read(BUDGETS_FILE))
 
-    private fun read(name: String): String =
+    fun read(name: String): String =
         context.assets.open("$SHARED_ASSET_DIR/$name").bufferedReader().use { it.readText() }
 }
-
