@@ -2,7 +2,7 @@ import type { FunctionCall } from "firebase/ai";
 import { generate } from "@/infra/modelCalls";
 import { askDeviceModel } from "@/infra/firebase";
 import { askDeviceParams, buildAskDevicePrompt } from "@/infra/modelParams";
-import type { ScrClause } from "@/core/clauses";
+import { DOC_CLAUSE_ID, type ScrClause } from "@/core/clauses";
 import { guardOutboundText, stripCanary } from "@/core/gatekeeper";
 import type { ContractPack } from "@/core/packs";
 import type { ReceiptLog } from "./receiptLog";
@@ -96,6 +96,9 @@ function getClause(args: Record<string, unknown>, ctx: ToolContext): ToolOutcome
     blocked("Strict mode blocks clause text");
     return { response: { error: "Strict mode: clause text is disabled." } };
   }
+  if (clauseId === DOC_CLAUSE_ID) {
+    return { response: { error: "DOC represents the whole document, not a single clause." } };
+  }
   if (!meta || !maskedText) return { response: { error: `Unknown clauseId: ${clauseId}` } };
   if (meta.injectionFlag) {
     blocked("Injection flag detected");
@@ -136,6 +139,14 @@ async function askDevice(args: Record<string, unknown>, ctx: ToolContext): Promi
   }
   if (!ctx.pack.checkIds.includes(checkId)) {
     return { response: { error: `Unsupported checkId: ${checkId}` } };
+  }
+  if (clauseId === DOC_CLAUSE_ID) {
+    return {
+      response: {
+        answer: "UNCLEAR",
+        note: "DOC represents the whole document, not a single clause.",
+      },
+    };
   }
   if (!rawText) return { response: { error: `Unknown clauseId: ${clauseId}` } };
   if (meta?.injectionFlag) {

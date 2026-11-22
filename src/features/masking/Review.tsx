@@ -47,7 +47,10 @@ export function Review({ masked, privacyMode, onChange, onSend, onCancel }: Prop
             className="is-dev"
             aria-pressed={tool === "mark"}
             disabled={mode === "original"}
-            onClick={() => ed.setTool("mark")}
+            onClick={() => {
+              ed.setTool("mark");
+              ed.onSelect();
+            }}
           >
             {HIDE_TOOLS.hide}
           </button>
@@ -120,6 +123,7 @@ export function Review({ masked, privacyMode, onChange, onSend, onCancel }: Prop
           className={`sheet doc ${mode === "masked" && tool === "mark" ? "marking" : ""}`}
           aria-label="Contract text"
           onMouseUp={ed.onSelect}
+          onTouchEnd={ed.onSelect}
         >
           <MaskedBody masked={masked} mode={mode} tool={tool} focus={focus} onToken={ed.onToken} />
         </article>

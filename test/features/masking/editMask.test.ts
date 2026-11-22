@@ -39,6 +39,32 @@ describe("addMask", () => {
     expect(input.maskedText).toContain("Oregon");
   });
 
+  it("does not split inside longer words when masking a short name", () => {
+    const input: MaskResult = {
+      maskedText: "In Information, Kim meets Kimble.",
+      map: new Map(),
+      items: new Map(),
+    };
+    const out = addMask(input, "Kim", "PERSON");
+    expect(out.ok).toBe(true);
+    if (!out.ok) return;
+    expect(out.count).toBe(1);
+    expect(out.result.maskedText).toBe("In Information, [PERSON_1] meets Kimble.");
+  });
+
+  it("masks values with leading or trailing punctuation", () => {
+    const input: MaskResult = {
+      maskedText: "Pay $500,000 to Acme, Inc. today.",
+      map: new Map(),
+      items: new Map(),
+    };
+    const out = addMask(input, "$500,000", "AMOUNT");
+    expect(out.ok).toBe(true);
+    if (!out.ok) return;
+    expect(out.count).toBe(1);
+    expect(out.result.maskedText).toBe("Pay [AMOUNT_1] to Acme, Inc. today.");
+  });
+
   it("rejects text that is already masked, missing, or overlaps a placeholder", () => {
     expect(addMask(base(), "Northwind Labs")).toMatchObject({ ok: false });
     expect(addMask(base(), "Nowhere")).toMatchObject({ ok: false });
