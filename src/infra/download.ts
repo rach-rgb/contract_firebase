@@ -21,14 +21,19 @@ async function shareFromApp(name: string, blob: Blob): Promise<void> {
     data: await base64Of(blob),
     directory: Directory.Cache,
   });
-  await Share.share({ title: name, files: [uri] });
+  try {
+    await Share.share({ title: name, files: [uri] });
+  } finally {
+    // Remove the restored report from app cache as soon as the share sheet closes.
+    await Filesystem.deleteFile({ path: name, directory: Directory.Cache }).catch(() => {});
+  }
 }
 
 /** Hand a file to the browser as a local download. Nothing leaves the device. */
 export function downloadFile(name: string, data: BlobPart, type: string): void {
   const blob = new Blob([data], { type });
   if (isNativeApp) {
-    void shareFromApp(name, blob);
+    void shareFromApp(name, blob).catch(() => {});
     return;
   }
   const url = URL.createObjectURL(blob);

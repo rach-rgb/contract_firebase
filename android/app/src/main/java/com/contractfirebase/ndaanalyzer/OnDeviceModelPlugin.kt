@@ -24,6 +24,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The on-device model for the web code in the WebView (src/infra/onDevice/native.ts).
@@ -35,9 +36,8 @@ import kotlinx.coroutines.launch
 @OptIn(PublicPreviewAPI::class)
 @CapacitorPlugin(name = "OnDeviceModel")
 class OnDeviceModelPlugin : Plugin() {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private val models = HashMap<String, GenerativeModel>()
-    private var bytesToDownload = 0L
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val models = ConcurrentHashMap<String, GenerativeModel>()
 
     @PluginMethod
     fun status(call: PluginCall) = launch(call) {
@@ -48,6 +48,7 @@ class OnDeviceModelPlugin : Plugin() {
     @PluginMethod
     fun download(call: PluginCall) = launch(call) {
         val ext = extension(call)
+        var bytesToDownload = 0L
         ext.download().collect { event ->
             when (event) {
                 is DownloadStatus.DownloadStarted -> {
