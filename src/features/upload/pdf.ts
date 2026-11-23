@@ -26,6 +26,7 @@ export async function extractPdfText(
   const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
   const doc = await task.promise;
   let worker: import("tesseract.js").Worker | null = null;
+  let canvas: HTMLCanvasElement | null = null;
   try {
     if (doc.numPages > cfg.maxPages)
       throw new Error(`The PDF has ${doc.numPages} pages (max ${cfg.maxPages}).`);
@@ -41,13 +42,12 @@ export async function extractPdfText(
       if (needsOcr(text, cfg.minCharsPerPage)) {
         onProgress?.(`Page ${n}/${doc.numPages} looks scanned. Running OCR on this device…`);
         worker ??= await createOcrWorker();
+        canvas ??= document.createElement("canvas");
         const viewport = page.getViewport({ scale: cfg.ocrScale });
-        const canvas = document.createElement("canvas");
         canvas.width = Math.ceil(viewport.width);
         canvas.height = Math.ceil(viewport.height);
         await page.render({ canvasContext: canvas.getContext("2d")!, canvas, viewport }).promise;
         const { data } = await worker.recognize(canvas);
-        canvas.width = canvas.height = 0; // release the bitmap
         text = normalizeText(data.text);
         ocrPages++;
       }
@@ -56,6 +56,7 @@ export async function extractPdfText(
     }
     return { text: joinPages(pages), ocrPages, pageCount: doc.numPages };
   } finally {
+    if (canvas) canvas.width = canvas.height = 0; // release the bitmap
     await worker?.terminate();
     await task.destroy();
   }

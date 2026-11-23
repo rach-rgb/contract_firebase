@@ -37,7 +37,7 @@ export function useWorkflow(notify: (message: string) => void) {
   const [flow, dispatch] = useReducer(flowReducer, initialFlow);
   const [contractType, setContractType] = useState(DEFAULT_CONTRACT_TYPE);
   const [perspective, setPerspective] = useState<Perspective>(DEFAULT_PERSPECTIVE);
-  const [privacyMode, setPrivacyMode] = useState<PrivacyMode>("standard");
+  const [privacyMode, setPrivacyMode] = useState<PrivacyMode>("strict");
   const [deviceReady, setDeviceReady] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory);
   // Bumped on cancel/reset so late results from an abandoned run are ignored.
@@ -66,7 +66,7 @@ export function useWorkflow(notify: (message: string) => void) {
     notify,
     onReady: (ready) => {
       setDeviceReady(ready);
-      if (!ready) setPrivacyMode("strict");
+      setPrivacyMode(ready ? "standard" : "strict");
       dispatch({ type: "stage", stage: "home" });
     },
     onError: (error) => {
