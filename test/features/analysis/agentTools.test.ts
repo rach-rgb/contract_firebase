@@ -32,6 +32,7 @@ describe("executeTool DOC guard", () => {
     allowGetClause: true,
     allowAskDevice: true,
     askDevice: vi.fn().mockResolvedValue("UNCLEAR"),
+    checkAnswers: [],
     deadlineAt: Date.now() + 10_000,
     log: createReceiptLog({
       mode: "standard",
