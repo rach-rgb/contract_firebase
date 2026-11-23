@@ -1,7 +1,7 @@
 # 설계 문서 (docs/)
 
 NDA 계약서 분석 Web App (Firebase AI Logic) 설계 문서 모음.
-온디바이스(Gemini Nano)로 마스킹 → 클라우드 Gemini로 분석 → 실패 시 온디바이스 fallback.
+온디바이스(Gemini Nano)와 규칙으로 조항 분할·마스킹·SCR 생성 → 클라우드 Gemini가 SCR 위에서 도구 호출(`get_clause`, `ask_device`)로 분석 → Gatekeeper·Verifier 검증 → 실패 시 온디바이스 fallback.
 
 | 문서 | 내용 |
 |------|------|
@@ -11,8 +11,7 @@ NDA 계약서 분석 Web App (Firebase AI Logic) 설계 문서 모음.
 | [data-model.md](data-model.md) | 데이터 보관 원칙, Firestore 모델, Security Rules |
 | [prompts.md](prompts.md) | 마스킹·분석 프롬프트 및 구조화 출력(JSON schema) |
 | [operations.md](operations.md) | 협업자/심사위원 공유 방식, 토큰 소모 방어, 접근 제어 (Spark 플랜 기준) |
-| [ui-ux.md](ui-ux.md) | UI/UX 개선안, 시각 언어, 단계별 개선 (프로토타입: [design/prototype.html](design/prototype.html), 계약서 유형·마스크 편집·사용 기록 시안: [design/proposals/](design/proposals/)) |
+| [design/](design/) | UI 시안 HTML (프로토타입: [prototype.html](design/prototype.html), 계약서 유형·마스크 편집·사용 기록 시안: [proposals/](design/proposals/), 최종안은 b2) |
 | [ui-glossary.md](ui-glossary.md) | 화면 문구 용어 규칙(SCR·on-device·masking 등 대체어), 공유 방식 이름, 공통 문구 상수 위치 |
 | [evaluate.md](evaluate.md) | 실제 공개 계약서(ContractNLI, CUAD) 다운로드, 평가 스크립트 작성 규칙, 주입 탐지 평가 |
-| [hackathon.md](hackathon.md) | #BuildHybridAI 2026 해커톤 요구사항 / 심사 기준 / 제출 체크리스트 |
 | [devpost.md](devpost.md) | Devpost 제출용 영문 설명문 초안 |
