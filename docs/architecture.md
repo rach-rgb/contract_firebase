@@ -152,7 +152,7 @@ shared/
   schemas/                 # 응답 스키마 템플릿 (classify enum은 Pack에서 주입)
   packs/
     nda/
-      pack.json            # clauseTypes, clauseTypeDescriptions, issueCodes, issueDescriptions, issuesByClauseType, checkIds, checkDescriptions, perspectiveLines, gateError
+      pack.json            # clauseTypes, clauseTypeDescriptions, issueCodes, issueDescriptions, issuesByClauseType, checkIds, checkDescriptions, checkFindings, perspectiveLines, gateError
       prompts.json         # agent, agentStrict, classify, askDevice
       playbook.json        # 관점별(DISCLOSING / RECEIVING / MUTUAL) 권고 문구
     msa/

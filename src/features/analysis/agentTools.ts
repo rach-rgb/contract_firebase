@@ -11,6 +11,13 @@ const MAX_GET_CLAUSE = 4;
 const MAX_ASK_DEVICE = 3;
 
 export type AskDeviceAnswer = "YES" | "NO" | "UNCLEAR";
+/** One on-device answer to a check, kept so the Verifier can act on it. */
+export interface CheckAnswer {
+  clauseId: string;
+  checkId: string;
+  answer: AskDeviceAnswer;
+}
+
 export type AskDeviceFn = (
   rawText: string,
   checkId: string,
@@ -33,6 +40,8 @@ export interface ToolContext {
   log: ReceiptLog;
   /** Calls made so far in this run; the tools enforce their limits against these. */
   used: { getClause: number; askDevice: number };
+  /** Every answer the device gave in this run. */
+  checkAnswers: CheckAnswer[];
 }
 
 export interface ToolOutcome {
@@ -164,6 +173,7 @@ async function askDevice(args: Record<string, unknown>, ctx: ToolContext): Promi
 
   ctx.used.askDevice++;
   const answer = await ctx.askDevice(stripCanary(rawText, ctx.canary), checkId, remaining);
+  ctx.checkAnswers.push({ clauseId, checkId, answer });
   ctx.log.record({
     step: "ask_device",
     clauseId,

@@ -12,6 +12,7 @@ import {
 import type { PrivacyReceiptEntry } from "@/core/gatekeeper";
 import { getContractPack } from "@/core/packs";
 import type { Risk, RiskEvidence } from "@/core/types";
+import type { CheckAnswer } from "./agentTools";
 import { issueDescription, playbookPosition, playbookTexts } from "./playbook";
 
 const SEVERITY_RANK = Object.fromEntries(SEVERITIES.map((s, i) => [s, i])) as Record<
@@ -27,6 +28,8 @@ export interface ReviewCheck {
   rejected: number;
   /** On-device findings the cloud left out or replaced, added back. */
   restored: number;
+  /** Findings added or raised because the device answered YES to a check (see `checkFindings`). */
+  confirmed: number;
 }
 
 interface Claim {
@@ -150,6 +153,8 @@ export function localRisk(
  * - a claim that differs from the clause's on-device issue is kept only when that clause was
  *   actually inspected (masked text sent or checked on-device) and the issue fits its type;
  * - severity never drops below the on-device finding, and findings the model left out come back;
+ * - a YES the device gave to a check that names an issue (`checkFindings`) adds that issue to the
+ *   clause, or raises its severity, whatever the cloud wrote: the answer is local and trusted;
  * - clause names come from the local heading, never from the model.
  */
 export function verifyReview(
@@ -158,6 +163,7 @@ export function verifyReview(
     scrClauses: ScrClause[];
     perspective: Perspective;
     entries: PrivacyReceiptEntry[];
+    checkAnswers?: readonly CheckAnswer[];
     contractType?: string;
   },
 ): ReviewCheck {
@@ -209,6 +215,11 @@ export function verifyReview(
     });
   }
 
+  const confirmed = applyCheckAnswers(kept, rowsByClause, ctx.checkAnswers ?? [], {
+    perspective: ctx.perspective,
+    contractType,
+  });
+
   let restored = 0;
   for (const clause of ctx.scrClauses) {
     const key = `${clause.clauseId}|${clause.issueCode}`;
@@ -235,5 +246,55 @@ export function verifyReview(
       SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] ||
       (order.get(a.clauseId ?? "") ?? 0) - (order.get(b.clauseId ?? "") ?? 0),
   );
-  return { risks, rejected, restored };
+  return { risks, rejected, restored, confirmed };
+}
+
+/**
+ * Add or raise a risk for each YES the device gave to a check that names an issue. The issue must
+ * fit the clause's type, so a stray YES on an unrelated clause changes nothing. Returns how many
+ * risks changed.
+ */
+function applyCheckAnswers(
+  kept: Map<string, Risk>,
+  rowsByClause: ReadonlyMap<string, ScrClause[]>,
+  answers: readonly CheckAnswer[],
+  ctx: { perspective: Perspective; contractType: string },
+): number {
+  const pack = getContractPack(ctx.contractType);
+  let changed = 0;
+  for (const { clauseId, checkId, answer } of answers) {
+    const finding = answer === "YES" ? pack.checkFindings?.[checkId] : undefined;
+    const rows = rowsByClause.get(clauseId);
+    if (!finding || !rows || !(SEVERITIES as readonly string[]).includes(finding.severity))
+      continue;
+    if (!rows.some((r) => fitsClause(r, finding.issueCode, ctx.contractType))) continue;
+
+    const key = `${clauseId}|${finding.issueCode}`;
+    const severity = finding.severity as Severity;
+    const local = rows.find((r) => hasFinding(r) && r.issueCode === finding.issueCode);
+    const current =
+      kept.get(key) ??
+      (local
+        ? localRisk(local, ctx.perspective, ctx.contractType)
+        : {
+            clauseId,
+            issueCode: finding.issueCode,
+            clauseRef: rows[0].heading,
+            severity,
+            issue: issueDescription(finding.issueCode, ctx.contractType),
+            suggestion: playbookPosition(finding.issueCode, ctx.perspective, ctx.contractType),
+            evidence: "SCR" as RiskEvidence,
+          });
+    const next: Risk = {
+      ...current,
+      severity:
+        SEVERITY_RANK[severity] < SEVERITY_RANK[current.severity] ? severity : current.severity,
+      evidence: "ask_device",
+    };
+    if (!kept.has(key) || next.severity !== current.severity || current.evidence !== "ask_device") {
+      changed++;
+    }
+    kept.set(key, next);
+  }
+  return changed;
 }

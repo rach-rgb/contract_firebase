@@ -6,26 +6,21 @@
   },
   "nda": {
     "documents": 607,
-    "pass": 597,
-    "ambiguous": 10,
+    "pass": 602,
+    "ambiguous": 5,
     "block": 0
   },
   "otherContracts": {
     "documents": 510,
-    "pass": 122,
-    "ambiguous": 223,
+    "pass": 123,
+    "ambiguous": 222,
     "block": 165
   },
   "blockedNdas": [],
   "ambiguousNdas": [
     "contract-nli:234",
     "contract-nli:235",
-    "contract-nli:399",
-    "contract-nli:400",
-    "contract-nli:409",
-    "contract-nli:427",
     "contract-nli:446",
-    "contract-nli:523",
     "contract-nli:597",
     "contract-nli:623"
   ]
