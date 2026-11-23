@@ -135,7 +135,7 @@ flowchart TD
 | Nano 상태 (`deviceReady`) | 확인 필요 조항 (`HIGH` 위험 / `LOW`·`UNKNOWN` 확신도) | 실행 경로 |
 |---|---|---|
 | 준비됨 | 있음 (`needsClauseVerification === true`) | 클라우드 멀티턴(`ONLY_IN_CLOUD`) + `ask_device`, 시스템 프롬프트 `agentStrictAskDevice`(본문을 볼 수 없음, `get_clause` 없음). 클라우드 실패·타임아웃 시 온디바이스 예산 이내면 Nano 직접 리뷰(`createStrictOnDeviceModel`, 초기 SCR 텍스트만 전달)로 대체 |
-| 준비됨 | 없음, 온디바이스 예산 이내 | PR #28 `PREFER_IN_CLOUD` 단발 JSON 리뷰 (`onDeviceParams` 자동 전환) |
+| 준비됨 | 없음, 온디바이스 예산 이내 | `PREFER_IN_CLOUD` 단발 JSON 리뷰 (`onDeviceParams` 자동 전환) |
 | 준비됨 | 없음, 온디바이스 예산 초과 | 클라우드 단발 JSON 리뷰 (`ONLY_IN_CLOUD`) |
 | 없음 | 상관없음 | 클라우드 단발 JSON 리뷰 (`ONLY_IN_CLOUD`). 실패 시 로컬 SCR 결과 |
 

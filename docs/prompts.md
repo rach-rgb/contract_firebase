@@ -1,6 +1,6 @@
 # 프롬프트 / 출력 스키마
 
-모델·모드 결정은 [architecture.md](architecture.md) 참고. 프롬프트 본문은 PoC 후 확정한다.
+모델·모드 결정은 [architecture.md](architecture.md) 참고.
 
 - **언어**: 스키마의 `description`과 모델 출력은 영어로 한다. 분석·간이 분석 프롬프트에는 계약서 언어와 관계없이 영어로 응답하라고 명시한다. 단, 마스킹 개체의 `text`는 원문 그대로(번역 금지) 반환해야 치환할 수 있다.
 - 프롬프트 본문의 원본은 마스킹은 `shared/prompts.json`, 그 외는 `shared/packs/*/prompts.json`에, 스키마는 `shared/schemas/*.json`에 둔다. 이 문서는 설계 설명용이다.
