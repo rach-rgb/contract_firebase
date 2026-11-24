@@ -141,7 +141,10 @@ export const AppStage: React.FC = () => {
                 from={CUES.trace - APP_STAGE_FROM}
                 durationInFrames={SHOTS.s8.from + SHOTS.s8.dur - CUES.trace}
               >
-                <TraceColumn underlineAt={CUES.underline - CUES.trace} />
+                <TraceColumn
+                  boxUntil={CUES.traceEnd - CUES.trace}
+                  underlineAt={CUES.underline - CUES.trace}
+                />
               </Sequence>
               <Sequence
                 from={CUES.reticle - APP_STAGE_FROM}

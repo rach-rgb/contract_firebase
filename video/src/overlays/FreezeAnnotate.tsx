@@ -11,11 +11,11 @@ import { C, FONTS } from "../theme";
 
 const MARK = C.cloud; // marker = what goes online
 
-/** Region of the hidden first paragraph ([DATE_1] … [PARTY_2]) in the a6-review clip. */
-const CX = 1128;
-const CY = 652;
-const RX = 372 * 1.13;
-const RY = 54 * 1.55;
+/** Region of the hidden first paragraph ([DATE_1] … [PERSON_2]) in the a6-review clip. */
+const CX = 1185;
+const CY = 791;
+const RX = 452 * 1.1;
+const RY = 64 * 1.5;
 const SE = 2 / 3;
 
 const ringPath = (() => {
@@ -36,8 +36,8 @@ const ringPath = (() => {
 })();
 
 // Note in the empty column under the step list, three short lines.
-const NOTE_X = 290;
-const NOTE_Y = 450;
+const NOTE_X = 175;
+const NOTE_Y = 470;
 const NOTE_LH = 66;
 const NOTE_LINES = ["At most,", "the online AI", "sees this."];
 const NOTE_BOTTOM = NOTE_Y + NOTE_LINES.length * NOTE_LH;
@@ -227,8 +227,8 @@ export const FreezeAnnotate: React.FC<{ len: number }> = ({ len }) => {
         <div
           style={{
             position: "absolute",
-            left: 44,
-            top: 104,
+            left: NOTE_X,
+            top: NOTE_Y - 76,
             display: "flex",
             alignItems: "center",
             gap: 12,

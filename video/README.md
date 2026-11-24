@@ -12,7 +12,7 @@ npm run dev     # 미리 보기. 장면별 클립·효과음·음성 파일이 �
 
 - 필요한 것: Node.js 20 이상, 렌더할 때 인터넷(첫 렌더에 Remotion용 Chrome을 받고, 글꼴을 Google Fonts에서 받는다).
 - `public/clips/`(녹화본에서 잘라 둔 장면별 클립)는 저장소에 들어 있다. 녹화 구간을 바꿀 때만 원본 녹화와 ffmpeg가 필요하다.
-- 원본 녹화(`A.mp4`, `B.mp4`, 107 MB)는 git에 넣지 않고 Google Drive로 받아 `video/recordings/`에 둔다. 다른 위치면 `VIDEO_SRC_DIR` 환경 변수로 지정한다. 그다음 `npm run clips`(전체) 또는 `npm run clips -- <클립 id>`.
+- 원본 녹화(`A.mp4`, `C.mp4`, 2026-11-23 녹화, 약 104 MB. `B.mp4`는 편집에 쓰지 않음)는 git에 넣지 않고 Google Drive로 받아 `video/recordings/`에 둔다. 다른 위치면 `VIDEO_SRC_DIR` 환경 변수로 지정한다. 그다음 `npm run clips`(전체) 또는 `npm run clips -- <클립 id>`.
 - ffmpeg가 PATH에 없으면 `FFMPEG` 환경 변수에 실행 파일 경로를 넣는다.
 - `out/`(렌더 결과)은 git에 넣지 않는다.
 
@@ -35,7 +35,7 @@ scripts/export-srt.mjs 자막을 SRT로 내보낸다
 src/timeline.ts       편집의 단일 기준: 장면 순서·길이, 녹화 구간, 자막, 효과 시점, 효과음
 src/theme.ts          색, 글꼴, 녹화 카드 위치
 src/Film.tsx          장면을 순서대로 놓고 자막과 효과음을 얹는다
-src/scenes/           장면 컴포넌트 (S1Scan, S1bTitle, S2Hybrid, AppStage, S8bCard, S10Outro)
+src/scenes/           장면 컴포넌트 (S1Scan, S1bTitle, S2Hybrid, AppStage, S8cProof, S8bCard, S10Outro)
 src/overlays/         녹화 위에 얹는 효과 (FreezeAnnotate, TraceColumn, ReticleLock)
 src/components/       녹화 재생, 자막, 아이콘
 src/lib/              video-shotcraft 공용 도구 (Polish, Look: 원본 그대로 복사)
@@ -50,7 +50,7 @@ public/audio/sfx/     효과음(Freesound CC0)과 출처·분석 기록
 - **녹화 구간 바꾸기**: `clips.json`의 `start`/`end`/`speed`를 고치고 `npm run clips -- <클립 id>`로 그 클립만 다시 만든다. 클립 길이(프레임)가 바뀌면 `timeline.ts`의 그 장면 `segs`의 `to`도 맞춘다.
 - **장면 길이 바꾸기**: `segs`나 `dur`만 고치면 뒤 장면, 자막, 효과 시점, 효과음 위치가 함께 밀린다(모두 `SHOTS`에서 계산).
 - **녹화를 다시 찍었을 때**: 새 파일을 같은 이름으로 두고 `clips.json` 시각을 맞춘 뒤 `npm run clips`. 효과가 화면 요소를 가리키는 좌표(`overlays/*.tsx` 위쪽 상수, 클립 1920×1080 기준)는 새 녹화의 프레임을 뽑아 다시 잰다.
-- **액자 색 바뀌는 순간**: `timeline.ts`의 `CUES.flipToOnline`(Send 클릭), `CUES.flipToDevice`(배지가 뜨는 프레임). 상수 `S9_BADGE_AT` 등으로 조정한다.
+- **액자 색 바뀌는 순간**: `timeline.ts`의 `CUES.flipToOnline`(테이크 A의 Send 클릭), `CUES.flipToDevice`(테이크 C에서 "Reviewed on this device" 배지가 뜨는 프레임). 상수 `S7_SEND_AT`, `C9_BADGE_AT`으로 조정한다.
 - **효과음**: `public/audio/sfx/`에 파일을 두면 `timeline.ts`의 `SFX` 표대로 들어간다. 파일이 없으면 그 효과음만 빠지고 렌더는 된다. 출처·라이선스는 `public/audio/sfx/FREESOUND-CREDITS.md`와 `audio-manifest.json`에 있다(스킬의 `sfx-source.py get`이 만든다).
 
 ## 내레이션 (영어 음성 버전)

@@ -8,10 +8,10 @@ import { alpha } from "../lib/Look";
 import { EASE, ramp } from "../lib/Polish";
 import { C } from "../theme";
 
-/** "Checked" column of the Clauses reviewed table. */
-const BOX = { x: 1620, y: 145, w: 216, h: 622, r: 16 };
-/** Under "Clause topics only." in the privacy summary. */
-const UL = { x: 1334, y: 1010, w: 194 };
+/** "Checked" column of the Clauses reviewed table (held frame 320). */
+const BOX = { x: 1516, y: 304, w: 214, h: 766, r: 16 };
+/** Under the first line of "Clause topics and 3 yes/no answers…" in the privacy summary. */
+const UL = { x: 1212, y: 813, w: 456 };
 const UL_PATH = "M4,14 C70,6 150,18 230,9 S290,10 300,8";
 const PEN = 0.04;
 const INK = C.ink;
@@ -61,8 +61,13 @@ const rrPoint = (
   return [x + r, y];
 };
 
-export const TraceColumn: React.FC<{ underlineAt: number }> = ({ underlineAt }) => {
+/** `boxUntil`: the recording is held until then; the outline fades before the page scrolls on. */
+export const TraceColumn: React.FC<{ boxUntil: number; underlineAt: number }> = ({
+  boxUntil,
+  underlineAt,
+}) => {
   const f = useCurrentFrame();
+  const boxOp = 1 - ramp(f, boxUntil - 6, 6, EASE.out);
   const clamp = { extrapolateLeft: "clamp" as const, extrapolateRight: "clamp" as const };
   const p = interpolate(f, [0, 40], [0, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) });
   const flash = f < 42 ? ramp(f, 40, 2, EASE.linear) : 1 - ramp(f, 42, 6, EASE.out);
@@ -82,7 +87,13 @@ export const TraceColumn: React.FC<{ underlineAt: number }> = ({ underlineAt }) 
       <svg
         width={BOX.w}
         height={BOX.h}
-        style={{ position: "absolute", left: BOX.x, top: BOX.y, overflow: "visible" }}
+        style={{
+          position: "absolute",
+          left: BOX.x,
+          top: BOX.y,
+          overflow: "visible",
+          opacity: boxOp,
+        }}
       >
         <rect
           x={0}

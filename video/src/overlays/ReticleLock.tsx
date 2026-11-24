@@ -1,14 +1,14 @@
 // Scene 9 — fui-hud-moves · reticle-lock-on, adapted from demos/effects/fui-hud-moves/ReticleLockOn.tsx.
 // Four L corners fly in from bottom-right, overshoot (2.2 → 0.94) and bite onto the result title and
 // its "Reviewed on this device" badge; a label pops above. Demo timings shifted so the fly-in starts
-// at local frame 0 (lock at 32). Coordinates are b9-send clip pixels (1920×1080).
+// at local frame 0 (lock at 32). Coordinates are c9-send clip pixels (1920×1080).
 import React from "react";
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from "remotion";
 import { EASE, FONT, SpeedBlur, mix, ramp } from "../lib/Polish";
 import { C, FONTS } from "../theme";
 
 /** "Analysis" title + "Reviewed on this device" badge. */
-const T = { x: 688, y: 96, w: 432, h: 66 };
+const T = { x: 660, y: 128, w: 512, h: 64 };
 const PAD = 16;
 const TCX = T.x + T.w / 2;
 const TCY = T.y + T.h / 2;

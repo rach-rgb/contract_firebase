@@ -16,9 +16,11 @@ export type ClipId =
   | "a6-review"
   | "a7-hybrid"
   | "a8-result"
-  | "b9-topics"
-  | "b9-send"
-  | "b9-summary";
+  | "c9-setup"
+  | "c9-upload"
+  | "c9-hiding"
+  | "c9-send"
+  | "c9-summary";
 
 /** Play clip frames [from, to), or hold one clip frame for `hold` frames. Clip frames are 30fps. */
 export type Seg =
@@ -39,16 +41,46 @@ type SceneDef = {
 };
 
 export type SceneId =
-  "s0" | "s1" | "s1b" | "s2" | "s3" | "s4" | "s5" | "s6" | "s7" | "s8" | "s8b" | "s9" | "s10";
+  | "s0"
+  | "s1"
+  | "s1b"
+  | "s2"
+  | "s3"
+  | "s4"
+  | "s5"
+  | "s6"
+  | "s7"
+  | "s8"
+  | "s8c"
+  | "s8b"
+  | "s9"
+  | "s10";
 
 export const segLength = (s: Seg) => ("hold" in s ? s.hold : s.to - s.from);
 
 // Scene 6 freeze point (a6-review clip frame): just after switching back to "Hidden version".
-const S6_FREEZE_AT = 375;
+const S6_FREEZE_AT = 350;
 const S6_FREEZE_LEN = 90;
-// Scene 9: b9-send frame where the "Reviewed on this device" badge appears, and how long to hold it.
-const S9_BADGE_AT = 251;
-const S9_HOLD = 60;
+// Scene 7: a7-hybrid frame of the "Send for analysis" click.
+const S7_SEND_AT = 24;
+// Scene 8: a8-result frames held for the column trace and for the privacy-summary underline.
+const S8_TRACE_AT = 320;
+const S8_TRACE_HOLD = 45;
+const S8_END = 414;
+const S8_END_HOLD = 60;
+// Scene 9 (take C, the online AI can't be reached): clip lengths, the Send click and the frame
+// where "Reviewed on this device" appears in c9-send, and the holds for the reticle and the summary.
+const C9_SETUP = 84;
+const C9_UPLOAD = 150;
+const C9_HIDING = 120;
+const C9_SEND = 330;
+const C9_SEND_AT = 100;
+const C9_BADGE_AT = 276;
+const C9_BADGE_HOLD = 30;
+const C9_SUMMARY = 90;
+const C9_SUMMARY_HOLD = 45;
+const C9_BEFORE_SEND = C9_SETUP + C9_UPLOAD + C9_HIDING;
+const C9_BADGE = C9_BEFORE_SEND + C9_BADGE_AT;
 
 const DEFS: SceneDef[] = [
   { id: "s0", kind: "mg", dur: 90, captions: [] },
@@ -81,25 +113,25 @@ const DEFS: SceneDef[] = [
   {
     id: "s3",
     kind: "app",
-    segs: [{ clip: "a3-setup", from: 0, to: 300 }],
-    captions: [[30, 300, "It runs in Chrome. Private analysis on this device is ready."]],
+    segs: [{ clip: "a3-setup", from: 0, to: 180 }],
+    captions: [[20, 180, "It runs in Chrome. Private analysis on this device is ready."]],
   },
   {
     id: "s4",
     kind: "app",
-    segs: [{ clip: "a4-upload", from: 0, to: 420 }],
+    segs: [{ clip: "a4-upload", from: 0, to: 396 }],
     captions: [
-      [0, 210, "Pick the contract type and your side of the deal."],
-      [210, 420, "Load a sample NDA. It's read inside the browser."],
+      [0, 198, "Pick the contract type and your side of the deal."],
+      [198, 396, "Load a sample NDA. It's read inside the browser."],
     ],
   },
   {
     id: "s5",
     kind: "app",
-    segs: [{ clip: "a5-hiding", from: 0, to: 420 }],
+    segs: [{ clip: "a5-hiding", from: 0, to: 389 }],
     captions: [
-      [0, 210, "Hiding runs only on this device. Nothing goes online."],
-      [210, 420, "Built-in rules catch the obvious. Automatic checks find the rest."],
+      [0, 195, "Hiding runs only on this device. Nothing goes online."],
+      [195, 389, "Built-in rules catch the obvious. Automatic checks find the rest."],
     ],
   },
   {
@@ -108,32 +140,50 @@ const DEFS: SceneDef[] = [
     segs: [
       { clip: "a6-review", from: 0, to: S6_FREEZE_AT },
       { clip: "a6-review", at: S6_FREEZE_AT, hold: S6_FREEZE_LEN },
-      { clip: "a6-review", from: S6_FREEZE_AT, to: 510 },
+      { clip: "a6-review", from: S6_FREEZE_AT, to: 555 },
     ],
     captions: [
-      [0, 210, "Before anything is sent, see exactly what the online AI reads."],
-      [210, S6_FREEZE_AT, "Switch to Original to check. Only you see it."],
-      [S6_FREEZE_AT + S6_FREEZE_LEN, 600, "Missed something? Type it, and it's hidden too."],
+      [0, 240, "Before anything is sent, see exactly what the online AI reads."],
+      [240, S6_FREEZE_AT, "Switch to Original to check. Only you see it."],
+      [S6_FREEZE_AT + S6_FREEZE_LEN, 645, "Missed something? Type it, and it's hidden too."],
     ],
   },
   {
     id: "s7",
     kind: "app",
-    segs: [{ clip: "a7-hybrid", from: 0, to: 720 }],
+    segs: [
+      { clip: "a7-hybrid", from: 0, to: 318 },
+      { clip: "a7-hybrid", at: 317, hold: 62 },
+    ],
     captions: [
-      [40, 270, "Only clause topics go to the online AI."],
-      [270, 495, "For risky clauses, it asks this device a yes/no question."],
-      [495, 720, "Private analysis reads the original here and answers YES or NO."],
+      [S7_SEND_AT, 104, "Only clause topics go to the online AI."],
+      [104, 236, "For risky clauses, it asks this device a yes/no question."],
+      [236, 380, "Private analysis reads the original here and answers YES or NO."],
     ],
   },
   {
     id: "s8",
     kind: "app",
-    segs: [{ clip: "a8-result", from: 0, to: 600 }],
+    segs: [
+      { clip: "a8-result", from: 0, to: S8_TRACE_AT },
+      { clip: "a8-result", at: S8_TRACE_AT, hold: S8_TRACE_HOLD },
+      { clip: "a8-result", from: S8_TRACE_AT, to: S8_END },
+      { clip: "a8-result", at: S8_END - 1, hold: S8_END_HOLD },
+    ],
     captions: [
-      [0, 300, "Each risk shows its evidence and a suggested change."],
-      [300, 470, "Every clause shows where it was checked."],
-      [470, 600, "The privacy summary records exactly what went online."],
+      [0, 170, "Each risk shows its evidence and a suggested change."],
+      [170, 365, "Every clause shows where it was checked."],
+      [365, 519, "The privacy summary records exactly what went online."],
+    ],
+  },
+  {
+    id: "s8c",
+    kind: "mg",
+    dur: 460,
+    captions: [
+      [0, 180, "Tested on 1,117 real public contracts, not just samples."],
+      [180, 315, "No normal contract was wrongly stopped. No NDA was blocked."],
+      [315, 460, "Names left in the text: 78% before, 1% after."],
     ],
   },
   {
@@ -147,15 +197,31 @@ const DEFS: SceneDef[] = [
     id: "s9",
     kind: "app",
     segs: [
-      { clip: "b9-topics", from: 0, to: 180 },
-      { clip: "b9-send", from: 0, to: 285 },
-      { clip: "b9-send", at: 284, hold: S9_HOLD },
-      { clip: "b9-summary", from: 0, to: 135 },
+      { clip: "c9-setup", from: 0, to: C9_SETUP },
+      { clip: "c9-upload", from: 0, to: C9_UPLOAD },
+      { clip: "c9-hiding", from: 0, to: C9_HIDING },
+      { clip: "c9-send", from: 0, to: C9_SEND },
+      { clip: "c9-send", at: C9_SEND - 1, hold: C9_BADGE_HOLD },
+      { clip: "c9-summary", from: 0, to: C9_SUMMARY },
+      { clip: "c9-summary", at: C9_SUMMARY - 1, hold: C9_SUMMARY_HOLD },
     ],
     captions: [
-      [0, 180, "Topics only: the contract's wording never leaves the device."],
-      [180, 180 + S9_BADGE_AT, "Now we're offline. The review continues on this device."],
-      [180 + S9_BADGE_AT, 660, "Clearly labeled, with the same checks."],
+      [
+        0,
+        C9_SETUP + C9_UPLOAD,
+        "Now the online AI can't be reached. Same contract, same settings.",
+      ],
+      [C9_SETUP + C9_UPLOAD, C9_BEFORE_SEND + C9_SEND_AT, "Hiding still runs only on this device."],
+      [
+        C9_BEFORE_SEND + C9_SEND_AT,
+        C9_BADGE,
+        "The request fails, so private analysis reviews it here.",
+      ],
+      [
+        C9_BADGE,
+        C9_BEFORE_SEND + C9_SEND + C9_BADGE_HOLD + C9_SUMMARY + C9_SUMMARY_HOLD,
+        "Clearly labeled, and the wording never left this device.",
+      ],
     ],
   },
   {
@@ -184,23 +250,24 @@ export const TOTAL = SCENES.reduce((n, s) => n + s.dur, 0);
 
 /** Absolute frame cue points for effects. */
 export const CUES = {
-  /** Data-location frame grows in. */
+  /** Data-location frame grows in (scene 3 teal; scene 9 indigo, still in the online stretch). */
   frameIn: [SHOTS.s3.from, SHOTS.s9.from],
-  /** Frame flips teal → indigo on the "Send for analysis" click (a7-hybrid frame 30). */
-  flipToOnline: SHOTS.s7.from + 30,
-  /** Frame flips indigo → teal when "Reviewed on this device" appears. */
-  flipToDevice: SHOTS.s9.from + 180 + S9_BADGE_AT,
+  /** Frame flips teal → indigo on take A's "Send for analysis" click. */
+  flipToOnline: SHOTS.s7.from + S7_SEND_AT,
+  /** Frame flips indigo → teal when take C shows "Reviewed on this device". */
+  flipToDevice: SHOTS.s9.from + C9_BADGE,
   /** Scene 6 freeze-annotate starts. */
   freeze: SHOTS.s6.from + S6_FREEZE_AT,
   freezeLen: S6_FREEZE_LEN,
-  /** Scene 8: trace around the "Checked" column, then underline the privacy value. */
-  trace: SHOTS.s8.from + 450,
-  underline: SHOTS.s8.from + 522,
-  /** Scene 9: reticle locks onto the "Reviewed on this device" badge. */
-  reticle: SHOTS.s9.from + 180 + S9_BADGE_AT + 6,
-  reticleEnd: SHOTS.s9.from + 180 + 285 + S9_HOLD,
-  /** Scene 9: the "offline" chip in the frame band. */
-  offline: [SHOTS.s9.from + 180, SHOTS.s9.from + SHOTS.s9.dur] as [number, number],
+  /** Scene 8: trace the "Checked" column while the frame is held, then underline the privacy value. */
+  trace: SHOTS.s8.from + S8_TRACE_AT + 2,
+  traceEnd: SHOTS.s8.from + S8_TRACE_AT + S8_TRACE_HOLD,
+  underline: SHOTS.s8.from + S8_TRACE_AT + S8_TRACE_HOLD + (S8_END - S8_TRACE_AT) + 2,
+  /** Scene 9: reticle locks onto the "Analysis · Reviewed on this device" title. */
+  reticle: SHOTS.s9.from + C9_BADGE + 6,
+  reticleEnd: SHOTS.s9.from + C9_BEFORE_SEND + C9_SEND + C9_BADGE_HOLD,
+  /** Scene 9: the online AI can't be reached for the whole take ("ONLINE" crossed out + chip). */
+  offline: [SHOTS.s9.from, SHOTS.s9.from + SHOTS.s9.dur] as [number, number],
 } as const;
 
 /** Absolute captions for the overlay. */

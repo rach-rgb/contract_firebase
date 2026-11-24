@@ -53,7 +53,7 @@ video-shotcraft 스킬의 공동 제작 모드로 만든다. 아래는 사용자
 |---|---|---|---|
 | M1 | 계약서 원문은 기기를 떠나지 않는다 | 온디바이스 마스킹, "Hidden version / Original" 토글, Privacy summary | Quality of the Idea, Potential Impact |
 | M2 | 기기와 클라우드가 대화하며 분석한다 | 클라우드 에이전트가 `ask_device`로 기기에 확인을 요청함(진행 배너 "Checking a clause on this device"), 결과의 "Clauses reviewed" 표에 조항별 확인 위치가 남음 | **Technological Implementation** |
-| M3 | 클라우드가 실패해도 답을 준다 | Offline 상태로 "Topics only" 분석 → "Reviewed on this device" | Technological Implementation, Design |
+| M3 | 클라우드가 실패해도 답을 준다 | 온라인 AI에 닿지 않는 상태(테이크 C)로 분석 → "Analysis · Reviewed on this device", Privacy summary "Reviewed by: This device" | Technological Implementation, Design |
 
 M2가 이 앱만의 차별점이다(단순 "온디바이스 우선, 실패 시 클라우드"가 아니라 클라우드가 기기를 도구로 호출함). 시간이 모자라도 M2와 M3 장면은 줄이지 않는다.
 
@@ -61,30 +61,39 @@ M2가 이 앱만의 차별점이다(단순 "온디바이스 우선, 실패 시 �
 
 편집 프로젝트는 [video/](../video/README.md)에 있다. 장면 길이, 녹화 구간, 자막, 효과 시점, 효과음 위치는 모두 `video/src/timeline.ts` 한 곳에서 정하고 나머지는 거기서 계산한다. 녹화본 자르기는 `video/clips.json`과 `npm run clips`로 다시 만들 수 있다. 수정 방법은 video/README.md의 "자주 하는 수정"을 따른다.
 
-실제 녹화에 맞춰 조정하고 독립 최종 점검(2026-11-20)을 반영한 결과 현재 길이는 **5025f = 2:47.5**다(영어 음성 버전에서 문장이 들어가도록 장면 1을 2초 늘리고 장면 8 자막 경계를 옮김). 음성 버전 `out/demo-voice.mp4`는 같은 타임라인에 Kokoro TTS 음성을 얹는다(video/README.md "내레이션"). 아래 분镜의 프레임 번호는 설계 당시 값이며, 편집 기준은 `timeline.ts`다.
+2026-11-23 새 녹화(테이크 A·C, localhost)로 다시 편집했다. 현재 길이는 **5213f = 2:53.8**다. 음성 버전 `out/demo-voice.mp4`는 같은 타임라인에 Kokoro TTS 음성을 얹는다(video/README.md "내레이션"). 아래 분镜의 프레임 번호는 설계 당시 값이며, 편집 기준은 `timeline.ts`다.
 
 | 장면 | 프레임 | 녹화 구간 |
 |---|---|---|
-| 1 · 1b · 2 | 0–870 | — |
-| 3 | 870–1170 | A 0:00–0:10 |
-| 4 | 1170–1590 | A 0:13–0:28 (×1.07) |
-| 5 | 1590–2010 | A 0:28–0:51 (×1.64) |
-| 6 | 2010–2610 | A 0:51–1:08, 1:03.5에서 90f 정지 |
-| 7 | 2610–3330 | A 1:17.7–1:41.7, 2640에서 액자 남색 |
-| 8 | 3330–3930 | A 1:43–2:09 (×1.3, 다운로드 알림을 피해 오른쪽을 조금 잘라 냄) |
-| 8b | 3930–4035 | — (3.5초: 문장을 읽을 시간) |
-| 9 | 4035–4695 | B 0:18–0:27 (×1.5), 0:46–0:59.3 (×1.4) + 배지에서 60f 정지, 1:04–1:08.5. 4466에서 액자 청록 |
-| 10 | 4695–5025 | — |
+| 0 · 1 · 1b · 2 | 0–960 | — |
+| 3 | 960–1140 | A 0:00–0:06 |
+| 4 | 1140–1536 | A 0:12–0:28.5 (×1.25) |
+| 5 | 1536–1925 | A 0:28.5–0:54.4 (×2) |
+| 6 | 1925–2570 | A 0:54.5–1:13, 1:06.2(Hidden version으로 돌아온 직후)에서 90f 정지 |
+| 7 | 2570–2950 | A 1:17–1:27.6 + Analysis 첫 화면에서 62f 정지(음성이 들어갈 시간), 2594(Send 클릭)에서 액자 남색 |
+| 8 | 2950–3469 | A 1:27.4–1:41.2. "Clauses reviewed" 표에서 45f, 끝(Privacy summary)에서 60f 정지 |
+| 8c | 3469–3929 | — (실제 계약서 1,117건 검증, 음성이 들어가도록 460f) |
+| 8b | 3929–4034 | — |
+| 9 | 4034–4883 | C 0:00–0:02.8, 0:06–0:16 (×2), 0:16–0:32 (×4), 0:32–0:48.5 (×1.5) + 30f 정지, 0:56.5–0:59.5 + 45f 정지. 액자는 남색으로 다시 자라고("ONLINE" 취소선 + OFFLINE 칩), 4664("Reviewed on this device")에서 청록 |
+| 10 | 4883–5213 | — |
 
 최종 점검을 반영해 바꾼 것:
 
 - 자막 글자를 56px로 키웠다(aesthetic-rules의 읽는 글자 기준). 줄이 길면 한 줄에 들어가도록 조금 줄인다.
 - 온라인 AI가 받는 것을 화면끼리 일치시켰다. 장면 6 정지 주석은 "At most, the online AI sees this.", 장면 2 둘째 자막은 "The online AI reads clause topics, never your raw wording."
-- 장면 8b를 60f → 105f로 늘리고, 카드가 사라질 때 종이 배경은 남겨 다음 장면과 겹치지 않게 했다. 아래 문구는 "WORKS OFFLINE".
-- 장면 9에서 오프라인이지만 아직 답이 오기 전에는 액자 라벨 "ONLINE"에 취소선을 긋고 "OFFLINE" 칩을 붙인다.
+- 장면 8b를 60f → 105f로 늘리고, 카드가 사라질 때 종이 배경은 남겨 다음 장면과 겹치지 않게 했다.
 - 장면 10 엔딩 카드가 카메라가 도착하는 동안 미리 떠오르게 해 빈 화면 구간을 없앴다.
 - SRT에 제목 카드 문구(장면 1b, 8b, 엔딩)를 함께 넣었다.
 - 남은 권장 사항: 장면 8·9 증거 글자 확대(punch-in), 장면 7 자막 시점에 기기 확인을 보여 주는 표시.
+
+2026-11-23 새 녹화로 바꾼 것:
+
+- 녹화가 localhost, 브라우저 줌 100%, 창 모드라 위쪽 Chrome 막대와 아래쪽 Debug 막대가 찍혔다. 기본 자르기 영역을 x 442, y 182, 2880×1620으로 바꿔 둘 다 빼고 앱 열만 남겼다(`b9-summary`만 y 398로 내려 Privacy summary가 화면 가운데 오게 함).
+- 장면 9는 테이크 C(온라인 AI에 닿지 않는 경우)로 만들었다. 녹화 중에는 dev 서버 전용 임시 flag가 페이지의 다른 출처 요청을 모두 네트워크 끊김처럼 실패시켰다(2026-11-19에 탭 요청을 막아 시험한 것과 같은 효과, 녹화 뒤 코드에서 제거). 테이크 C는 대본과 달리 "Topics + masked text" 그대로 찍혔다. 클라우드가 답하지 못하면 어느 모드든 기기가 리뷰하므로 결과는 같고, 테이크 A와 같은 설정에서 온라인 AI만 사라진 비교가 된다. 그래서 장면 9 첫 자막을 "Now the online AI can't be reached. Same contract, same settings."로 했다. 화면만으로는 오프라인인지 알 수 없어 액자 라벨에 "ONLINE" 취소선과 OFFLINE 칩을 장면 내내 둔다.
+- 테이크 B(기기에서 비공개 분석을 못 하는 경우: "not available" → Topics only)도 찍었지만, 해커톤 요건("클라우드 실패 시 fallback 장면")과 SDK의 `PREFER_IN_CLOUD` → 온디바이스 대체에 맞는 테이크 C를 M3로 쓰고 B는 쓰지 않는다.
+- 액자 색 바꿈은 원래 설계대로 두 번이다: 테이크 A의 "Send for analysis" 클릭(청록→남색), 테이크 C의 "Reviewed on this device" 배지(남색→청록). 배지에 `reticle-lock-on` 괄호가 맞물리고 라벨 "Answered on this device · OFFLINE".
+- 장면 7: 분석이 10초 만에 끝나 380f(마지막 62f는 정지)로 줄었다. Initial screening 중 "Clauses reviewed" 표의 Checked 열("Reviewed")이 보인다.
+- 장면 8: 결과 화면을 스크롤하며 찍혀서 "Checked" 열 둘레를 그리는 동안(45f)과 Privacy summary 밑줄(60f) 동안 화면을 멈춘다. "How this was analyzed"를 펼친 부분(개발자 용어가 보임)은 쓰지 않았다.
 
 ## 최종 분镜 (설계: 5070f = 2:49 @30fps)
 
@@ -102,9 +111,10 @@ M2가 이 앱만의 차별점이다(단순 "온디바이스 우선, 실패 시 �
 | 6 | 1950–2700 (1:05–1:30) | 검토 (M1) | SC | 녹화 A 0:51–1:07 순서대로: Hidden version(1950–2100) → "Original"로 전환(2100–2250) → `freeze-annotate`(2250–2408, 정지 67f): "Hidden version"으로 되돌린 직후(A 1:03) 화면이 멈추고, 마커가 label(`[PARTY_1]` 등) 둘레를 원으로 그림 + 주석 "This is all the online AI gets." → 다시 재생. 이어 "Or type text to hide"로 "Discloser"를 숨김(A 1:05–1:07). label 팝오버는 녹화하지 않아 쓰지 않는다 | 1950–2100 "Before anything is sent, see exactly what the online AI reads." · 2100–2250 "Switch to Original to check. Only you see it." · 2408–2700 "Missed something? Type it, and it's hidden too." |
 | 7 | 2700–3420 (1:30–1:54) | 하이브리드 분석 (M2) | SC | **액자 색 바꿈 ①**: "Send for analysis" 클릭 프레임(≈2730)에 액자가 청록→남색으로 같은 프레임에 바뀜 + 3f 흰 섬광 + 두께 반동 + 라벨 "ONLINE". 이어 기기 결과 "Initial screening"(진행 배너 "Review in progress…")이 먼저 뜨고 13~23초 뒤 클라우드 결과 "Analysis"로 바뀌는 과정을 녹화. 진행 배너에 잠깐 뜨는 "Checking a clause on this device"(`ask_device` 단계)를 반드시 잡는다 | 2760–3000 "Only clause topics go to the online AI." · 3000–3210 "For risky clauses, it asks this device a yes/no question." · 3210–3420 "Private analysis reads the original here and answers YES or NO." |
 | 8 | 3420–4020 (1:54–2:14) | 결과 | SC | "Risks to review"(근거 배지 "Confirmed in the clause" / "Based on clause topic")를 보여 준 뒤 "Clauses reviewed" 표를 펼침. `draw-svg-trace`(3540–3672): 먹선이 표의 "Checked" 열("On this device" / "Online") 둘레를 한 바퀴 그림. 이어 Privacy summary의 "Sent to the online AI" 값("Clause topics, plus the text of 1 of 5 clauses…")에 밑줄 변형(3840–3858) | 3420–3620 "Each risk shows its evidence and a suggested change." · 3620–3820 "Every clause shows where it was checked." · 3820–4020 "The privacy summary records exactly what went online." |
-| 8b | 4020–4080 (2:14–2:16) | 숨 고르기 | MG | `paper-title-card`: "If the online AI can't answer, *this device does.*" (강조 단어 청록, 55f + 5f 페이드) | (카드가 자막 역할) |
-| 9 | 4080–4740 (2:16–2:38) | 대체 경로 (M3) | SC | 남색 액자가 다시 자라며 시작. Upload에서 "Topics only" 선택 → (점프 컷) Send 직전 DevTools Offline 전환 한 컷 → "Send for analysis". **액자 색 바꿈 ②**: 결과 제목 옆에 "Reviewed on this device" 배지가 뜨는 프레임에 남색→청록 + 라벨 "ON THIS DEVICE"(리허설에서 Offline 후 약 13초). 그 배지에 `reticle-lock-on` 괄호가 맞물림(≈4600). 끝에 Privacy summary "Reviewed by: This device · Clause topics only. The wording of your contract stayed on this device." | 4080–4260 "Topics only: the contract's wording never leaves the device." · 4260–4500 "Now we're offline. The review continues on this device." · 4500–4740 "Clearly labeled, with the same checks." |
-| 10 | 4740–5070 (2:38–2:49) | 엔딩 | SC → MG | `line-carry-transition`: 액자의 아래 띠가 8px 선으로 가늘어지며 화면 밖으로 뻗고(4740–4790), 카메라가 선을 따라 옆으로 이동(56f), 선이 엔딩의 청록\|남색 경계선이 되며 자리 잡음(≈4880). 이어 f3 엔딩: 로고, 문구, URL. 마지막 로고 정지 ≥1s(5040–5070 포함 ≥40f 정지) | (엔딩 카드가 자막 역할) |
+| 8c | (8 뒤, 460f) | 실제 계약서 검증 | MG | 종이 배경, 액자 없음. 장면 1의 스캔선을 되살려 점 1,117개(계약서 1건 = 점 1개)를 훑으며 카운터 `0 → 1,117`("REAL PUBLIC CONTRACTS"), 점은 청록으로 채워짐(6–62f). 이어 원장 3줄이 순서대로 찍힘: `Normal contracts wrongly stopped 78 → 0`(180f), `NDAs wrongly blocked 8 → 0`(218f), `Party names left in the text 78% → 1%`(315f, 막대가 줄어듦). 380f에 출처 줄 "ContractNLI 607 NDAs · CUAD 510 contracts · CC BY 4.0 / Counts only. No contract text is shown."(`video/src/scenes/S8cProof.tsx`). 수치는 모두 `eval/results/*.json`([evaluate.md](evaluate.md)): 오탐 `injection-false-positives`(1,117건), NDA 차단 `nda-gate`(607건), 당사자명 유출 `masking`(CUAD 882명). 효과음 없음. 재현율이 낮은 항목(주입 탐지 0.5, 반환·파기 0.16)은 영상에 넣지 않고 텍스트 설명에서 한계로 밝힌다. 장면 9 뒤가 아니라 8 뒤에 둔 이유: 장면 10이 장면 9의 마지막 녹화 프레임에서 이어지는 전환이라 그 사이에 넣으면 끊긴다 | 0–180 "Tested on 1,117 real public contracts, not just samples." · 180–315 "No normal contract was wrongly stopped. No NDA was blocked." · 315–460 "Names left in the text: 78% before, 1% after." |
+| 8b | 4020–4080 (2:14–2:16) | 숨 고르기 | MG | `paper-title-card`: "If the online AI can't answer, *this device does.*" (강조 단어 청록, 아래 "WORKS OFFLINE") | (카드가 자막 역할) |
+| 9 | 4080–4740 (2:16–2:38) | 대체 경로 (M3) | SC | 테이크 C. 남색 액자가 다시 자라며 시작하고 라벨 "ONLINE"에 취소선 + OFFLINE 칩. Setup "ready" → Check a contract(Receiving, Topics + masked text) → 숨기기(빠르게) → Check before sending → "Send for analysis" → Initial screening → **액자 색 바꿈 ②**: "Analysis · Reviewed on this device" 배지가 뜨는 프레임에 남색→청록 + 라벨 "ON THIS DEVICE", 배지에 `reticle-lock-on`. 끝에 Clauses reviewed(전부 "On this device")와 Privacy summary "Reviewed by: This device · Clause topics only. The wording of your contract stayed on this device." | "Now the online AI can't be reached. Same contract, same settings." · "Hiding still runs only on this device." · "The request fails, so private analysis reviews it here." · "Clearly labeled, and the wording never left this device." |
+| 10 | 4740–5070 (2:38–2:49) | 엔딩 | SC → MG | `line-carry-transition`: 액자의 아래 띠가 8px 선으로 가늘어지며 화면 밖으로 뻗고(4740–4790), 카메라가 선을 따라 옆으로 이동(56f), 선이 엔딩의 청록\|남색 경계선이 되며 자리 잡음(≈4880). 이어 f3 엔딩: 로고, 문구, URL. 마지막 로고 정지 ≥1s(5040–5070 포함 ≥40f 정지). | (엔딩 카드가 자막 역할) |
 
 ### 효과음 (4곳, 모두 아주 약하게)
 
@@ -211,7 +221,44 @@ B7 배지가 "Reviewed on this device"가 아니거나 Privacy summary가 "The o
 - 테이크 A, B가 각각 어떤 파일인지.
 - 다시 한 단계가 있으면 그 단계 번호(편집 때 앞의 시도를 잘라 낸다).
 
-### 녹화본 (2026-11-19, Game Bar, 사용자 조작)
+### 녹화본 (2026-11-23, localhost, 사용자 조작) — 현재 편집 기준
+
+같은 이름(`A.mp4`, `B.mp4`)으로 아래 2026-11-19 녹화본을 대체했다. 둘 다 3840×2088, 30fps. 브라우저 줌 100% 창 모드라 위쪽 약 182px에 Chrome 막대, 아래쪽 2024px부터 Debug 막대가 찍혔다(자르기 영역은 `video/clips.json`).
+
+**A.mp4 (2:00, Topics + masked text, 온라인)**
+
+| 시각 | 내용 | 쓰는 장면 |
+|---|---|---|
+| 0:00–0:06 | Setup "Private analysis on this device: ready" | 3 |
+| 0:12–0:28.5 | Check a contract: 탭 훑기, Receiving, Topics + masked text, Try a sample NDA | 4 |
+| 0:28.5–0:54.4 | Hiding names, numbers and amounts (26초, 2배속) | 5 |
+| 0:54.5–1:13 | Check before sending → 스크롤 → Original(1:02.5) → Hidden version(1:06) → "Discloser" 입력해 숨김(1:10.5) | 6 |
+| 1:13–1:17 | Show로 되돌림 (버림) | — |
+| 1:17.8 | Send for analysis | 7 |
+| 1:17.9–1:27.3 | Initial screening, 표의 Checked 열 "Reviewed" | 7 |
+| 1:27.4–1:41.2 | Analysis, Risks to review, Clauses reviewed(On this device / Online), Privacy summary | 8 |
+| 1:41.5– | "How this was analyzed" 펼침, 다운로드, Past analyses (버림) | — |
+
+**C.mp4 (0:59, 온라인 AI에 닿지 않음 → 기기가 답함)** — 장면 9
+
+| 시각 | 내용 | 쓰는 장면 |
+|---|---|---|
+| 0:00–0:02.8 | Setup "Private analysis on this device: ready" | 9 |
+| 0:06–0:16 | Check a contract, Receiving (Topics + masked text 그대로), Try a sample NDA | 9 (2배속) |
+| 0:16–0:32 | Hiding names, numbers and amounts | 9 (4배속) |
+| 0:32–0:48.5 | Check before sending → Send(0:37.0) → Initial screening → "Analysis · Reviewed on this device"(0:45.8) | 9 (1.5배속) |
+| 0:56.5–0:59.5 | Clauses reviewed 전부 "On this device", Privacy summary "Reviewed by: This device" | 9 |
+
+**B.mp4 (0:42, 온디바이스 모델 없음 → Topics only)** — 쓰지 않음
+
+| 시각 | 내용 | 쓰는 장면 |
+|---|---|---|
+| 0:00–0:04 | Setup "Private analysis on this device: not available", "Continue with topics only" | 9 |
+| 0:08.5–0:15.4 | Check a contract(Mutual, Topics only), Try a sample NDA | 9 (1.5배속) |
+| 0:16–0:24.5 | Check before sending → Send(0:18.9) → Initial screening → Analysis(0:22.3) | 9 |
+| 0:29.5–0:34.5 | Privacy summary "Reviewed by: The online AI · Clause topics only. The wording of your contract stayed on this device." | 9 |
+
+### 녹화본 (2026-11-19, Game Bar, 사용자 조작) — 대체됨
 
 파일은 `video/recordings/`에 둔다(git 제외, 따로 공유). 둘 다 3840×2088, 30fps 고정이다. 맨 위 약 132px에 Chrome 탭 막대와 주소창이 찍혔으므로 편집에서 잘라 낸다(y=132부터 사용).
 
@@ -280,5 +327,5 @@ B7 배지가 "Reviewed on this device"가 아니거나 Privacy summary가 "The o
 - [ ] Claude in Chrome 조작 표시·커서가 녹화에 보이는지 확인
 - [ ] 화면에 실제 계약서·개인정보·키·토큰 없음
 - [ ] 영어 자막을 영상에 새기고 같은 내용의 SRT 준비
-- [ ] 총 길이 3:00 이내 (현재 2:49)
+- [ ] 총 길이 3:00 이내 (현재 2:53.8, 5213f)
 - [ ] YouTube **공개** 업로드, 로그아웃 브라우저에서 재생 확인 후 Devpost에 링크 입력

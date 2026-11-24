@@ -7,6 +7,7 @@ import { S1Scan } from "./scenes/S1Scan";
 import { S1bTitle } from "./scenes/S1bTitle";
 import { S2Hybrid } from "./scenes/S2Hybrid";
 import { S8bCard } from "./scenes/S8bCard";
+import { S8cProof } from "./scenes/S8cProof";
 import { H, W } from "./theme";
 import { FPS, SHOTS, TOTAL } from "./timeline";
 
@@ -67,6 +68,14 @@ export const Root: React.FC = () => (
       id="S8bCard"
       component={S8bCard}
       durationInFrames={SHOTS.s8b.dur}
+      fps={FPS}
+      width={W}
+      height={H}
+    />
+    <Composition
+      id="S8cProof"
+      component={S8cProof}
+      durationInFrames={SHOTS.s8c.dur}
       fps={FPS}
       width={W}
       height={H}

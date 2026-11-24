@@ -21,8 +21,8 @@ const tipWorldAt = (f: number) => {
   return mix(TIP_X + 1920, 3840, ramp(f, PAN1, CLOSE, EASE.smooth));
 };
 
-const LAST_CLIP = "clips/b9-summary.mp4";
-const LAST_FRAME = 134;
+const LAST_CLIP = "clips/c9-summary.mp4";
+const LAST_FRAME = 89;
 
 export const S10Outro: React.FC = () => {
   const f = useCurrentFrame();

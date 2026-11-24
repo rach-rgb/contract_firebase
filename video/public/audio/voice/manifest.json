@@ -85,8 +85,8 @@
   },
   "s7-1": {
     "text": "Only clause topics go to the online AI.",
-    "frames": 73,
-    "speed": 1.0,
+    "frames": 70,
+    "speed": 1.111,
     "voice": "af_heart"
   },
   "s7-2": {
@@ -126,26 +126,50 @@
     "voice": "af_heart"
   },
   "s9-1": {
-    "text": "Topics only: the contract's wording never leaves the device.",
-    "frames": 107,
+    "text": "Now the online AI can't be reached. Same contract, same settings.",
+    "frames": 132,
     "speed": 1.0,
     "voice": "af_heart"
   },
   "s9-2": {
-    "text": "Now we're offline. The review continues on this device.",
-    "frames": 102,
+    "text": "Hiding still runs only on this device.",
+    "frames": 68,
     "speed": 1.0,
     "voice": "af_heart"
   },
   "s9-3": {
-    "text": "Clearly labeled, with the same checks.",
-    "frames": 63,
+    "text": "The request fails, so private analysis reviews it here.",
+    "frames": 95,
     "speed": 1.0,
     "voice": "af_heart"
   },
   "s10-1": {
     "text": "Contract Check. Detailed online review. Private on this device.",
     "frames": 124,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s8c-1": {
+    "text": "Tested on 1,117 real public contracts, not just samples.",
+    "frames": 161,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s8c-2": {
+    "text": "No normal contract was wrongly stopped. No NDA was blocked.",
+    "frames": 122,
+    "speed": 1.039,
+    "voice": "af_heart"
+  },
+  "s8c-3": {
+    "text": "Names left in the text: 78% before, 1% after.",
+    "frames": 132,
+    "speed": 1.0,
+    "voice": "af_heart"
+  },
+  "s9-4": {
+    "text": "Clearly labeled, and the wording never left this device.",
+    "frames": 91,
     "speed": 1.0,
     "voice": "af_heart"
   }
