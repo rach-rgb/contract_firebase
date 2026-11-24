@@ -18,6 +18,7 @@ import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.PublicPreviewAPI
 import com.google.firebase.ai.type.generationConfig
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -139,9 +140,15 @@ class OnDeviceModelPlugin : Plugin() {
         scope.launch {
             try {
                 block()
-            } catch (e: Exception) {
-                Log.w(TAG, "${call.methodName} failed: ${e.javaClass.simpleName}")
-                call.reject(e.message ?: e.javaClass.simpleName, e.javaClass.simpleName, e)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                Log.w(TAG, "${call.methodName} failed: ${t.javaClass.simpleName}")
+                call.reject(
+                    t.message ?: t.javaClass.simpleName,
+                    t.javaClass.simpleName,
+                    t as? Exception ?: Exception(t),
+                )
             }
         }
     }
