@@ -2,7 +2,7 @@
 
 - 작성일: 2026-11-19
 - 목표: **이 GitHub 저장소 하나를 원본**으로, `main`에 push하면 웹앱은 Firebase Hosting에 배포되고 Android/iOS 앱은 CI가 자동으로 빌드한다.
-- 근거: [Hybrid – Android](https://firebase.google.com/docs/ai-logic/hybrid/android/get-started), [Hybrid – iOS](https://firebase.google.com/docs/ai-logic/hybrid/ios/get-started) (2026-11-19 확인), [hackathon.md](hackathon.md), [architecture.md](architecture.md#플랫폼-확장-android--ios)
+- 근거: [Hybrid – Android](https://firebase.google.com/docs/ai-logic/hybrid/android/get-started), [Hybrid – iOS](https://firebase.google.com/docs/ai-logic/hybrid/ios/get-started) (2026-11-19 확인), [architecture.md](architecture.md#플랫폼-확장-android--ios)
 
 ## 진행 상황
 
@@ -124,7 +124,7 @@ flowchart LR
 | 11/27–29 | 다운로드/기록 저장 대체, 영상·README·제출 | 제출 체크리스트 완료 |
 
 - **우선순위**: Web(제출 플랫폼) 품질 > Android > iOS. iOS는 Mac과 Apple Intelligence 기기가 없으면 마감 이후로 미룬다.
-- 대회 제출 플랫폼은 하나만 고르지만 멀티 플랫폼은 Grand Prize에 유리하다([hackathon.md](hackathon.md)). Web 제출을 유지하고 Android를 같은 저장소의 추가 플랫폼으로 소개하는 것을 기본안으로 한다.
+- 대회 제출 플랫폼은 하나만 고르지만 멀티 플랫폼은 Grand Prize에 유리하다. Web 제출을 유지하고 Android를 같은 저장소의 추가 플랫폼으로 소개하는 것을 기본안으로 한다.
 
 ## 테스트 / 디버깅
 
