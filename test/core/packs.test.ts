@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { splitClauses } from "@/core/clauses";
 import { assessContractDocument } from "@/core/contractGate";
 import { buildKeywordScr, missingProtections } from "@/core/missingProtections";
+import { SEVERITIES } from "@/core/enums";
 import { getContractPack } from "@/core/packs";
 import { runHybridAgent } from "@/features/analysis/agent";
 import { verifyReview } from "@/features/analysis/verify";
@@ -55,6 +56,18 @@ describe("Contract Packs (NDA & MSA)", () => {
     expect(Object.keys(pack.clauseTypeDescriptions).sort()).toEqual([...pack.clauseTypes].sort());
     expect(Object.keys(pack.checkDescriptions).sort()).toEqual([...pack.checkIds].sort());
   });
+
+  it.each(["nda", "msa"])(
+    "%s pack's checkFindings name real checks, issues and severities",
+    (id) => {
+      const pack = getContractPack(id);
+      for (const [checkId, finding] of Object.entries(pack.checkFindings)) {
+        expect(pack.checkIds).toContain(checkId);
+        expect(pack.issueCodes).toContain(finding.issueCode);
+        expect(SEVERITIES).toContain(finding.severity);
+      }
+    },
+  );
 
   it("gates MSA documents with assessContractDocument and blocks resumes/invoices", () => {
     const clauses = splitClauses(SAMPLE_MSA);

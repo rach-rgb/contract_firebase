@@ -33,9 +33,8 @@ NDA 계약서를 업로드하면 다음을 수행한다.
 목적: 빠른 배포. 아래 **배포 기준**을 만족하는 최소 기능만 구현한다.
 
 ### 배포 기준 (Definition of Done)
-- [ ] 다른 사람이 Firebase Hosting URL(`https://<project>.web.app`)로 앱에 접속할 수 있다.
-- [ ] Firebase AI Logic으로 Gemini Nano(온디바이스)와 Gemini Flash(클라우드)를 호출할 수 있다.
-- [ ] 텍스트 파일(`.txt`)을 업로드할 수 있다.
+- [ ] 다른 사람이 Firebase Hosting URL(`https://<project>.web.app`)로 앱에 접속할 수 있다.- [x] Firebase AI Logic으로 Gemini Nano(온디바이스)와 클라우드 Gemini를 호출할 수 있다.
+- [x] 텍스트(`.txt`/`.md`)·PDF·JPG 파일을 업로드할 수 있다.
 
 ### 포함 (In)
 | # | 기능 | 구현 수준 |
@@ -49,18 +48,19 @@ NDA 계약서를 업로드하면 다음을 수행한다.
 | 7 | 업로드 | `.txt`/`.md`(UTF-8, 최대 50KB), `.jpg`/`.jpeg`(최대 10MB·25메가픽셀, Tesseract.js OCR) 또는 `.pdf`(최대 10MB·30쪽·추출 텍스트 10만 자). 브라우저에서만 읽음. PDF는 `pdfjs-dist`로 텍스트 층을 추출하고, 텍스트가 거의 없는 쪽(스캔본)은 캔버스로 렌더링해 Tesseract.js로 OCR(영어). OCR 엔진·언어 데이터는 `public/ocr`에서 자체 호스팅(CDN 미사용). 한도는 `shared/budgets.json` |
 | 8 | 청크 분할 | 빈 줄(문단) 기준으로 나누고, 플랫폼 공통 예산(프롬프트 포함 약 3,000 토큰 이하)을 지킴 |
 | 9 | 마스킹 | 규칙 1차(이메일, 전화번호, 숫자형 ID, 금액, 날짜, 주소, 라벨 뒤 사람 이름, 프로젝트 코드명) + Nano `ONLY_ON_DEVICE` 개체 추출(청크당 1회 재시도) + 별칭 전파 → 코드로 placeholder 치환. 정규식·개체 유형·프롬프트는 `shared/` 공통 파일에서 읽음 |
-| 10 | 확인 | 마스킹 결과 미리보기 + "분석 요청"/"취소" 버튼 (수동 편집은 제외) |
-| 11 | 분석 | `VITE_CLOUD_MODEL` (기본 `gemini-3.5-flash-lite`, 1차 호출 429·타임아웃 시 `gemini-4-hydrogen` 1회 대체) `ONLY_IN_CLOUD`, structured output(`summary`, `risks[]`) |
-| 12 | Fallback | 클라우드 호출 실패 시 Nano `ONLY_ON_DEVICE`로 청크별 요약/위험 → "간이 분석" 배지 표시 |
+| 10 | 확인 | 마스킹 결과 미리보기 + Marker/Eraser 수동 편집 + "분석 요청"/"취소" 버튼 (시안: [design/proposals/b2-casefile-marker.html](design/proposals/b2-casefile-marker.html)) |
+| 11 | 분석 | `VITE_CLOUD_MODEL` (기본 `gemini-3.5-flash-lite`, 1차 호출 429·타임아웃 시 `gemini-4-hydrogen` 1회 대체) `ONLY_IN_CLOUD`. 조항별 SCR을 입력으로 도구 호출(`get_clause`, `ask_device`) 후 `submit_review`로 구조화 결과 반환 ([analysis-process.md](analysis-process.md)) |
+| 12 | Fallback | 클라우드 호출 실패 시 SCR만으로 Nano Strict 리뷰(`ONLY_ON_DEVICE`), 그것도 어려우면 SCR 기반 로컬 결과 → 결과 화면에 사유 표시 |
 | 13 | 결과 표시 | placeholder를 메모리 매핑으로 원래 값으로 복원해 표시 |
 
 ### 제외 (Out) — MVP 이후
 - JPG 외 이미지 형식(PNG 등), 영어 외 OCR 언어
 - Firebase Auth, Firestore 저장(새로고침하면 결과 사라짐), Security Rules
-- Remote Config (MVP는 모델명을 상수로 둠)
-- 마스킹 결과 수동 편집, `keyTerms`/`contractType` 등 상세 분석 항목
+- Remote Config (MVP는 모델명을 환경 변수로 둠)
 - 커스텀 도메인, CI/CD·Preview channel 자동 배포, 모바일/타 브라우저 대응
-- 자동화 테스트 (MVP는 가상 NDA 샘플로 수동 검증)
+- NDA·Service agreement(MSA) 외 계약 유형 (`shared/contract-types.json`)
+
+> 마스킹 수동 편집, 계약 유형 선택(NDA/MSA), 자동화 테스트(Vitest, `eval/`)는 MVP 이후 구현되어 범위에 포함됐다.
 
 ### MVP 위험 / 전제
 - **접속 가능 ≠ 사용 가능**: URL은 누구나 열 수 있지만, 온디바이스 마스킹은 온디바이스 AI를 지원하는 데스크톱 Chrome 148 이상에서만 동작한다. 데모 대상자에게 미리 안내한다.

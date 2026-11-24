@@ -19,7 +19,18 @@ function nextPlaceholder(items: ReadonlyMap<string, unknown>, type: string): str
   return rules.placeholderFormat.replace("{TYPE}", type).replace("{N}", String(max + 1));
 }
 
-/** Mask every plain-text occurrence of `text`. Text already inside a placeholder is left alone. */
+const WORD_CHAR_START = /^[\p{L}\p{N}]/u;
+const WORD_CHAR_END = /[\p{L}\p{N}]$/u;
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+function buildMatchRegex(value: string): RegExp {
+  const prefix = WORD_CHAR_START.test(value) ? String.raw`(?<![\p{L}\p{N}])` : "";
+  const suffix = WORD_CHAR_END.test(value) ? String.raw`(?![\p{L}\p{N}])` : "";
+  return new RegExp(`${prefix}${escapeRe(value)}${suffix}`, "gu");
+}
+
+/** Mask every whole occurrence of `text`. Text already inside a placeholder is left alone. */
 export function addMask(result: MaskResult, text: string, type = "OTHER"): EditOutcome {
   const value = text.trim();
   if (value.length < MIN_SELECTION)
@@ -33,13 +44,15 @@ export function addMask(result: MaskResult, text: string, type = "OTHER"): EditO
     return { ok: false, reason: `${quote(value)} is already masked.` };
 
   const placeholder = nextPlaceholder(result.items, type);
+  const re = buildMatchRegex(value);
   let count = 0;
   const maskedText = splitPlaceholders(result.maskedText)
     .map((seg) => {
       if (typeof seg !== "string") return seg.placeholder;
-      const parts = seg.split(value);
-      count += parts.length - 1;
-      return parts.join(placeholder);
+      return seg.replace(re, () => {
+        count++;
+        return placeholder;
+      });
     })
     .join("");
   if (count === 0)

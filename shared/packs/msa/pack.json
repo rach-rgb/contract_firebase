@@ -118,5 +118,19 @@
     "REQUIRES_TERMINATION_NOTICE": "Does this clause require advance written notice (e.g. 15 or 30 days) before terminating for convenience?",
     "DISCLAIMS_ALL_WARRANTIES": "Does this clause disclaim warranties and provide services strictly 'as is'?",
     "IS_MUTUAL_INDEMNITY": "Do the indemnification obligations in this clause apply mutually to both parties?"
+  },
+  "checkFindings": {
+    "ALLOWS_UNILATERAL_CHANGE": {
+      "issueCode": "UNILATERAL_AMENDMENT",
+      "severity": "HIGH"
+    },
+    "HAS_AUTO_RENEWAL": {
+      "issueCode": "AUTO_RENEWAL_TRAP",
+      "severity": "MEDIUM"
+    },
+    "DISCLAIMS_ALL_WARRANTIES": {
+      "issueCode": "BROAD_WARRANTY_DISCLAIMER",
+      "severity": "MEDIUM"
+    }
   }
 }

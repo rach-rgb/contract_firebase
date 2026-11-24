@@ -12,11 +12,11 @@
   },
   "clausesOverGetClauseLimit": 4,
   "documentsWithClauseOverGetClauseLimit": 4,
-  "documentsWithOneClauseOver60Percent": 19,
-  "documentsWithTwoOrFewerClauses": 20,
+  "documentsWithOneClauseOver60Percent": 18,
+  "documentsWithTwoOrFewerClauses": 13,
   "scrPayloadBytes": {
-    "p50": 3198,
-    "p90": 6426,
+    "p50": 3203,
+    "p90": 6484,
     "max": 14279
   },
   "documentsOverScrPayloadLimit": 0,

@@ -3,6 +3,7 @@ import { splitClauses, type ScrClause } from "@/core/clauses";
 import { classifyClauseByKeywords } from "@/core/keywordClassifier";
 import type { PrivacyReceiptEntry } from "@/core/gatekeeper";
 import { SAMPLE_NDA } from "@/features/upload/sample";
+import type { CheckAnswer } from "@/features/analysis/agentTools";
 import { playbookPosition } from "@/features/analysis/playbook";
 import {
   echoesPlaybook,
@@ -233,6 +234,106 @@ describe("echoesPlaybook", () => {
     const line = playbookPosition("PERPETUAL_SURVIVAL", "RECEIVING") ?? "";
     expect(echoesPlaybook(line, "PERPETUAL_SURVIVAL")).toBe(true);
     expect(echoesPlaybook("Obligations never end.", "PERPETUAL_SURVIVAL")).toBe(false);
+  });
+});
+
+describe("verifyReview with on-device check answers", () => {
+  const row = (over: Partial<ScrClause> = {}): ScrClause => ({
+    clauseId: "C1",
+    heading: "1. Term",
+    clauseType: "TERM_SURVIVAL",
+    issueCode: "NONE",
+    severity: "NONE",
+    confidence: "UNKNOWN",
+    injectionFlag: false,
+    ...over,
+  });
+  const verify = (scr: ScrClause[], checkAnswers: CheckAnswer[], risks: unknown = []) =>
+    verifyReview(risks, { scrClauses: scr, perspective: "MUTUAL", entries: [], checkAnswers });
+  const yes = (checkId: string, clauseId = "C1"): CheckAnswer => ({
+    clauseId,
+    checkId,
+    answer: "YES",
+  });
+
+  it("adds the issue a YES names even when the cloud submitted nothing", () => {
+    const res = verify([row()], [yes("SURVIVES_INDEFINITELY")]);
+    expect(summary(res.risks)).toEqual(["C1:PERPETUAL_SURVIVAL:MEDIUM"]);
+    expect(res.risks[0]).toMatchObject({ evidence: "ask_device", clauseRef: "1. Term" });
+    expect(res.risks[0].suggestion).toBe(playbookPosition("PERPETUAL_SURVIVAL", "MUTUAL"));
+    expect(res).toMatchObject({ rejected: 0, restored: 0, confirmed: 1 });
+  });
+
+  it.each(["NO", "UNCLEAR"] as const)("ignores a %s answer", (answer) => {
+    const res = verify([row()], [{ clauseId: "C1", checkId: "SURVIVES_INDEFINITELY", answer }]);
+    expect(res.risks).toEqual([]);
+    expect(res.confirmed).toBe(0);
+  });
+
+  it("ignores a YES on a clause whose type cannot carry the issue, a check without a finding, and an unknown clause", () => {
+    const res = verify(
+      [row({ clauseType: "PARTIES" })],
+      [
+        yes("SURVIVES_INDEFINITELY"),
+        yes("IS_MUTUAL_OBLIGATION"),
+        yes("SURVIVES_INDEFINITELY", "C9"),
+      ],
+    );
+    expect(res.risks).toEqual([]);
+    expect(res.confirmed).toBe(0);
+  });
+
+  it("raises a lower severity and marks a local finding as confirmed on this device", () => {
+    const scr = [row({ issueCode: "PERPETUAL_SURVIVAL", severity: "LOW", confidence: "MEDIUM" })];
+    const res = verify(
+      scr,
+      [yes("SURVIVES_INDEFINITELY")],
+      [
+        {
+          clauseId: "C1",
+          issueCode: "PERPETUAL_SURVIVAL",
+          severity: "LOW",
+          evidence: "SCR",
+          issue: "x",
+        },
+      ],
+    );
+    expect(summary(res.risks)).toEqual(["C1:PERPETUAL_SURVIVAL:MEDIUM"]);
+    expect(res.risks[0].evidence).toBe("ask_device");
+    expect(res).toMatchObject({ restored: 0, confirmed: 1 });
+  });
+
+  it("does not count a finding that already has this severity and evidence", () => {
+    const scr = [
+      row({ issueCode: "PERPETUAL_SURVIVAL", severity: "MEDIUM", confidence: "MEDIUM" }),
+    ];
+    const entries: PrivacyReceiptEntry[] = [
+      { step: "ask_device", clauseId: "C1", bytesSent: 0, canaryHits: 0, status: "local-only" },
+    ];
+    const res = verifyReview(
+      [
+        {
+          clauseId: "C1",
+          issueCode: "PERPETUAL_SURVIVAL",
+          severity: "MEDIUM",
+          evidence: "ask_device",
+          issue: "x",
+        },
+      ],
+      {
+        scrClauses: scr,
+        perspective: "MUTUAL",
+        entries,
+        checkAnswers: [yes("SURVIVES_INDEFINITELY")],
+      },
+    );
+    expect(res.confirmed).toBe(0);
+  });
+
+  it("never lowers a more severe local finding", () => {
+    const scr = [row({ issueCode: "PERPETUAL_SURVIVAL", severity: "HIGH", confidence: "HIGH" })];
+    const res = verify(scr, [yes("SURVIVES_INDEFINITELY")]);
+    expect(summary(res.risks)).toEqual(["C1:PERPETUAL_SURVIVAL:HIGH"]);
   });
 });
 

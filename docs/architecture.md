@@ -18,12 +18,12 @@ Gemini Nano(온디바이스)와 클라우드 Gemini를 직접 호출한다. 별�
 | AI SDK | `firebase` ≥ 12.5.0 (`firebase/ai`) | hybrid inference 최소 버전 |
 | Gemini 백엔드 | Gemini Developer API (`GoogleAIBackend`) | 데이터 정책 때문에 유료 티어/Agent Platform 검토 필요 |
 | 클라우드 모델 | `gemini-3.5-flash-lite` (기본) / `gemini-4-hydrogen` (429·타임아웃 시 1회 대체) | `VITE_CLOUD_MODEL` / `VITE_CLOUD_FALLBACK_MODEL` 환경 변수(이후 Remote Config 전환). 두 모델 모두 [Firebase 모델 문서](https://firebase.google.com/docs/ai-logic/models)에 Stable로 등재 (2026-11-19 확인) |
-| 온디바이스 모델 | Gemini Nano (Chrome 내장 Prompt API) | 앱이 버전을 고르지 않는다. Chrome이 내려받은 모델을 Firebase AI Logic hybrid SDK가 호출하며, 해커톤의 "Web (Chrome): Gemini Nano 4 via Firebase AI Logic" 요건이 이 경로다 ([hackathon.md](hackathon.md)). 설치된 모델은 `chrome://on-device-internals`에서 확인 |
+| 온디바이스 모델 | Gemini Nano (Chrome 내장 Prompt API) | 앱이 버전을 고르지 않는다. Chrome이 내려받은 모델을 Firebase AI Logic hybrid SDK가 호출하며, 해커톤의 "Web (Chrome): Gemini Nano 4 via Firebase AI Logic" 요건이 이 경로다. 설치된 모델은 `chrome://on-device-internals`에서 확인 |
 | 계약서 언어 | 영어만 | 아래 [계약서 언어](#계약서-언어) 참고 |
 | 문서 처리 | `pdfjs-dist` (텍스트 추출), `tesseract.js` (스캔 쪽 OCR, `public/ocr` 자체 호스팅·`npm run ocr:assets`로 복사) | 온디바이스는 PDF 입력 미지원 |
-| 보안 | App Check (reCAPTCHA Enterprise), Firebase Auth | |
-| 저장 (선택) | Firestore — 마스킹된 분석 결과만 | [data-model.md](data-model.md) |
-| 설정 | Remote Config — 모델명 | |
+| 보안 | App Check (reCAPTCHA Enterprise) | Firebase Auth는 MVP 이후 |
+| 저장 (선택, 미구현) | Firestore — 마스킹된 분석 결과만 | 사용 기록은 localStorage ([data-model.md](data-model.md)) |
+| 설정 | 환경 변수(`.env`) — 모델명 | Remote Config는 MVP 이후 |
 | 배포 | Firebase Hosting | |
 | Cloud Storage | 사용하지 않음 | 클라우드로 보내는 것은 마스킹된 텍스트뿐이라 20MB 인라인 한도 문제 없음 |
 
@@ -152,7 +152,7 @@ shared/
   schemas/                 # 응답 스키마 템플릿 (classify enum은 Pack에서 주입)
   packs/
     nda/
-      pack.json            # clauseTypes, clauseTypeDescriptions, issueCodes, issueDescriptions, issuesByClauseType, checkIds, checkDescriptions, perspectiveLines, gateError
+      pack.json            # clauseTypes, clauseTypeDescriptions, issueCodes, issueDescriptions, issuesByClauseType, checkIds, checkDescriptions, checkFindings, perspectiveLines, gateError
       prompts.json         # agent, agentStrict, classify, askDevice
       playbook.json        # 관점별(DISCLOSING / RECEIVING / MUTUAL) 권고 문구
     msa/
@@ -213,7 +213,7 @@ Flutter는 하이브리드 문서에 없고 React Native는 AI Logic 공식 지�
    | `shared/golden/` | 가상 영어 NDA 10건 + 한국어 NDA 10건 + 기대 개체 목록 (정규식 마스킹·복원·Gatekeeper 회귀 확인. 앱 분석 대상은 영어만) |
 
    모델명은 공통 파일이 아니라 **Remote Config**로 관리한다(배포 없이 교체). MVP(Web)에서는 상수로 시작한다.
-6. 클라우드 실패 시 fallback은 플랫폼 공통으로 **앱 레벨**에서 처리한다(SDK 자동 fallback 미사용).
+6. 클라우드 실패 시 fallback은 플랫폼 공통으로 **앱 레벨**에서 처리한다(모델 전환, 온디바이스 Strict 리뷰, SCR 로컬 결과). 예외로 Web의 Strict 단발 리뷰만 `PREFER_IN_CLOUD`의 SDK 자동 전환을 쓴다([모델 인스턴스와 Inference Mode](#모델-인스턴스와-inference-mode)).
 
 ### 재사용 범위
 - 재사용: Firebase 프로젝트, AI Logic 프로비저닝, 클라우드 모델과 분석 스키마, `shared/` 파일, 데이터 보관 원칙.

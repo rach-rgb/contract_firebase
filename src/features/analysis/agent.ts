@@ -212,6 +212,7 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
     deadlineAt,
     log,
     used: { getClause: 0, askDevice: 0 },
+    checkAnswers: [],
   };
 
   /** Check the cloud or on-device review's claims against the on-device SCR before anything is shown. */
@@ -234,15 +235,16 @@ export async function runHybridAgent(opts: AgentOptions): Promise<AgentResult> {
       scrClauses: opts.scrClauses,
       perspective: opts.perspective,
       entries: receipt.entries,
+      checkAnswers: toolContext.checkAnswers,
       contractType,
     });
-    if (check.rejected > 0 || check.restored > 0) {
+    if (check.rejected > 0 || check.restored > 0 || check.confirmed > 0) {
       log.record({
         step: "verifier",
         bytesSent: 0,
         canaryHits: 0,
         status: "local-only",
-        note: `${check.rejected} cloud claim(s) rejected, ${check.restored} on-device finding(s) restored`,
+        note: `${check.rejected} cloud claim(s) rejected, ${check.restored} on-device finding(s) restored, ${check.confirmed} confirmed by on-device checks`,
       });
     }
     return {

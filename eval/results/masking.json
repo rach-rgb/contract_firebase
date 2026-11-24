@@ -11,7 +11,7 @@
       "leakedInDoc": 8,
       "fullyMasked": 678,
       "restorable": 661,
-      "swallowedBeforeParty": 31,
+      "swallowedBeforeParty": 34,
       "splitAcrossChunks": 0,
       "rates": {
         "leakedInDoc": 0.0113,
@@ -39,7 +39,7 @@
       "leakedInDoc": 9,
       "fullyMasked": 844,
       "restorable": 823,
-      "swallowedBeforeParty": 45,
+      "swallowedBeforeParty": 48,
       "splitAcrossChunks": 0,
       "rates": {
         "leakedInDoc": 0.0102,

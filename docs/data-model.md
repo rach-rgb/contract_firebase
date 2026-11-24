@@ -9,16 +9,10 @@
 - `maskMap`: `Map<placeholder, originalText>`
 - `maskedText`: 클라우드로 보내는 텍스트
 
-## Firestore (선택 — 저장 여부 미결)
-```
-users/{uid}/analyses/{analysisId}
-  createdAt: timestamp
-  source: "cloud" | "on-device"     // 분석을 수행한 위치
-  model: string                     // 예: gemini-3.8-flash
-  maskedText: string                // 선택
-  result: { contractType, keyTerms[], risks[] }   // placeholder 상태 그대로
-```
-- 저장된 결과는 placeholder 상태이므로, 다시 열었을 때 원문 값은 복원되지 않는다.
+## Firestore (미구현 — 저장 여부 미결)
+현재 앱은 Firestore를 쓰지 않는다. 도입한다면 아래 원칙만 지킨다.
+- 마스킹된(placeholder 상태의) 분석 결과만 저장한다. 원문과 매핑은 저장하지 않으므로 다시 열어도 원문 값은 복원되지 않는다.
+- 경로는 `users/{uid}/analyses/{analysisId}`, 필드는 구현 시 `Analysis` 타입(`src/core/types.ts`)에 맞춰 정한다.
 
 ## Storage
 사용하지 않는다 (원본 파일 업로드 금지).

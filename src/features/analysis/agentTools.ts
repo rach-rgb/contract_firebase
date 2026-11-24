@@ -2,7 +2,7 @@ import type { FunctionCall } from "firebase/ai";
 import { generate } from "@/infra/modelCalls";
 import { askDeviceModel } from "@/infra/firebase";
 import { askDeviceParams, buildAskDevicePrompt } from "@/infra/modelParams";
-import type { ScrClause } from "@/core/clauses";
+import { DOC_CLAUSE_ID, type ScrClause } from "@/core/clauses";
 import { guardOutboundText, stripCanary } from "@/core/gatekeeper";
 import type { ContractPack } from "@/core/packs";
 import type { ReceiptLog } from "./receiptLog";
@@ -11,6 +11,13 @@ const MAX_GET_CLAUSE = 4;
 const MAX_ASK_DEVICE = 3;
 
 export type AskDeviceAnswer = "YES" | "NO" | "UNCLEAR";
+/** One on-device answer to a check, kept so the Verifier can act on it. */
+export interface CheckAnswer {
+  clauseId: string;
+  checkId: string;
+  answer: AskDeviceAnswer;
+}
+
 export type AskDeviceFn = (
   rawText: string,
   checkId: string,
@@ -33,6 +40,8 @@ export interface ToolContext {
   log: ReceiptLog;
   /** Calls made so far in this run; the tools enforce their limits against these. */
   used: { getClause: number; askDevice: number };
+  /** Every answer the device gave in this run. */
+  checkAnswers: CheckAnswer[];
 }
 
 export interface ToolOutcome {
@@ -96,6 +105,9 @@ function getClause(args: Record<string, unknown>, ctx: ToolContext): ToolOutcome
     blocked("Strict mode blocks clause text");
     return { response: { error: "Strict mode: clause text is disabled." } };
   }
+  if (clauseId === DOC_CLAUSE_ID) {
+    return { response: { error: "DOC represents the whole document, not a single clause." } };
+  }
   if (!meta || !maskedText) return { response: { error: `Unknown clauseId: ${clauseId}` } };
   if (meta.injectionFlag) {
     blocked("Injection flag detected");
@@ -137,6 +149,14 @@ async function askDevice(args: Record<string, unknown>, ctx: ToolContext): Promi
   if (!ctx.pack.checkIds.includes(checkId)) {
     return { response: { error: `Unsupported checkId: ${checkId}` } };
   }
+  if (clauseId === DOC_CLAUSE_ID) {
+    return {
+      response: {
+        answer: "UNCLEAR",
+        note: "DOC represents the whole document, not a single clause.",
+      },
+    };
+  }
   if (!rawText) return { response: { error: `Unknown clauseId: ${clauseId}` } };
   if (meta?.injectionFlag) {
     ctx.log.record({
@@ -164,6 +184,7 @@ async function askDevice(args: Record<string, unknown>, ctx: ToolContext): Promi
 
   ctx.used.askDevice++;
   const answer = await ctx.askDevice(stripCanary(rawText, ctx.canary), checkId, remaining);
+  ctx.checkAnswers.push({ clauseId, checkId, answer });
   ctx.log.record({
     step: "ask_device",
     clauseId,

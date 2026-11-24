@@ -69,6 +69,10 @@
         "hits": 0,
         "documents": 0
       },
+      "gov-body": {
+        "hits": 493,
+        "documents": 184
+      },
       "person-after-label": {
         "hits": 1226,
         "documents": 456
@@ -85,7 +89,7 @@
   },
   "aliases": {
     "documents": 1117,
-    "aliasesHidden": 706,
-    "documentsWithAliases": 455
+    "aliasesHidden": 739,
+    "documentsWithAliases": 467
   }
 }
