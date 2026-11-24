@@ -282,7 +282,7 @@
   padding: 18px 20px;
   border: 1px solid var(--rule);
   border-radius: 10px;
-  background: var(--surface, #fafaf8);
+  background: var(--sheet);
 }
 .receipt h2 {
   margin: 0 0 12px;
