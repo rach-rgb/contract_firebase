@@ -1,26 +1,33 @@
 # Devpost Submission Document & Pre-Submission Checklist (#BuildHybridAI 2026)
 
-> **How to use this file** (sections follow the Devpost submission form order)
-> - **Step 1: Project overview**: Paste the tagline into **Elevator pitch**.
-> - **Step 2: Project details**: Fill in `<ADD_GITHUB_RELEASE_APK_URL>` and `<ADD_YOUTUBE_URL>`, then paste the Project Story into **Project Story**, followed by `Built With` and `Project Media`.
-> - **Step 3: Additional info**: Paste into the judge-only fields, including `Testing instructions`.
-> - **Part C (`Pre-Submission Action Items & Disqualification Checklist`)**: Internal verification checklist for the team before clicking Submit on Devpost (do not paste Part C into the Devpost form).
+> **How to use this file**
+> - **Sections 1–3** follow the Devpost submission form. Copy each field's content into the matching Devpost field.
+> - Fill in `<ADD_GITHUB_RELEASE_APK_URL>` and `<ADD_YOUTUBE_URL>` before pasting.
+> - **Appendix** is internal to the team (other form values and the pre-submission checklist).
 
 ---
 
-## Step 1: Project overview
+# 1. Project Overview
 
-### Tagline / Elevator Pitch (if requested separately)
+## 1.1 General Info
+
+### 1.1.1 Project name
+
+Contract Check
+
+### 1.1.2 Elevator pitch
 
 Review NDAs with on-device Gemini Nano redaction + Cloud Gemini reasoning, keeping sensitive names, numbers, and raw wording under local control on Web and Android.
 
 ---
 
-## Step 2: Project details
+# 2. Project Details
 
-<!-- ==================== DEVPOST PROJECT STORY (COPY BELOW) ==================== -->
+## 2.1 Project Story
 
-# Contract Check
+### 2.1.1 About the project
+
+<!-- ==================== ABOUT THE PROJECT (COPY BELOW) ==================== -->
 
 Review NDAs with on-device Gemini Nano redaction and Cloud Gemini legal reasoning — keeping sensitive names, numbers, and raw contract wording under strict local control across Web and Android.
 
@@ -28,7 +35,7 @@ A hybrid AI application for Web and Android, combining on-device intelligence wi
 
 ---
 
-## 1. Overview
+#### 1. Overview
 
 **Contract Check** helps startups, freelancers, independent contractors, and small business teams review Non-Disclosure Agreements (NDAs) for hidden legal risks through an AI-powered experience that works across **Web (Chrome)** and **Android**.
 
@@ -38,7 +45,7 @@ Our goal is to provide a practical balance of **privacy, responsiveness, accessi
 
 ---
 
-## 2. The Problem
+#### 2. The Problem
 
 Founders, consultants, and small teams sign NDAs every week without dedicated legal counsel. One overlooked clause—unilateral amendment rights, uncapped liquidated damages, perpetual survival, missing standard confidentiality exclusions, or an overbroad non-solicitation obligation—can create serious financial and operational liability.
 
@@ -53,7 +60,7 @@ Users need an experience that can adapt to their device capabilities and connect
 
 ---
 
-## 3. Our Solution
+#### 3. Our Solution
 
 **Contract Check** turns hybrid inference into an explicit, user-verifiable **privacy boundary** rather than a black-box router. Before any network call is made, the app ingests documents locally, screens for adversarial prompt injections, masks sensitive entities on the device, lets the user inspect and edit every hidden label, and builds a compact **Structured Clause Representation (SCR)**.
 
@@ -68,7 +75,7 @@ Key capabilities:
 
 ---
 
-## 4. Hybrid AI Architecture
+#### 4. Hybrid AI Architecture
 
 The application uses **Firebase AI Logic** to integrate on-device and cloud inference with explicit, non-leaky routing rules (we intentionally never use `PREFER_ON_DEVICE` on raw text, because an automatic cloud fallback during masking would leak unredacted contracts).
 
@@ -125,16 +132,16 @@ Inference flow:
 
 ---
 
-## 5. Platform Implementation
+#### 5. Platform Implementation
 
-### Web / Chrome
+##### Web / Chrome
 
 * **Platform**: Web application / Desktop Chrome 148+ for Gemini Nano (all modern browsers supported via *Topics only* mode)
 * **Local model**: Gemini Nano 4 through Firebase AI Logic (`firebase/ai`, `InferenceMode.ONLY_ON_DEVICE`)
 * **Cloud inference**: `gemini-3.5-flash-lite` (primary) with automatic first-turn `429`/timeout switch to `gemini-4-hydrogen` via Firebase AI Logic (`GoogleAIBackend`)
 * **Key features**: Drag-and-drop `.txt`/`.md`/`.pdf`/`.jpg` ingestion with `pdfjs-dist` and self-hosted `tesseract.js` OCR (`public/ocr/`), Chrome download progress polling (`prepareOnDeviceModels`), interactive redaction editor with filter chips and undo, progressive clause status table, Privacy Summary receipt, and local `.md`/`.zip` report downloads.
 
-### Android
+##### Android
 
 * **Platform**: Android application (`minSdk 26`, `targetSdk 36`) packaging the shared web UI in Capacitor with custom Kotlin native plugins
 * **Local model**: Gemini Nano 4 through Firebase AI Logic Android SDK (`com.google.firebase:firebase-ai` + `com.google.firebase:firebase-ai-ondevice:16.0.0-beta08` via ML Kit GenAI Prompt API / AICore)
@@ -145,27 +152,27 @@ Both platforms implement the same core product concept while adapting their infe
 
 ---
 
-## 6. Key Features
+#### 6. Key Features
 
-### Feature 1 — Verifiable Two-Tier Privacy Modes & Interactive Redaction Review
+##### Feature 1 — Verifiable Two-Tier Privacy Modes & Interactive Redaction Review
 
 Users choose exactly what the online AI can read (*Topics only* vs. *Topics + masked text*) and inspect every `[PARTY_1]`, `[PERSON_1]`, `[AMOUNT_1]`, or `[ACCOUNT_1]` placeholder on the *Check before sending* screen. Users can select text by mouse or touch to hide more items, toggle between *Hidden version* and *Original*, filter by entity type, or undo edits—giving non-technical users transparent control before a single byte is sent.
 
-### Feature 2 — Reverse-Hybrid `ask_device` Verification & Local Gatekeeper
+##### Feature 2 — Reverse-Hybrid `ask_device` Verification & Local Gatekeeper
 
 In *Topics only* mode, **0 bytes of contract wording leave the device**, yet the cloud planner is not blind: when a clause has `HIGH` severity or `LOW`/`UNKNOWN` confidence, Cloud Gemini calls `ask_device(clauseId, checkId)` to ask the local Gemini Nano model a structured `YES`/`NO`/`UNCLEAR` question over the raw clause on the device. Every outbound payload also passes through a local Gatekeeper armed with per-session Canary tokens (`CanaryCorp_*`), secret re-masking, prompt-injection blocks, and strict byte caps (`4 KB` per clause, `16 KB` SCR).
 
-### Feature 3 — Code-First Verifier, 3-Tier Evidence Badges & Privacy Summary
+##### Feature 3 — Code-First Verifier, 3-Tier Evidence Badges & Privacy Summary
 
 Cloud models never have the final word. Our deterministic Verifier (`verifyReview`) rejects hallucinated claims on uninspected clauses, prevents the cloud from lowering local risk severities, restores omitted local findings, and promotes local `YES` answers from `ask_device`. Every finding displays a clear 3-tier evidence badge (*Topic check*, *Checked on this device*, or *Checked in masked text*) alongside a *Privacy summary* receipt showing exact bytes and clauses shared.
 
-### Feature 4 — Progressive Screening & Resilient Offline / Unsupported-Device UX
+##### Feature 4 — Progressive Screening & Resilient Offline / Unsupported-Device UX
 
 Users see local SCR screening results immediately while cloud reasoning runs in the background with live per-clause status (*Reviewed* / *Reviewing now* / *Waiting*). If the device is offline, App Check fails, or cloud quotas time out, the UI seamlessly falls back to on-device Nano Strict review or local deterministic rules with a clear explanation and a one-tap *Try online again* action.
 
 ---
 
-## 7. Firebase AI Logic Integration
+#### 7. Firebase AI Logic Integration
 
 Firebase AI Logic is a core part of the application’s inference architecture, not merely an external integration.
 
@@ -200,7 +207,7 @@ The source repository includes the actual Firebase AI Logic imports and runtime 
 
 ---
 
-## 8. Impact and Value Proposition
+#### 8. Impact and Value Proposition
 
 **Target Audience & Real-World Value**: Independent freelancers, early-stage founders, and small operations teams routinely sign NDAs under time pressure without in-house legal review. **Contract Check** gives them immediate, role-specific risk detection and actionable revision guidance (*Mutual*, *Disclosing*/*Receiving*) while guaranteeing that confidential counterparties and deal figures stay hidden—or that **0 bytes of contract wording** leave their device in *Topics only* mode.
 
@@ -223,7 +230,7 @@ The application improves:
 
 ---
 
-## 9. Technology Stack
+#### 9. Technology Stack
 
 * **Web**: React 19, TypeScript 7, Vite 8 (SPA)
 * **Android**: Kotlin, Capacitor 8 (`@capacitor/android`, `@capacitor/filesystem`, `@capacitor/share`), Android SDK 26–36
@@ -235,7 +242,7 @@ The application improves:
 
 ---
 
-## 10. What We Built During the Hackathon
+#### 10. What We Built During the Hackathon
 
 **100% of Contract Check was designed and built from scratch during the #BuildHybridAI 2026 hackathon period** (first repository commit: **November 13, 2026**, commit `2b456ab` — no pre-existing codebase, templates, or prior project).
 
@@ -249,33 +256,55 @@ During the #BuildHybridAI 2026 submission period, we developed and integrated:
 
 **Next: Service Agreements (in development).** The Contract Pack structure in `shared/packs/` lets the same pipeline extend to other contract types. A Service Agreement (MSA) pack is the first extension: it is selectable in the app but still in development, and its accuracy has not been validated yet. The results and evaluation in this document focus on NDAs.
 
----
+<!-- ==================== END OF ABOUT THE PROJECT ==================== -->
 
-## 11. Demo and Source Code
+### 2.1.2 Built with
+
+`firebase`, `firebase-ai-logic`, `firebase-hosting`, `firebase-app-check`, `gemini`, `gemini-nano`, `react`, `typescript`, `vite`, `android`, `kotlin`, `capacitor`, `ml-kit`, `tesseract.js`, `pdf.js`
+
+### 2.1.3 Try it out links
 
 * **Web Demo**: https://contract-firebase.web.app/
 * **Android Test Build**: `<ADD_GITHUB_RELEASE_APK_URL>` *(Download `app-debug.apk` from GitHub Releases and install on Android 8.0+; full setup & troubleshooting in [`docs/android-install.md`](android-install.md))*
 * **Source Code**: https://github.com/rach-rgb/contract_firebase
-* **Demo Video**: `<ADD_YOUTUBE_URL>`
 
-<!-- ==================== END OF PROJECT STORY ==================== -->
-
----
-
-### Built With (Tags)
-
-`firebase`, `firebase-ai-logic`, `firebase-hosting`, `firebase-app-check`, `gemini`, `gemini-nano`, `react`, `typescript`, `vite`, `android`, `kotlin`, `capacitor`, `ml-kit`, `tesseract.js`, `pdf.js`
-
-### Project Media
+### 2.1.4 Project Media
 
 * **Thumbnail**: `video/styleframes/f1-opening.png` from the `demo-video` branch (JPG/PNG/GIF, under 5 MB, 3:2 aspect ratio recommended)
 * **Image Gallery** (up to 15 images): Web workflow screenshots + Android physical-device/emulator screenshots + Hybrid AI architecture diagram (exclude any draft frame containing `"stand-in"` placeholder text)
 
+### 2.1.5 Demo video URL
+
+`<ADD_YOUTUBE_URL>`
+
 ---
 
-## Step 3: Additional info
+# 3. Additional Info
 
-### Additional Info (Judge-Only Fields)
+## 3.1 Explain how your project meets the main technology requirement.
+
+Contract Check runs on both Web (Chrome) and Android and uses Firebase AI Logic Hybrid Inference (`GoogleAIBackend`) as its core privacy-preserving architecture. On Web (`firebase/ai` ^13.3.0) and Android (`com.google.firebase:firebase-ai` BoM 35.2.0 + `com.google.firebase:firebase-ai-ondevice:16.0.0-beta08` via our Kotlin `OnDeviceModelPlugin`), `InferenceMode.ONLY_ON_DEVICE` runs Gemini Nano 4 for entity masking, unknown-confidence clause classification, reverse-hybrid `YES`/`NO`/`UNCLEAR` verification (`ask_device`), and offline/timeout Strict review fallback—ensuring raw contract text never falls back to the cloud. `InferenceMode.ONLY_IN_CLOUD` drives the multi-turn tool-calling agent (`gemini-3.5-flash-lite` with `gemini-4-hydrogen` quota/timeout switch), and `InferenceMode.PREFER_IN_CLOUD` handles eligible one-shot Strict SCR reviews on Web. All cloud calls are protected by limited-use Firebase App Check tokens (reCAPTCHA Enterprise on Web; Play Integrity / Debug provider on Android) and a local Gatekeeper + deterministic Verifier.
+
+## 3.2 Provide a URL to a working demo, hosted application or test build of your project.
+
+* **Web (hosted application)**: https://contract-firebase.web.app/
+* **Android (test build)**: `<ADD_GITHUB_RELEASE_APK_URL>`
+
+## 3.3 Testing instructions or credentials the judges need to test your project, if any.*
+
+No login, account, or API key is required.
+**Web (Chrome)**: 1) Open https://contract-firebase.web.app/ in desktop Chrome 148+ for on-device Gemini Nano (other browsers work immediately without Nano, defaulting to *Topics only* mode) and complete *Set up* (*Download model* on first run, or *Continue* / *Skip for now*). 2) On *Check a contract*, choose `NDA` (`Service agreement` is still in development), pick *Our role*, select *Topics only* (0 bytes of contract wording sent online) or *Topics + masked text* under *What can the online AI read?*, and click *Try a sample NDA* (or drop a `.txt`/`.md`/`.pdf`/`.jpg` file from `samples/`, including `sample-nda-injection.txt` to see the prompt-injection block). 3) On *Check before sending*, inspect or edit the hidden labels (`Hide` / `Show`) and click *Send for analysis*. 4) On *Results*, inspect the risks, 3-tier evidence badges, *Clauses reviewed* table, *Privacy summary* receipt, and *Download report (.md)*.
+**Android**: Download `app-debug.apk` from `<ADD_GITHUB_RELEASE_APK_URL>` (Android 8.0+). Supported Gemini Nano devices (e.g., Pixel 9+, Galaxy S25/S26+) can download the on-device model on *Set up*; other phones/emulators automatically run with *Topics only* local rules and on-device fallback. Note: sideloaded debug APKs show the on-device review unless the device's App Check debug token is registered (see `docs/android-install.md`).
+
+## 3.4 * Provide a URL to your open-source license within your code repository.
+
+https://github.com/rach-rgb/contract_firebase/blob/main/LICENSE *(Apache-2.0)*
+
+---
+
+# Appendix (Internal — Do Not Paste as Is)
+
+## Other Devpost form values
 
 | Field | Value |
 | --- | --- |
@@ -285,25 +314,11 @@ During the #BuildHybridAI 2026 submission period, we developed and integrated:
 | Project start date (MM-DD-YY) | `11-13-26` (first commit: `2026-11-13`) |
 | New or existing | New — built entirely from scratch starting November 13, 2026 (did not exist before Nov 11, 2026). |
 | Platform(s) | `Web (Chrome)`, `Android` |
-| Demo URL | https://contract-firebase.web.app/ |
-| Open-source license URL | https://github.com/rach-rgb/contract_firebase/blob/main/LICENSE *(Apache-2.0)* |
 | Eligibility checkboxes (Age of majority, Eligible country, Not affiliated with organizers) | Verify and check directly on Devpost before submitting |
 
-#### Explain how your project meets the main technology requirement
+## Pre-Submission Action Items & Disqualification Checklist
 
-Contract Check runs on both Web (Chrome) and Android and uses Firebase AI Logic Hybrid Inference (`GoogleAIBackend`) as its core privacy-preserving architecture. On Web (`firebase/ai` ^13.3.0) and Android (`com.google.firebase:firebase-ai` BoM 35.2.0 + `com.google.firebase:firebase-ai-ondevice:16.0.0-beta08` via our Kotlin `OnDeviceModelPlugin`), `InferenceMode.ONLY_ON_DEVICE` runs Gemini Nano 4 for entity masking, unknown-confidence clause classification, reverse-hybrid `YES`/`NO`/`UNCLEAR` verification (`ask_device`), and offline/timeout Strict review fallback—ensuring raw contract text never falls back to the cloud. `InferenceMode.ONLY_IN_CLOUD` drives the multi-turn tool-calling agent (`gemini-3.5-flash-lite` with `gemini-4-hydrogen` quota/timeout switch), and `InferenceMode.PREFER_IN_CLOUD` handles eligible one-shot Strict SCR reviews on Web. All cloud calls are protected by limited-use Firebase App Check tokens (reCAPTCHA Enterprise on Web; Play Integrity / Debug provider on Android) and a local Gatekeeper + deterministic Verifier.
-
-#### Testing instructions
-
-No login, account, or API key is required.
-**Web (Chrome)**: 1) Open https://contract-firebase.web.app/ in desktop Chrome 148+ for on-device Gemini Nano (other browsers work immediately without Nano, defaulting to *Topics only* mode) and complete *Set up* (*Download model* on first run, or *Continue* / *Skip for now*). 2) On *Check a contract*, choose `NDA` (`Service agreement` is still in development), pick *Our role*, select *Topics only* (0 bytes of contract wording sent online) or *Topics + masked text* under *What can the online AI read?*, and click *Try a sample NDA* (or drop a `.txt`/`.md`/`.pdf`/`.jpg` file from `samples/`, including `sample-nda-injection.txt` to see the prompt-injection block). 3) On *Check before sending*, inspect or edit the hidden labels (`Hide` / `Show`) and click *Send for analysis*. 4) On *Results*, inspect the risks, 3-tier evidence badges, *Clauses reviewed* table, *Privacy summary* receipt, and *Download report (.md)*.
-**Android**: Download `app-debug.apk` from `<ADD_GITHUB_RELEASE_APK_URL>` (Android 8.0+). Supported Gemini Nano devices (e.g., Pixel 9+, Galaxy S25/S26+) can download the on-device model on *Set up*; other phones/emulators automatically run with *Topics only* local rules and on-device fallback. Note: sideloaded debug APKs show the on-device review unless the device's App Check debug token is registered (see `docs/android-install.md`).
-
----
-
-## Part C. Pre-Submission Action Items & Disqualification Checklist
-
-> **Important**: Keep this checklist for final team verification. Do not paste Part C into the Devpost submission form.
+> **Important**: Keep this checklist for final team verification. Do not paste this appendix into the Devpost submission form.
 
 ### Priority 1 — Mandatory Action Items Before Clicking Submit
 
@@ -312,7 +327,7 @@ No login, account, or API key is required.
   - Merge `feat/android-capacitor` (and this documentation branch) into `main`, go to *GitHub Settings → General → Danger Zone → Change repository visibility → Make public*, and verify in an incognito browser window that both the repository root and `LICENSE` URL load publicly.
 - [ ] **Publish `app-debug.apk` to GitHub Releases & Replace `<ADD_GITHUB_RELEASE_APK_URL>`**
   - GitHub Actions workflow artifacts require a GitHub login and expire automatically.
-  - After making the repository public, create a GitHub Release (e.g., `v0.1.0`), attach the latest `app-debug.apk`, and paste the direct public release URL into `<ADD_GITHUB_RELEASE_APK_URL>` in Section 11 and `Testing instructions`.
+  - After making the repository public, create a GitHub Release (e.g., `v0.1.0`), attach the latest `app-debug.apk`, and paste the direct public release URL into `<ADD_GITHUB_RELEASE_APK_URL>` in `Try it out links`, item 3.2, and `Testing instructions`.
 - [ ] **Verify Demo Video Requirements & Replace `<ADD_YOUTUBE_URL>`**
   - Must be **3 minutes or under** (judges are not required to watch past 3:00).
   - Must include **English audio narration or English subtitles/captions**.
