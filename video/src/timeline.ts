@@ -24,8 +24,7 @@ export type ClipId =
 
 /** Play clip frames [from, to), or hold one clip frame for `hold` frames. Clip frames are 30fps. */
 export type Seg =
-  | { clip: ClipId; from: number; to: number }
-  | { clip: ClipId; at: number; hold: number };
+  { clip: ClipId; from: number; to: number } | { clip: ClipId; at: number; hold: number };
 
 /** [start, end, text] in scene-relative frames. Captions: ≤12 words, ≥75 frames on screen. */
 export type Caption = [number, number, string];
