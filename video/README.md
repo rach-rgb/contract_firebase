@@ -35,7 +35,7 @@ scripts/export-srt.mjs 자막을 SRT로 내보낸다
 src/timeline.ts       편집의 단일 기준: 장면 순서·길이, 녹화 구간, 자막, 효과 시점, 효과음
 src/theme.ts          색, 글꼴, 녹화 카드 위치
 src/Film.tsx          장면을 순서대로 놓고 자막과 효과음을 얹는다
-src/scenes/           장면 컴포넌트 (S1Scan, S1bTitle, S2Hybrid, AppStage, S8cProof, S8bCard, S10Outro)
+src/scenes/           장면 컴포넌트 (S1Scan, S1bTitle, S2Hybrid, AppStage, S8aAndroid, S8cProof, S8bCard, S10Outro)
 src/overlays/         녹화 위에 얹는 효과 (FreezeAnnotate, TraceColumn, ReticleLock)
 src/components/       녹화 재생, 자막, 아이콘
 src/lib/              video-shotcraft 공용 도구 (Polish, Look: 원본 그대로 복사)

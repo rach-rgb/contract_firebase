@@ -172,5 +172,11 @@
     "frames": 91,
     "speed": 1.0,
     "voice": "af_heart"
+  },
+  "s8a-1": {
+    "text": "Also on Android: the same app, tested on a Galaxy series phone.",
+    "frames": 119,
+    "speed": 1.092,
+    "voice": "af_heart"
   }
 }

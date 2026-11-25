@@ -61,7 +61,7 @@ M2가 이 앱만의 차별점이다(단순 "온디바이스 우선, 실패 시 �
 
 편집 프로젝트는 [video/](../video/README.md)에 있다. 장면 길이, 녹화 구간, 자막, 효과 시점, 효과음 위치는 모두 `video/src/timeline.ts` 한 곳에서 정하고 나머지는 거기서 계산한다. 녹화본 자르기는 `video/clips.json`과 `npm run clips`로 다시 만들 수 있다. 수정 방법은 video/README.md의 "자주 하는 수정"을 따른다.
 
-2026-11-23 새 녹화(테이크 A·C, localhost)로 다시 편집했다. 현재 길이는 **5213f = 2:53.8**다. 음성 버전 `out/demo-voice.mp4`는 같은 타임라인에 Kokoro TTS 음성을 얹는다(video/README.md "내레이션"). 아래 분镜의 프레임 번호는 설계 당시 값이며, 편집 기준은 `timeline.ts`다.
+2026-11-23 새 녹화(테이크 A·C, localhost)로 다시 편집했다. 현재 길이는 **5345f = 2:58.2**(2026-11-25 장면 8a 안드로이드 카드 132f 추가)다. 음성 버전 `out/demo-voice.mp4`는 같은 타임라인에 Kokoro TTS 음성을 얹는다(video/README.md "내레이션"). 아래 분镜의 프레임 번호는 설계 당시 값이며, 편집 기준은 `timeline.ts`다.
 
 | 장면 | 프레임 | 녹화 구간 |
 |---|---|---|
@@ -72,10 +72,11 @@ M2가 이 앱만의 차별점이다(단순 "온디바이스 우선, 실패 시 �
 | 6 | 1925–2570 | A 0:54.5–1:13, 1:06.2(Hidden version으로 돌아온 직후)에서 90f 정지 |
 | 7 | 2570–2950 | A 1:17–1:27.6 + Analysis 첫 화면에서 62f 정지(음성이 들어갈 시간), 2594(Send 클릭)에서 액자 남색 |
 | 8 | 2950–3469 | A 1:27.4–1:41.2. "Clauses reviewed" 표에서 45f, 끝(Privacy summary)에서 60f 정지 |
-| 8c | 3469–3929 | — (실제 계약서 1,117건 검증, 음성이 들어가도록 460f) |
-| 8b | 3929–4034 | — |
-| 9 | 4034–4883 | C 0:00–0:02.8, 0:06–0:16 (×2), 0:16–0:32 (×4), 0:32–0:48.5 (×1.5) + 30f 정지, 0:56.5–0:59.5 + 45f 정지. 액자는 남색으로 다시 자라고("ONLINE" 취소선 + OFFLINE 칩), 4664("Reviewed on this device")에서 청록 |
-| 10 | 4883–5213 | — |
+| 8a | 3469–3601 | — (Galaxy S24 정지 화면 3장, `video/public/android/`) |
+| 8c | 3601–4061 | — (실제 계약서 1,117건 검증, 음성이 들어가도록 460f) |
+| 8b | 4061–4166 | — |
+| 9 | 4166–5015 | C 0:00–0:02.8, 0:06–0:16 (×2), 0:16–0:32 (×4), 0:32–0:48.5 (×1.5) + 30f 정지, 0:56.5–0:59.5 + 45f 정지. 액자는 남색으로 다시 자라고("ONLINE" 취소선 + OFFLINE 칩), 4796("Reviewed on this device")에서 청록 |
+| 10 | 5015–5345 | — |
 
 최종 점검을 반영해 바꾼 것:
 
@@ -111,6 +112,7 @@ M2가 이 앱만의 차별점이다(단순 "온디바이스 우선, 실패 시 �
 | 6 | 1950–2700 (1:05–1:30) | 검토 (M1) | SC | 녹화 A 0:51–1:07 순서대로: Hidden version(1950–2100) → "Original"로 전환(2100–2250) → `freeze-annotate`(2250–2408, 정지 67f): "Hidden version"으로 되돌린 직후(A 1:03) 화면이 멈추고, 마커가 label(`[PARTY_1]` 등) 둘레를 원으로 그림 + 주석 "This is all the online AI gets." → 다시 재생. 이어 "Or type text to hide"로 "Discloser"를 숨김(A 1:05–1:07). label 팝오버는 녹화하지 않아 쓰지 않는다 | 1950–2100 "Before anything is sent, see exactly what the online AI reads." · 2100–2250 "Switch to Original to check. Only you see it." · 2408–2700 "Missed something? Type it, and it's hidden too." |
 | 7 | 2700–3420 (1:30–1:54) | 하이브리드 분석 (M2) | SC | **액자 색 바꿈 ①**: "Send for analysis" 클릭 프레임(≈2730)에 액자가 청록→남색으로 같은 프레임에 바뀜 + 3f 흰 섬광 + 두께 반동 + 라벨 "ONLINE". 이어 기기 결과 "Initial screening"(진행 배너 "Review in progress…")이 먼저 뜨고 13~23초 뒤 클라우드 결과 "Analysis"로 바뀌는 과정을 녹화. 진행 배너에 잠깐 뜨는 "Checking a clause on this device"(`ask_device` 단계)를 반드시 잡는다 | 2760–3000 "Only clause topics go to the online AI." · 3000–3210 "For risky clauses, it asks this device a yes/no question." · 3210–3420 "Private analysis reads the original here and answers YES or NO." |
 | 8 | 3420–4020 (1:54–2:14) | 결과 | SC | "Risks to review"(근거 배지 "Confirmed in the clause" / "Based on clause topic")를 보여 준 뒤 "Clauses reviewed" 표를 펼침. `draw-svg-trace`(3540–3672): 먹선이 표의 "Checked" 열("On this device" / "Online") 둘레를 한 바퀴 그림. 이어 Privacy summary의 "Sent to the online AI" 값("Clause topics, plus the text of 1 of 5 clauses…")에 밑줄 변형(3840–3858) | 3420–3620 "Each risk shows its evidence and a suggested change." · 3620–3820 "Every clause shows where it was checked." · 3820–4020 "The privacy summary records exactly what went online." |
+| 8a | (8 뒤, 132f) | 안드로이드 | MG | 종이 배경, 액자 없음. "ALSO ON ANDROID / On this phone, only clause topics go online." 아래에 Galaxy S24 화면 3장(Topics only 선택, 분석 결과, Privacy summary. 가상 샘플 NDA, 정지 화면)이 차례로 올라온다. 이 기기에는 온디바이스 모델이 없으므로 "폰에서 기기 내 분석"은 말하지 않는다. 장면 10이 장면 9의 마지막 화면을 이어받고, 장면 8b의 "this device"가 폰으로 읽히지 않도록 8 바로 뒤에 둔다 | "Also on Android: the same app, tested on a Galaxy series phone." |
 | 8c | (8 뒤, 460f) | 실제 계약서 검증 | MG | 종이 배경, 액자 없음. 장면 1의 스캔선을 되살려 점 1,117개(계약서 1건 = 점 1개)를 훑으며 카운터 `0 → 1,117`("REAL PUBLIC CONTRACTS"), 점은 청록으로 채워짐(6–62f). 이어 원장 3줄이 순서대로 찍힘: `Normal contracts wrongly stopped 78 → 0`(180f), `NDAs wrongly blocked 8 → 0`(218f), `Party names left in the text 78% → 1%`(315f, 막대가 줄어듦). 380f에 출처 줄 "ContractNLI 607 NDAs · CUAD 510 contracts · CC BY 4.0 / Counts only. No contract text is shown."(`video/src/scenes/S8cProof.tsx`). 수치는 모두 `eval/results/*.json`([evaluate.md](evaluate.md)): 오탐 `injection-false-positives`(1,117건), NDA 차단 `nda-gate`(607건), 당사자명 유출 `masking`(CUAD 882명). 효과음 없음. 재현율이 낮은 항목(주입 탐지 0.5, 반환·파기 0.16)은 영상에 넣지 않고 텍스트 설명에서 한계로 밝힌다. 장면 9 뒤가 아니라 8 뒤에 둔 이유: 장면 10이 장면 9의 마지막 녹화 프레임에서 이어지는 전환이라 그 사이에 넣으면 끊긴다 | 0–180 "Tested on 1,117 real public contracts, not just samples." · 180–315 "No normal contract was wrongly stopped. No NDA was blocked." · 315–460 "Names left in the text: 78% before, 1% after." |
 | 8b | 4020–4080 (2:14–2:16) | 숨 고르기 | MG | `paper-title-card`: "If the online AI can't answer, *this device does.*" (강조 단어 청록, 아래 "WORKS OFFLINE") | (카드가 자막 역할) |
 | 9 | 4080–4740 (2:16–2:38) | 대체 경로 (M3) | SC | 테이크 C. 남색 액자가 다시 자라며 시작하고 라벨 "ONLINE"에 취소선 + OFFLINE 칩. Setup "ready" → Check a contract(Receiving, Topics + masked text) → 숨기기(빠르게) → Check before sending → "Send for analysis" → Initial screening → **액자 색 바꿈 ②**: "Analysis · Reviewed on this device" 배지가 뜨는 프레임에 남색→청록 + 라벨 "ON THIS DEVICE", 배지에 `reticle-lock-on`. 끝에 Clauses reviewed(전부 "On this device")와 Privacy summary "Reviewed by: This device · Clause topics only. The wording of your contract stayed on this device." | "Now the online AI can't be reached. Same contract, same settings." · "Hiding still runs only on this device." · "The request fails, so private analysis reviews it here." · "Clearly labeled, and the wording never left this device." |
@@ -327,5 +329,5 @@ B7 배지가 "Reviewed on this device"가 아니거나 Privacy summary가 "The o
 - [ ] Claude in Chrome 조작 표시·커서가 녹화에 보이는지 확인
 - [ ] 화면에 실제 계약서·개인정보·키·토큰 없음
 - [ ] 영어 자막을 영상에 새기고 같은 내용의 SRT 준비
-- [ ] 총 길이 3:00 이내 (현재 2:53.8, 5213f)
+- [ ] 총 길이 3:00 이내 (현재 2:58.2, 5345f)
 - [ ] YouTube **공개** 업로드, 로그아웃 브라우저에서 재생 확인 후 Devpost에 링크 입력

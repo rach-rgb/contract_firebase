@@ -6,6 +6,7 @@ import { S10Outro } from "./scenes/S10Outro";
 import { S1Scan } from "./scenes/S1Scan";
 import { S1bTitle } from "./scenes/S1bTitle";
 import { S2Hybrid } from "./scenes/S2Hybrid";
+import { S8aAndroid } from "./scenes/S8aAndroid";
 import { S8bCard } from "./scenes/S8bCard";
 import { S8cProof } from "./scenes/S8cProof";
 import { H, W } from "./theme";
@@ -60,6 +61,14 @@ export const Root: React.FC = () => (
       id="S2Hybrid"
       component={S2Hybrid}
       durationInFrames={SHOTS.s2.dur}
+      fps={FPS}
+      width={W}
+      height={H}
+    />
+    <Composition
+      id="S8aAndroid"
+      component={S8aAndroid}
+      durationInFrames={SHOTS.s8a.dur}
       fps={FPS}
       width={W}
       height={H}

@@ -24,7 +24,8 @@ export type ClipId =
 
 /** Play clip frames [from, to), or hold one clip frame for `hold` frames. Clip frames are 30fps. */
 export type Seg =
-  { clip: ClipId; from: number; to: number } | { clip: ClipId; at: number; hold: number };
+  | { clip: ClipId; from: number; to: number }
+  | { clip: ClipId; at: number; hold: number };
 
 /** [start, end, text] in scene-relative frames. Captions: ≤12 words, ≥75 frames on screen. */
 export type Caption = [number, number, string];
@@ -51,6 +52,7 @@ export type SceneId =
   | "s6"
   | "s7"
   | "s8"
+  | "s8a"
   | "s8c"
   | "s8b"
   | "s9"
@@ -175,6 +177,12 @@ const DEFS: SceneDef[] = [
       [170, 365, "Every clause shows where it was checked."],
       [365, 519, "The privacy summary records exactly what went online."],
     ],
+  },
+  {
+    id: "s8a",
+    kind: "mg",
+    dur: 132,
+    captions: [[0, 132, "Also on Android: the same app, tested on a Galaxy series phone."]],
   },
   {
     id: "s8c",

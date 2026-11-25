@@ -8,6 +8,7 @@ import { S10Outro } from "./scenes/S10Outro";
 import { S1Scan } from "./scenes/S1Scan";
 import { S1bTitle } from "./scenes/S1bTitle";
 import { S2Hybrid } from "./scenes/S2Hybrid";
+import { S8aAndroid } from "./scenes/S8aAndroid";
 import { S8bCard } from "./scenes/S8bCard";
 import { S8cProof } from "./scenes/S8cProof";
 import { C } from "./theme";
@@ -21,6 +22,7 @@ const MG: { id: keyof typeof SHOTS; Comp: React.FC }[] = [
   { id: "s1", Comp: S1Scan },
   { id: "s1b", Comp: S1bTitle },
   { id: "s2", Comp: S2Hybrid },
+  { id: "s8a", Comp: S8aAndroid },
   { id: "s8c", Comp: S8cProof },
   { id: "s8b", Comp: S8bCard },
   { id: "s10", Comp: S10Outro },
