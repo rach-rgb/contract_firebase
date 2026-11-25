@@ -1,17 +1,28 @@
 # Devpost Submission Document & Pre-Submission Checklist (#BuildHybridAI 2026)
 
-> **How to use this file**
-> - **Part A (`Project Story`)**: Copy and paste directly into the Devpost **Project Story** field after filling in `<ADD_GITHUB_RELEASE_APK_URL>` and `<ADD_YOUTUBE_URL>`.
-> - **Part B (`Additional Form Fields`)**: Copy and paste into the remaining Devpost submission fields (`Built With`, `Project Media`, `Additional Info`, `Testing instructions`).
+> **How to use this file** (sections follow the Devpost submission form order)
+> - **Step 1: Project overview**: Paste the tagline into **Elevator pitch**.
+> - **Step 2: Project details**: Fill in `<ADD_GITHUB_RELEASE_APK_URL>` and `<ADD_YOUTUBE_URL>`, then paste the Project Story into **Project Story**, followed by `Built With` and `Project Media`.
+> - **Step 3: Additional info**: Paste into the judge-only fields, including `Testing instructions`.
 > - **Part C (`Pre-Submission Action Items & Disqualification Checklist`)**: Internal verification checklist for the team before clicking Submit on Devpost (do not paste Part C into the Devpost form).
 
 ---
 
-<!-- ==================== PART A: DEVPOST PROJECT STORY (COPY BELOW) ==================== -->
+## Step 1: Project overview
+
+### Tagline / Elevator Pitch (if requested separately)
+
+Review NDAs with on-device Gemini Nano redaction + Cloud Gemini reasoning, keeping sensitive names, numbers, and raw wording under local control on Web and Android.
+
+---
+
+## Step 2: Project details
+
+<!-- ==================== DEVPOST PROJECT STORY (COPY BELOW) ==================== -->
 
 # Contract Check
 
-Review NDAs and Service Agreements with on-device Gemini Nano redaction and Cloud Gemini legal reasoning — keeping sensitive names, numbers, and raw contract wording under strict local control across Web and Android.
+Review NDAs with on-device Gemini Nano redaction and Cloud Gemini legal reasoning — keeping sensitive names, numbers, and raw contract wording under strict local control across Web and Android.
 
 A hybrid AI application for Web and Android, combining on-device intelligence with cloud-based AI through Firebase AI Logic.
 
@@ -19,7 +30,7 @@ A hybrid AI application for Web and Android, combining on-device intelligence wi
 
 ## 1. Overview
 
-**Contract Check** helps startups, freelancers, independent contractors, and small business teams review Non-Disclosure Agreements (NDAs) and Master Services Agreements (MSAs) for hidden legal risks through an AI-powered experience that works across **Web (Chrome)** and **Android**.
+**Contract Check** helps startups, freelancers, independent contractors, and small business teams review Non-Disclosure Agreements (NDAs) for hidden legal risks through an AI-powered experience that works across **Web (Chrome)** and **Android**.
 
 The application intelligently uses **on-device inference** (`InferenceMode.ONLY_ON_DEVICE`) when a supported local Gemini Nano model is available—handling sensitive entity extraction, clause classification, and yes/no local clause checks—and uses **cloud inference** (`InferenceMode.ONLY_IN_CLOUD` / `InferenceMode.PREFER_IN_CLOUD`) when multi-clause legal reasoning and structured risk synthesis are required.
 
@@ -29,7 +40,7 @@ Our goal is to provide a practical balance of **privacy, responsiveness, accessi
 
 ## 2. The Problem
 
-Founders, consultants, and small teams sign NDAs and service agreements every week without dedicated legal counsel. One overlooked clause—unilateral amendment rights, uncapped liquidated damages, perpetual survival, missing standard confidentiality exclusions, or an overbroad non-solicitation obligation—can create serious financial and operational liability.
+Founders, consultants, and small teams sign NDAs every week without dedicated legal counsel. One overlooked clause—unilateral amendment rights, uncapped liquidated damages, perpetual survival, missing standard confidentiality exclusions, or an overbroad non-solicitation obligation—can create serious financial and operational liability.
 
 Existing AI applications depend heavily on cloud-only processing. This introduces critical challenges when reviewing confidential legal agreements:
 
@@ -63,7 +74,7 @@ The application uses **Firebase AI Logic** to integrate on-device and cloud infe
 
 Inference flow:
 
-1. **The user submits an input**: Selects a contract pack (`NDA` or `Service agreement`), role (`Mutual`, `Disclosing`/`Receiving`, or `Customer`/`Provider`), and sharing option (*Topics only* or *Topics + masked text*), then adds a `.txt`, `.md`, `.pdf`, or `.jpg`/`.jpeg` scan (or loads a built-in sample). All PDF text extraction and Tesseract OCR run locally.
+1. **The user submits an input**: Selects the `NDA` contract pack, role (`Mutual` or `Disclosing`/`Receiving`), and sharing option (*Topics only* or *Topics + masked text*), then adds a `.txt`, `.md`, `.pdf`, or `.jpg`/`.jpeg` scan (or loads a built-in sample). All PDF text extraction and Tesseract OCR run locally.
 2. **The application checks the availability of the supported local inference capability & runs pre-model safety gates**:
    - Local pre-checks block prompt injections and hidden Unicode tag characters (`U+E0000–U+E007F`), verify English script coverage, and score contract-type fit.
    - Local model availability is checked via Chrome's `LanguageModel.availability()` on Web (`src/features/setup/env.ts`) and `OnDeviceExtension.checkStatus()` via our native Capacitor plugin on Android (`OnDeviceModelPlugin.kt`).
@@ -81,7 +92,7 @@ Inference flow:
 [User Input: .txt / .md / .pdf / .jpg + Local OCR]  (Raw text & mask map stay in device memory)
         │
         ▼
-[Pre-Model Local Gates] ──► Prompt-injection & hidden-tag check ─► English & NDA/MSA gate
+[Pre-Model Local Gates] ──► Prompt-injection & hidden-tag check ─► English & NDA gate
         │
         ▼
 [Availability Check] ─────► Web: LanguageModel.availability() | Android: OnDeviceExtension.checkStatus()
@@ -191,7 +202,7 @@ The source repository includes the actual Firebase AI Logic imports and runtime 
 
 ## 8. Impact and Value Proposition
 
-**Target Audience & Real-World Value**: Independent freelancers, early-stage founders, and small operations teams routinely sign NDAs and MSAs under time pressure without in-house legal review. **Contract Check** gives them immediate, role-specific risk detection and actionable revision guidance (*Mutual*, *Disclosing*/*Receiving*, *Customer*/*Provider*) while guaranteeing that confidential counterparties and deal figures stay hidden—or that **0 bytes of contract wording** leave their device in *Topics only* mode.
+**Target Audience & Real-World Value**: Independent freelancers, early-stage founders, and small operations teams routinely sign NDAs under time pressure without in-house legal review. **Contract Check** gives them immediate, role-specific risk detection and actionable revision guidance (*Mutual*, *Disclosing*/*Receiving*) while guaranteeing that confidential counterparties and deal figures stay hidden—or that **0 bytes of contract wording** leave their device in *Topics only* mode.
 
 The application improves:
 
@@ -233,8 +244,10 @@ During the #BuildHybridAI 2026 submission period, we developed and integrated:
 * **New Web functionality**: 5-stage guided contract review SPA, local `.txt`/`.md`/`.pdf`/`.jpg` ingestion with self-hosted OCR, prompt-injection & hidden-tag pre-screening, interactive redaction editor (mouse/touch selection, filter chips, undo), progressive clause review table, Privacy Summary receipt, `localStorage` masked history, and `.md`/`.zip` report export.
 * **New Android functionality**: Capacitor Android app with custom Kotlin `OnDeviceModelPlugin` (`firebase-ai-ondevice` status/download/warmup/generate + `BUSY` retry), `JsonSchemaConverter` for `shared/schemas/`, `NativeAppCheckPlugin` bridging Play Integrity / Debug App Check tokens, Share Sheet export with automatic cache cleanup, `FLAG_SECURE` screenshot protection, `allowBackup="false"`, and double-back exit guard.
 * **Firebase AI Logic integration**: End-to-end `ONLY_ON_DEVICE`, `ONLY_IN_CLOUD`, and `PREFER_IN_CLOUD` model orchestration with structured JSON schemas and limited-use App Check tokens across Web and Android.
-* **Hybrid inference and fallback behavior**: Shared NDA & Service Agreement (`MSA`) Contract Packs in `shared/`, reverse-hybrid `ask_device` tool, local Gatekeeper with Canary tripwires, deterministic `verifyReview` Verifier, cloud backup model switching, and app-level offline/timeout fallback to on-device Strict review or local SCR rules.
+* **Hybrid inference and fallback behavior**: Shared NDA Contract Pack in `shared/`, reverse-hybrid `ask_device` tool, local Gatekeeper with Canary tripwires, deterministic `verifyReview` Verifier, cloud backup model switching, and app-level offline/timeout fallback to on-device Strict review or local SCR rules.
 * **Testing and user experience improvements**: 1,117-contract evaluation suite (`eval/`) over ContractNLI and CUAD, 20 bilingual/adversarial golden NDAs, 46 automated test files, dark-mode contrast polish, touch-friendly manual redaction, and CI workflows for Firebase Hosting and Android APK builds.
+
+**Next: Service Agreements (in development).** The Contract Pack structure in `shared/packs/` lets the same pipeline extend to other contract types. A Service Agreement (MSA) pack is the first extension: it is selectable in the app but still in development, and its accuracy has not been validated yet. The results and evaluation in this document focus on NDAs.
 
 ---
 
@@ -245,15 +258,9 @@ During the #BuildHybridAI 2026 submission period, we developed and integrated:
 * **Source Code**: https://github.com/rach-rgb/contract_firebase
 * **Demo Video**: `<ADD_YOUTUBE_URL>`
 
-<!-- ==================== END OF PART A ==================== -->
+<!-- ==================== END OF PROJECT STORY ==================== -->
 
 ---
-
-## Part B. Additional Devpost Submission Form Fields
-
-### Tagline / Elevator Pitch (if requested separately)
-
-Review NDAs and Service Agreements with on-device Gemini Nano redaction + Cloud Gemini reasoning — keeping sensitive names, numbers, and raw contract wording under strict local control across Web and Android.
 
 ### Built With (Tags)
 
@@ -263,6 +270,10 @@ Review NDAs and Service Agreements with on-device Gemini Nano redaction + Cloud 
 
 * **Thumbnail**: `video/styleframes/f1-opening.png` from the `demo-video` branch (JPG/PNG/GIF, under 5 MB, 3:2 aspect ratio recommended)
 * **Image Gallery** (up to 15 images): Web workflow screenshots + Android physical-device/emulator screenshots + Hybrid AI architecture diagram (exclude any draft frame containing `"stand-in"` placeholder text)
+
+---
+
+## Step 3: Additional info
 
 ### Additional Info (Judge-Only Fields)
 
@@ -285,7 +296,7 @@ Contract Check runs on both Web (Chrome) and Android and uses Firebase AI Logic 
 #### Testing instructions
 
 No login, account, or API key is required.
-**Web (Chrome)**: 1) Open https://contract-firebase.web.app/ in desktop Chrome 148+ for on-device Gemini Nano (other browsers work immediately without Nano, defaulting to *Topics only* mode) and complete *Set up* (*Download model* on first run, or *Continue* / *Skip for now*). 2) On *Check a contract*, choose `NDA` or `Service agreement`, pick *Our role*, select *Topics only* (0 bytes of contract wording sent online) or *Topics + masked text* under *What can the online AI read?*, and click *Try a sample NDA* (or drop a `.txt`/`.md`/`.pdf`/`.jpg` file from `samples/`, including `sample-nda-injection.txt` to see the prompt-injection block). 3) On *Check before sending*, inspect or edit the hidden labels (`Hide` / `Show`) and click *Send for analysis*. 4) On *Results*, inspect the risks, 3-tier evidence badges, *Clauses reviewed* table, *Privacy summary* receipt, and *Download report (.md)*.
+**Web (Chrome)**: 1) Open https://contract-firebase.web.app/ in desktop Chrome 148+ for on-device Gemini Nano (other browsers work immediately without Nano, defaulting to *Topics only* mode) and complete *Set up* (*Download model* on first run, or *Continue* / *Skip for now*). 2) On *Check a contract*, choose `NDA` (`Service agreement` is still in development), pick *Our role*, select *Topics only* (0 bytes of contract wording sent online) or *Topics + masked text* under *What can the online AI read?*, and click *Try a sample NDA* (or drop a `.txt`/`.md`/`.pdf`/`.jpg` file from `samples/`, including `sample-nda-injection.txt` to see the prompt-injection block). 3) On *Check before sending*, inspect or edit the hidden labels (`Hide` / `Show`) and click *Send for analysis*. 4) On *Results*, inspect the risks, 3-tier evidence badges, *Clauses reviewed* table, *Privacy summary* receipt, and *Download report (.md)*.
 **Android**: Download `app-debug.apk` from `<ADD_GITHUB_RELEASE_APK_URL>` (Android 8.0+). Supported Gemini Nano devices (e.g., Pixel 9+, Galaxy S25/S26+) can download the on-device model on *Set up*; other phones/emulators automatically run with *Topics only* local rules and on-device fallback. Note: sideloaded debug APKs show the on-device review unless the device's App Check debug token is registered (see `docs/android-install.md`).
 
 ---
@@ -301,7 +312,7 @@ No login, account, or API key is required.
   - Merge `feat/android-capacitor` (and this documentation branch) into `main`, go to *GitHub Settings → General → Danger Zone → Change repository visibility → Make public*, and verify in an incognito browser window that both the repository root and `LICENSE` URL load publicly.
 - [ ] **Publish `app-debug.apk` to GitHub Releases & Replace `<ADD_GITHUB_RELEASE_APK_URL>`**
   - GitHub Actions workflow artifacts require a GitHub login and expire automatically.
-  - After making the repository public, create a GitHub Release (e.g., `v0.1.0`), attach the latest `app-debug.apk`, and paste the direct public release URL into `<ADD_GITHUB_RELEASE_APK_URL>` in Section 11 and Part B (`Testing instructions`).
+  - After making the repository public, create a GitHub Release (e.g., `v0.1.0`), attach the latest `app-debug.apk`, and paste the direct public release URL into `<ADD_GITHUB_RELEASE_APK_URL>` in Section 11 and `Testing instructions`.
 - [ ] **Verify Demo Video Requirements & Replace `<ADD_YOUTUBE_URL>`**
   - Must be **3 minutes or under** (judges are not required to watch past 3:00).
   - Must include **English audio narration or English subtitles/captions**.
@@ -318,5 +329,5 @@ No login, account, or API key is required.
 - [x] **Secret & Credential History Audit Passed**: Full Git history scanned across all branches—zero `.env`, `google-services.json`, `service-account*.json`, `.jks`/`.keystore`, `AIza*` API keys, private keys, or App Check debug tokens committed. *(Keep redacting any debug tokens from screenshots and logs.)*
 - [x] **Real Firebase AI Logic Imports & Runtime Calls Verified**: Both Web (`src/infra/firebase.ts`) and Android (`OnDeviceModelPlugin.kt`) import and invoke Firebase AI Logic at runtime, matching all file paths cited in Section 7.
 - [x] **Accurate Routing & Fallback Descriptions**: Every statement matches actual code behavior—`ONLY_ON_DEVICE` never falls back to the cloud; availability is checked explicitly via `LanguageModel.availability()` / `OnDeviceExtension.checkStatus()`; unsupported devices default to *Topics only* mode; cloud failures fall back at the application level.
-- [x] **Free, Frictionless Judge Access**: Web demo and built-in sample agreements require zero sign-up, credentials, or payment.
+- [x] **Free, Frictionless Judge Access**: Web demo and built-in sample NDA requires zero sign-up, credentials, or payment.
 - [x] **Hackathon-Period Work Clearly Identified**: Repository history starts on November 13, 2026 (`2b456ab`), with 100% of Web, Android, and evaluation code built during the hackathon window.

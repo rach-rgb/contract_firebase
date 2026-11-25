@@ -1,7 +1,7 @@
 # Contract Check — Privacy-First Hybrid AI Contract Analyzer
 
 > **Built with Firebase AI Logic & Gemini Nano 4 (Web / Chrome)** for **#BuildHybridAI 2026**  
-> Analyze NDAs and Service Agreements (MSAs) without leaking sensitive names, numbers, or raw contract wording to the cloud.
+> Analyze NDAs without leaking sensitive names, numbers, or raw contract wording to the cloud. Extensible to Service Agreements (MSAs), which are still in development.
 
 ---
 
@@ -23,7 +23,7 @@ Legal teams, startups, and freelancers often cannot paste confidential contracts
 ## Key Features
 
 - **Multi-Format Local Ingestion**: Supports `.txt`, `.md`, `.pdf` (via `pdfjs-dist`), and `.jpg`/`.jpeg` scans/photos (via self-hosted `tesseract.js` OCR in `public/ocr/` — zero CDN calls). English contracts only.
-- **Contract Packs (`NDA` & `Service Agreement / MSA`)**: Role-aware risk analysis (`Mutual`, `Disclosing` / `Receiving` for NDAs; `Mutual`, `Customer` / `Provider` for MSAs) driven by platform-independent JSON packs in `shared/packs/`.
+- **Contract Packs**: Role-aware NDA risk analysis (`Mutual`, `Disclosing` / `Receiving`) driven by platform-independent JSON packs in `shared/packs/`. The same structure can extend to other contract types: a Service Agreement (MSA) pack (`Mutual`, `Customer` / `Provider`) is **in development** and its accuracy has not been validated yet.
 - **Interactive Redaction Review**: Inspect, filter, hide, unhide, re-type, or undo masked labels before anything leaves the device.
 - **Hybrid Multi-Turn Agent & Reverse-Hybrid Tool (`ask_device`)**: Cloud Gemini calls `get_clause` (masked text, Standard mode only) or `ask_device` (asks on-device Gemini Nano a `YES`/`NO`/`UNCLEAR` factual check over raw local text without sending any wording to the cloud).
 - **Resilient Fallbacks**: Primary cloud model (`gemini-3.5-flash-lite`) → backup cloud model (`gemini-4-hydrogen` on 1st-call 429/timeout) → `PREFER_IN_CLOUD` SDK fallback or direct `ONLY_ON_DEVICE` Strict review → local deterministic playbook.
@@ -145,7 +145,7 @@ npm run build    # TypeScript check + Vite production bundle (requires VITE_APP_
 
 1. Verify Chrome built-in AI requirements: Windows 10/11, macOS 13+, Linux, or ChromeOS; ~22 GB free disk space; GPU > 4 GB VRAM or 16 GB RAM / 4+ CPU cores.
 2. Check model status at `chrome://on-device-internals` (for Chrome < 148, enable `#prompt-api-for-gemini-nano-multimodal-input` in `chrome://flags`).
-3. Click **Download model** (or **Continue**) on the Setup screen and try **Try a sample NDA** or **Service agreement → Try a sample service agreement**.
+3. Click **Download model** (or **Continue**) on the Setup screen and try **Try a sample NDA**. (**Service agreement → Try a sample service agreement** previews the pack still in development.)
 4. Test offline fallback (`PREFER_IN_CLOUD` / `ONLY_ON_DEVICE`) by selecting **Topics only** and toggling network offline in DevTools.
 
 ### On Devices Without Gemini Nano (Including Judges & Reviewers)
