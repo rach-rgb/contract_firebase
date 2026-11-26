@@ -45,6 +45,42 @@ All AI calls run through Firebase AI Logic (`GoogleAIBackend` with limited-use F
 | Strict 1-shot SCR review (Web, when no tools are needed & within budget) | `InferenceMode.PREFER_IN_CLOUD` | Runs cloud SCR synthesis with SDK-level on-device fallback when within the 3,000-token local budget           |
 | Direct on-device Strict review fallback (on cloud timeout/offline)       | `InferenceMode.ONLY_ON_DEVICE`  | Application-level fallback producing a structured Strict review directly on Gemini Nano when cloud calls fail |
 
+We intentionally never use `PREFER_ON_DEVICE` on raw text: an automatic cloud fallback during masking would send the unredacted contract off the device. Model availability is checked explicitly (Chrome built-in AI availability on Web, ML Kit GenAI / AICore status on Android), and cloud failures fall back at the application level: one retry on the backup cloud model, then direct `ONLY_ON_DEVICE` Strict review when ready, or the deterministic local findings.
+
+- **SDKs**: Web `firebase` `^13.3.0` (`firebase/ai`, `firebase/app`, `firebase/app-check`); Android Firebase BoM `35.2.0` (`firebase-ai`, `firebase-appcheck`) + `com.google.firebase:firebase-ai-ondevice:16.0.0-beta08`
+- **On-device calls** use structured JSON schema constraints on both platforms; on Android the inference source is verified to be on-device for every response.
+- **Other Firebase services**: Firebase Hosting only (static SPA and local OCR WASM assets). No Cloud Functions, Firestore, or Cloud Storage — contract processing stays 100% client-side.
+
+---
+
+## Platforms
+
+### Web / Chrome
+
+- **Platform**: Desktop Chrome 148+ for Gemini Nano; all modern browsers work in **Topics only (Strict)** mode
+- **Local model**: Gemini Nano 4 via Firebase AI Logic (`firebase/ai`, `ONLY_ON_DEVICE`) on the Chrome Prompt API
+- **Cloud models**: `gemini-3.5-flash-lite` (primary), `gemini-4-hydrogen` (first-turn `429`/timeout switch)
+- **App Check**: reCAPTCHA Enterprise
+- **Features**: drag-and-drop ingestion with `pdfjs-dist` and self-hosted `tesseract.js` OCR, on-device model download progress, redaction editor with filter chips and undo, progressive clause status table, Privacy Summary, `.md`/`.zip` downloads
+
+### Android
+
+- **Platform**: Capacitor app packaging the shared web UI with custom Kotlin plugins (`minSdk 26`, `targetSdk 36`)
+- **Local model**: Gemini Nano 4 via the Firebase AI Logic Android SDK (`firebase-ai-ondevice`, ML Kit GenAI Prompt API / AICore). The Android WebView has no Prompt API, so on-device calls are bridged to Kotlin.
+- **Cloud models**: same as Web, via `GoogleAIBackend`
+- **App Check**: Play Integrity in release builds, Debug provider in debug builds; limited-use tokens bridged from native to the client
+- **Features**: native on-device model status, foreground download and warm-up, `ONLY_ON_DEVICE` structured generation with exponential-backoff retry when AICore is busy, shared JSON Schema translation, touch-selection masking, Share Sheet export with automatic cache cleanup, release screenshot protection, disabled cloud backups, double-back exit guard
+
+---
+
+## Tech Stack
+
+- **Web**: React 19, TypeScript 7, Vite 8 (SPA)
+- **Android**: Kotlin, Capacitor 8 (`@capacitor/android`, `@capacitor/filesystem`, `@capacitor/share`), Android SDK 26–36
+- **AI**: Firebase AI Logic hybrid inference (`GoogleAIBackend`), Gemini Nano 4 on-device, `gemini-3.5-flash-lite` / `gemini-4-hydrogen` in the cloud
+- **Firebase**: AI Logic, App Check, Hosting
+- **Other**: `pdfjs-dist` (local PDF text), `tesseract.js` (self-hosted English OCR), custom ZIP builder (local `.zip` export), Vitest (unit tests and the 1,117-contract evaluation harness)
+
 ---
 
 ## Architecture Overview

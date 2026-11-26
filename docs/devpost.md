@@ -30,226 +30,82 @@ Review NDAs with on-device Gemini Nano redaction + Cloud Gemini reasoning, keepi
 
 <!-- ==================== ABOUT THE PROJECT (COPY BELOW) ==================== -->
 
-Review NDAs with on-device Gemini Nano redaction and Cloud Gemini legal reasoning — keeping sensitive names, numbers, and raw contract wording under strict local control across Web and Android.
-
-A hybrid AI application for Web and Android, combining on-device intelligence with cloud-based AI through Firebase AI Logic.
-
----
+**Contract Check** reviews NDAs with on-device Gemini Nano redaction and Cloud Gemini legal reasoning through Firebase AI Logic. It keeps names, numbers, and the raw contract wording on the user's device, on both **Web (Chrome)** and **Android**.
 
 #### Inspiration
 
-##### The Problem
+Founders, freelancers, and small teams sign NDAs every week without legal counsel. One overlooked clause can create serious liability: a unilateral amendment right, uncapped liquidated damages, perpetual survival, or missing confidentiality exclusions. But pasting a confidential contract into a cloud chatbot exposes party names, addresses, bank accounts, and deal amounts. Cloud-only tools also stop working offline and make users wait on a blank screen, while local-only tools fail on unsupported devices. We wanted a review that adapts to the device and connection while enforcing a privacy boundary the user can verify.
 
-Founders, consultants, and small teams sign NDAs every week without dedicated legal counsel. One overlooked clause—unilateral amendment rights, uncapped liquidated damages, perpetual survival, missing standard confidentiality exclusions, or an overbroad non-solicitation obligation—can create serious financial and operational liability.
+#### What it does
 
-Existing AI applications depend heavily on cloud-only processing. This introduces critical challenges when reviewing confidential legal agreements:
+A 5-step guided flow (_Set up → Add a contract → Check before sending → Analyze → Results_) that is the same on Web and Android:
 
-- **Privacy concerns when processing sensitive information**: Pasting a raw contract into a standard cloud chatbot exposes party names, personal contacts, street addresses, bank accounts, deal amounts, and confidential project codenames to external servers.
-- **Dependence on network connectivity**: Users reviewing documents in transit or behind restricted networks lose access completely when cloud APIs time out, hit rate limits, or go offline.
-- **Response latency**: Waiting on a cloud model to read an entire multi-page contract before seeing any feedback leaves users staring at a blank loading state.
-- **Limited availability across different devices**: Purely local LLM tools fail on unsupported phones or browsers, while cloud-only tools offer no local privacy boundary on capable devices.
-
-Users need an experience that can adapt to their device capabilities and connectivity conditions while enforcing a verifiable local privacy boundary.
-
-##### Overview
-
-**Contract Check** helps startups, freelancers, independent contractors, and small business teams review Non-Disclosure Agreements (NDAs) for hidden legal risks through an AI-powered experience that works across **Web (Chrome)** and **Android**.
-
-The application intelligently uses **on-device inference** (`InferenceMode.ONLY_ON_DEVICE`) when a supported local Gemini Nano model is available—handling sensitive entity extraction, clause classification, and yes/no local clause checks—and uses **cloud inference** (`InferenceMode.ONLY_IN_CLOUD` / `InferenceMode.PREFER_IN_CLOUD`) when multi-clause legal reasoning and structured risk synthesis are required.
-
-Our goal is to provide a practical balance of **privacy, responsiveness, accessibility, and AI capability**—so anyone can check a contract before signing without exposing confidential deal terms to external servers, and still get useful results even when offline or on hardware without an on-device model.
-
----
-
-#### What we learned
-
-- Hybrid AI is strongest when **the privacy boundary itself** is modeled as a hybrid contract—combining local yes/no verification checks, an outbound Gatekeeper, and a deterministic Verifier—rather than a simple online/offline switch.
-- An automatic cloud fallback is not safe for every step: masking must run strictly `ONLY_ON_DEVICE`, so capability checks and fallbacks belong at the application layer.
-- Evaluating deterministic components against large real-world corpora (1,117 contracts) catches edge cases that synthetic samples never expose.
-
----
+- **Local ingestion and safety gates**: `.txt`, `.md`, `.pdf`, and `.jpg` files are parsed and OCR'd on the device. Prompt injections and hidden Unicode tag characters are blocked before any model call.
+- **On-device redaction you can review**: regex and alias rules run first, then Gemini Nano (`ONLY_ON_DEVICE`) hides the remaining names and entities as `[PARTY_1]`, `[AMOUNT_1]`, and so on. Users inspect every label, hide more text by mouse or touch, or undo edits before anything is sent.
+- **Two sharing modes**: _Topics only_ sends structured clause topics and **0 bytes of contract wording**. _Topics + masked text_ also lets the cloud read up to 4 Gatekeeper-scrubbed masked clauses (`≤ 4 KB` each).
+- **Reverse-hybrid verification**: even in _Topics only_ mode, Cloud Gemini can ask on-device Gemini Nano a `YES`/`NO`/`UNCLEAR` question about a raw clause without ever seeing its text.
+- **Verified results**: a deterministic Verifier rejects claims about clauses the cloud never inspected, keeps local severity floors, and restores dropped findings. Each finding shows an evidence badge, and a _Privacy summary_ shows exactly what was shared. Real names are restored in memory only for display and `.md`/`.zip` export.
+- **Works on any device and connection**: local screening results appear immediately. Without Gemini Nano, the app runs in _Topics only_ mode on local rules. If the cloud fails or the device is offline, it falls back to an on-device review or the local findings.
 
 #### How we built it
 
-##### Our Solution
+Everything runs client-side through **Firebase AI Logic hybrid inference**, with no custom backend. The Web app is React + TypeScript. The Android app packages the same UI in Capacitor and bridges on-device calls to a native Kotlin layer built on the Firebase AI Logic Android SDK.
 
-**Contract Check** turns hybrid inference into an explicit, user-verifiable **privacy boundary** rather than a black-box router. Before any network call is made, the app ingests documents locally, screens for adversarial prompt injections, masks sensitive entities on the device, lets the user inspect and edit every hidden label, and builds a compact **Structured Clause Representation (SCR)**.
+We route each step to an explicit inference mode instead of relying on automatic fallback:
 
-Our application combines local and cloud AI inference to provide an adaptive user experience.
+- `ONLY_ON_DEVICE`: masking, uncertain-clause classification, yes/no clause checks, and the offline fallback review. We never use `PREFER_ON_DEVICE` on raw text, because a cloud fallback during masking would leak the unredacted contract.
+- `ONLY_IN_CLOUD`: the multi-turn tool-calling agent (`gemini-3.5-flash-lite`, switching to `gemini-4-hydrogen` on a `429` or timeout).
+- `PREFER_IN_CLOUD`: one-shot _Topics only_ reviews on Web that need no tools and fit the 3,000-token on-device budget.
 
-Key capabilities:
-
-- **On-device AI processing when supported**: Uses Gemini Nano in `ONLY_ON_DEVICE` mode to extract unmarked party, person, and project names, refine uncertain clause topics, answer local `YES`/`NO`/`UNCLEAR` verification checks, and run an offline Strict review fallback—never allowing raw text to fall back to the cloud.
-- **Cloud-based inference when local processing is unavailable or deeper reasoning is needed**: Cloud Gemini reasons over structured clause topics (and, only when permitted in _Topics + masked text_ mode, Gatekeeper-scrubbed masked clauses) to synthesize cross-clause risks. When Gemini Nano is unavailable on a device, the app defaults to _Topics only_ mode using deterministic local rules plus cloud SCR review.
-- **A consistent experience across Web and Android**: Both platforms share a single 5-step guided UI (_Set up → Add a contract → Check before sending → Analyze → Results_) and a single platform-independent specification for rules, prompts, JSON schemas, and declarative Contract Packs—validated today on NDAs and designed to extend to additional agreement types without changing core pipeline logic.
-- **Reverse-Hybrid On-Device Verification + Local Gatekeeper & Code-First Verifier**: Even in _Topics only_ mode (0 bytes of contract wording sent online), the cloud planner can request a targeted `YES`/`NO`/`UNCLEAR` factual check from local Gemini Nano about a raw clause on the device without seeing its text. Every outbound payload is inspected by a local Gatekeeper with session canary tripwires, and a deterministic Verifier cross-checks all cloud claims against local evidence.
-
-##### Hybrid AI Architecture
-
-The application uses **Firebase AI Logic** to integrate on-device and cloud inference with explicit, non-leaky routing rules (we intentionally never use `PREFER_ON_DEVICE` on raw text, because an automatic cloud fallback during masking would leak unredacted contracts).
-
-Inference flow:
-
-1. **The user submits an input**: Selects the `NDA` contract pack, role (`Mutual` or `Disclosing`/`Receiving`), and sharing option (_Topics only_ or _Topics + masked text_), then adds a `.txt`, `.md`, `.pdf`, or `.jpg`/`.jpeg` scan (or loads a built-in sample). All PDF text extraction and Tesseract OCR run locally.
-2. **The application checks the availability of the supported local inference capability & runs pre-model safety gates**:
-   - Local pre-checks block prompt injections and hidden Unicode tag characters (`U+E0000–U+E007F`), verify English script coverage, and score contract-type fit.
-   - Local model readiness is checked through Chrome's built-in AI availability API on Web and ML Kit GenAI / AICore status checks via our native Kotlin Capacitor bridge on Android.
-3. **When available, the request is processed on-device (`ONLY_ON_DEVICE`)**:
-   - Deterministic regex and alias propagation run first, followed by Gemini Nano to hide remaining names and entities as `[PARTY_1]`, `[AMOUNT_1]`, etc.
-   - After the user reviews or edits labels on the _Check before sending_ screen, local keyword rules and Gemini Nano build the SCR and immediately render preliminary _Initial screening_ results on screen.
-4. **When local inference is unavailable or a cloud capability is needed, the application uses the guarded cloud inference path**:
-   - If Gemini Nano is unavailable on the device, the app skips on-device model calls, relies on deterministic regex/alias masking and keyword SCR rules, and defaults to _Topics only_ (0 bytes of contract wording sent).
-   - Cloud Gemini (`ONLY_IN_CLOUD` for tool-calling turns; `PREFER_IN_CLOUD` on Web for eligible 1-shot Strict SCR reviews) inspects the SCR and optionally invokes local tools—requesting on-device `YES`/`NO`/`UNCLEAR` clause checks, or reading Gatekeeper-scrubbed masked clauses in _Topics + masked text_ mode.
-   - If the cloud call hits a quota error (`429`) or times out, the app retries once with a backup cloud model; if cloud inference still fails (or the device is offline), the app falls back at the application level to direct on-device Strict review (`ONLY_ON_DEVICE`) when ready, or preserves the deterministic local SCR findings with a clear status banner.
-5. **The application presents the result through a consistent interface**:
-   - A local Code-First Verifier drops uninspected cloud hallucinations, enforces local severity floors, promotes confirmed `YES` answers from on-device checks, attaches role-specific playbook suggestions locally, and restores real names in memory only for display and `.md`/`.zip` report export.
+Every outbound payload passes a local Gatekeeper (session canary tripwire, secret re-masking, byte caps), and every cloud call carries a limited-use App Check token. Rules, prompts, JSON schemas, token budgets, and declarative Contract Packs live in one platform-independent spec shared by Web and Android.
 
 ```text
-[User Input: .txt / .md / .pdf / .jpg + Local OCR]  (Raw text & mask map stay in device memory)
-        │
+[Upload + local OCR] ─► Injection / language / NDA gates
         ▼
-[Pre-Model Local Gates] ──► Prompt-injection & hidden-tag check ─► English & NDA gate
-        │
+[Regex + alias masking] ─► Gemini Nano masking [ONLY_ON_DEVICE] ─► User reviews labels
         ▼
-[Availability Check] ─────► Web: Chrome Prompt API readiness | Android: AICore on-device status
-        │
-        ├──► Available: Regex + Alias Rules ──► Gemini Nano Masking [ONLY_ON_DEVICE]
-        └──► Unavailable: Regex + Alias Rules only (Defaults to "Topics only" mode)
-        │
+[Local clause topics (SCR)] ─► Gemini Nano refine [ONLY_ON_DEVICE] ─► Initial screening on screen
         ▼
-[User Review ("Check before sending")] ──► Hide / Show / Retype / Undo labels
-        │
+[Local Gatekeeper] ─► Cloud Gemini agent [ONLY_IN_CLOUD / PREFER_IN_CLOUD]
+        ├─► On-device yes/no check ─► Gemini Nano [ONLY_ON_DEVICE]
+        ├─► Masked clause lookup (Topics + masked text only)
+        └─► Offline / timeout ─► On-device review [ONLY_ON_DEVICE] or local findings
         ▼
-[Local SCR Builder] ──────► Keyword Rules + Missing Protections + Gemini Nano Refine [ONLY_ON_DEVICE]
-        │                   (Shows immediate preliminary findings on screen)
-        ▼
-[Local Gatekeeper] ───────► Session canary tripwire + secret re-scrub + byte cap
-        │
-        ▼  (Topics only: 0 bytes of wording, SCR enums only | Standard: SCR + headings)
-[Cloud Gemini Planner: ONLY_IN_CLOUD / PREFER_IN_CLOUD]
-        │
-        ├──► On-device check tool ──────► Gemini Nano [ONLY_ON_DEVICE] ──► YES / NO / UNCLEAR
-        ├──► Masked clause tool [Std] ──► Gatekeeper Scrub ──► Masked clause (≤ 4 KB)
-        └──► On Offline / Timeout / Error ──► App-level Fallback: Gemini Nano Strict [ONLY_ON_DEVICE] or Local SCR
-        │
-        ▼
-[Code-First Verifier + Local Playbook + In-Memory Name Restoration]
-        │
-        ▼
-[Consistent Results UI] ──► 3-Tier Evidence Badges + Privacy Summary + .md / .zip Export / Share
+[Code-first Verifier + local playbook + in-memory name restoration] ─► Results & export
 ```
 
-##### Platform Implementation
+Full tech stack and platform details are in the repository README.
 
-###### Web / Chrome
+#### Challenges we ran into
 
-- **Platform**: Web application / Desktop Chrome 148+ for Gemini Nano (all modern browsers supported via _Topics only_ mode)
-- **Local model**: Gemini Nano 4 through Firebase AI Logic (`firebase/ai`, `InferenceMode.ONLY_ON_DEVICE`)
-- **Cloud inference**: `gemini-3.5-flash-lite` (primary) with automatic first-turn `429`/timeout switch to `gemini-4-hydrogen` via Firebase AI Logic (`GoogleAIBackend`)
-- **Key features**: Drag-and-drop `.txt`/`.md`/`.pdf`/`.jpg` ingestion with `pdfjs-dist` and self-hosted `tesseract.js` OCR, Chrome on-device model download progress tracking, interactive redaction editor with filter chips and undo, progressive clause status table, Privacy Summary receipt, and local `.md`/`.zip` report downloads.
+- **Cloud hallucinations and playbook echoing**: lightweight cloud models copied playbook remedies into issues or flagged clauses they had not inspected. We removed playbook text from cloud prompts and built a deterministic Verifier that checks every claim against local evidence.
+- **On-device download and timeout edge cases**: starting Chrome's Gemini Nano download does not wait for readiness, and request timeouts bypass `PREFER_IN_CLOUD` fallback. We added explicit readiness polling and an app-level `ONLY_ON_DEVICE` fallback.
+- **No Prompt API in the Android WebView**: we built a native Kotlin bridge on the Firebase AI Logic Android SDK that verifies every response came from the device and retries when AICore is busy.
+- **Real contracts, not toy demos**: evaluating on 1,117 public contracts exposed false-positive injections, over-redacted years, and oversized clauses, so we tuned rules by measurement.
 
-###### Android
+#### Accomplishments that we're proud of
 
-- **Platform**: Android application (`minSdk 26`, `targetSdk 36`) packaging the shared web UI in Capacitor with custom Kotlin native plugins
-- **Local model**: Gemini Nano 4 through Firebase AI Logic Android SDK (`com.google.firebase:firebase-ai` + `com.google.firebase:firebase-ai-ondevice:16.0.0-beta08` via ML Kit GenAI Prompt API / AICore)
-- **Cloud inference**: `gemini-3.5-flash-lite` / `gemini-4-hydrogen` via Firebase AI Logic (`GoogleAIBackend`), attested with native limited-use App Check tokens bridged to the client
-- **Key features**: Native Kotlin bridge for on-device model status, foreground download and warm-up, structured JSON generation in `ONLY_ON_DEVICE` mode (verifying on-device provenance and retrying with exponential backoff when AICore is busy), shared JSON Schema translation for Android, touch-selection masking support, system Share Sheet export with automatic cache cleanup, recent-apps screenshot protection in release builds, disabled cloud backups, and double-back exit guard.
+Measured on **1,117 real public contracts** (607 ContractNLI NDAs + 510 CUAD contracts) plus 20 adversarial/bilingual golden NDAs:
 
-Both platforms implement the same core product concept while adapting their inference, attestation, file sharing, and device-readiness user experience to their respective environments.
+- **Prompt-injection false positives**: **0 / 1,117** (from 78), while still blocking hidden-tag and instruction-override attacks
+- **Party-name leakage from rules alone (CUAD test split)**: **0.6%** (`1 / 175`, from 78.9%) before Gemini Nano even runs
+- **Year over-redaction (`19xx`/`20xx`)**: **0** (from 9,772)
+- **Clauses within budget**: **99.3%** of NDAs under the 4 KB clause cap (`147 → 4` docs), **100%** under the 16 KB SCR cap
+- **Zero-finding rate on ContractNLI test**: **74% → 28%** with local rules (precision `0.844–1.000`)
+- **Verifier and safety invariants**: **20 / 20** golden NDAs pass all 6 adversarial checks
+- **46 Vitest files (416 tests)** and Kotlin JUnit tests in CI, plus device checks on Galaxy S24/S26 and an Android 16 emulator
 
-##### Key Features
+All of Contract Check was built from scratch during #BuildHybridAI 2026 (first commit `2b456ab`, November 13, 2026).
 
-###### Feature 1 — Verifiable Two-Tier Privacy Modes & Interactive Redaction Review
+#### What we learned
 
-Users choose exactly what the online AI can read (_Topics only_ vs. _Topics + masked text_) and inspect every `[PARTY_1]`, `[PERSON_1]`, `[AMOUNT_1]`, or `[ACCOUNT_1]` placeholder on the _Check before sending_ screen. Users can select text by mouse or touch to hide more items, toggle between _Hidden version_ and _Original_, filter by entity type, or undo edits—giving non-technical users transparent control before a single byte is sent.
+- Hybrid AI works best when **the privacy boundary itself** is hybrid: local yes/no checks, an outbound Gatekeeper, and a deterministic Verifier, not just an online/offline switch.
+- Automatic cloud fallback is not safe for every step. Masking must be strictly `ONLY_ON_DEVICE`, so capability checks and fallbacks belong in the app layer.
+- Large real-world corpora catch edge cases that synthetic samples never show.
 
-###### Feature 2 — Reverse-Hybrid On-Device Verification & Local Gatekeeper
+#### What's next
 
-In _Topics only_ mode, **0 bytes of contract wording leave the device**, yet the cloud planner is not blind: when a clause has `HIGH` severity or `LOW`/`UNKNOWN` confidence, Cloud Gemini invokes a local verification tool that asks on-device Gemini Nano a structured `YES`/`NO`/`UNCLEAR` question over the raw clause on the device. Every outbound payload also passes through a local Gatekeeper armed with per-session canary tripwires, secret re-masking, prompt-injection blocks, and strict byte caps (`4 KB` per clause, `16 KB` SCR).
-
-###### Feature 3 — Code-First Verifier, 3-Tier Evidence Badges & Privacy Summary
-
-Cloud models never have the final word. Our deterministic Verifier rejects hallucinated claims on uninspected clauses, prevents the cloud from lowering local risk severities, restores omitted local findings, and promotes confirmed `YES` answers from on-device checks. Every finding displays a clear 3-tier evidence badge (_Topic check_, _Checked on this device_, or _Checked in masked text_) alongside a _Privacy summary_ receipt showing exact bytes and clauses shared.
-
-###### Feature 4 — Progressive Screening & Resilient Offline / Unsupported-Device UX
-
-Users see local SCR screening results immediately while cloud reasoning runs in the background with live per-clause status (_Reviewed_ / _Reviewing now_ / _Waiting_). If the device is offline, App Check fails, or cloud quotas time out, the UI seamlessly falls back to on-device Nano Strict review or local deterministic rules with a clear explanation and a one-tap _Try online again_ action.
-
-##### Firebase AI Logic Integration
-
-Firebase AI Logic is a core part of the application's inference architecture, not merely an external integration.
-
-- **Firebase AI Logic Hybrid Inference SDK**:
-  - Web: `firebase` `^13.3.0` (`firebase/ai`, `firebase/app`, `firebase/app-check`)
-  - Android: Firebase BoM `35.2.0` (`com.google.firebase:firebase-ai`, `com.google.firebase:firebase-appcheck`) + `com.google.firebase:firebase-ai-ondevice:16.0.0-beta08`
-- **On-device inference**:
-  - Configured exclusively with `InferenceMode.ONLY_ON_DEVICE` and structured JSON schema constraints on both Web and Android (including explicit on-device inference source verification on Android) for entity masking, unknown-clause classification, local yes/no clause checks, and timeout fallback reviews.
-- **Cloud inference**:
-  - `InferenceMode.ONLY_IN_CLOUD` for multi-turn tool-calling agent loops (local yes/no verification, Gatekeeper-scrubbed masked clause lookup, and structured review submission), and `InferenceMode.PREFER_IN_CLOUD` on Web when one-shot Strict SCR review requires no tools and fits within the cross-platform 3,000-token on-device budget.
-- **App Check**:
-  - Enabled with limited-use App Check tokens on `GoogleAIBackend`—using reCAPTCHA Enterprise on Web, and Play Integrity in Android release builds (Debug provider in debug builds) bridged from native Android to the client.
-- **Additional Firebase services**:
-  - **Firebase Hosting** (static SPA and local OCR WASM asset delivery with strict security headers). No Cloud Functions, Firestore, or Cloud Storage are used—keeping contract processing 100% client-side.
-
-Both the Web client and the Android Kotlin bridge directly import and invoke the official Firebase AI Logic SDKs at runtime.
-
-##### Technology Stack
-
-- **Web**: React 19, TypeScript 7, Vite 8 (SPA)
-- **Android**: Kotlin, Capacitor 8 (`@capacitor/android`, `@capacitor/filesystem`, `@capacitor/share`), Android SDK 26–36
-- **AI**: Firebase AI Logic Hybrid Inference (`GoogleAIBackend`)
-- **Local inference**: Gemini Nano 4 (Chrome Prompt API on Web; ML Kit GenAI Prompt API / AICore via `firebase-ai-ondevice` on Android)
-- **Cloud inference**: `gemini-3.5-flash-lite` (primary) and `gemini-4-hydrogen` (quota/timeout fallback)
-- **Firebase services**: Firebase AI Logic, Firebase App Check (reCAPTCHA Enterprise on Web, Play Integrity + Debug provider on Android), Firebase Hosting
-- **Other**: `pdfjs-dist` (local PDF text extraction), `tesseract.js` (self-hosted local English OCR), `fflate` / custom ZIP builder (local multi-report `.zip` export), Vitest (unit & 1,117-contract evaluation harness)
-
----
-
-#### Challenges we faced
-
-- **Preventing cloud model hallucinations and playbook echoing**: Early tests showed lightweight cloud models copying playbook remedies into issue descriptions or raising issues on clauses they had not inspected. We separated playbook remedies from cloud prompts and built a deterministic verification gate that cross-checks every claim against the local Privacy Receipt.
-- **On-device model download and timeout edge cases**: Testing the Web SDK showed that starting Chrome's Gemini Nano download does not wait for readiness, and request timeouts bypass automatic `PREFER_IN_CLOUD` fallback. We added explicit on-device readiness polling during setup and an application-level fallback to direct `ONLY_ON_DEVICE` Strict review.
-- **No Prompt API in the Android WebView**: On Android, WebView does not expose Chrome's desktop Prompt API, so we bridged on-device calls to a native Kotlin layer built on the Firebase AI Logic Android SDK (`ONLY_ON_DEVICE`), verifying that every response originates on-device and retrying when AICore is busy.
-- **Real-contract precision over toy demos**: Evaluating our local pipeline on 1,117 real public contracts (ContractNLI + CUAD) uncovered false-positive prompt injections (`78 → 0`), over-redacted years (`9,772 → 0`), and oversized clauses (`147 → 4` documents above 4 KB), letting us tune rules by measurement instead of guesswork.
-
----
-
-#### Impact and Value Proposition
-
-**Target Audience & Real-World Value**: Independent freelancers, early-stage founders, and small operations teams routinely sign NDAs under time pressure without in-house legal review. **Contract Check** gives them immediate, role-specific risk detection and actionable revision guidance (_Mutual_, _Disclosing_/_Receiving_) while guaranteeing that confidential counterparties and deal figures stay hidden—or that **0 bytes of contract wording** leave their device in _Topics only_ mode.
-
-The application improves:
-
-- **Data minimization & verifiable privacy**: Raw contracts and placeholder-to-original maps stay in volatile memory only; _Topics only_ sends 0 bytes of contract wording, and _Topics + masked text_ sends at most 4 inspected masked clauses (`≤ 4 KB` each) guarded by session canary tripwires.
-- **Responsiveness & offline resilience**: Local screening renders findings immediately before cloud turns complete, and offline/quota-limited sessions still produce complete role-aware reports on the device.
-- **Cross-device usability**: Works in desktop Chrome with Gemini Nano, in any standard browser via deterministic local rules, and on Android phones (with native AICore Gemini Nano support on supported devices and automatic _Topics only_ fallback on unsupported phones).
-
-**Verified Quantitative Results** (reproducible with the repository's automated evaluation and test suite):
-
-- **1,117 real public contracts evaluated** (607 ContractNLI NDAs + 510 CUAD commercial contracts) plus 20 adversarial/bilingual golden NDAs:
-  - **Prompt-injection false positives**: **0 / 1,117** (reduced from `78 / 1,117` while blocking hidden Unicode tag and instruction-override attacks)
-  - **Deterministic party-name leakage on CUAD test split**: **0.6%** (`1 / 175` parties, reduced from `78.9%` before Nano even runs)
-  - **Standalone 4-digit year over-redaction (`19xx`/`20xx`)**: **0** across all 1,117 contracts (reduced from `9,772`)
-  - **Clause splitting within single-clause (4 KB) & SCR (16 KB) budgets**: **99.3%** of 607 NDAs under 4 KB (`147 → 4` docs) and **100%** under the 16 KB SCR limit
-  - **ContractNLI test zero-finding rate**: Reduced from **74% → 28%** with local missing-protection & keyword rules (`0.844–1.000` precision)
-  - **Adversarial safety & Verifier invariants**: **20 / 20 (100%)** pass rate across 6 checks (uninspected claim rejection, local check promotion, severity floor enforcement, omitted finding restoration, playbook echo replacement, canary leak blocking)
-- **Automated test suite & device checks**: **46 Vitest test files (416 tests)** + **Kotlin JUnit schema tests** passing in CI, plus physical-device verification on Android (Galaxy S24 / S26) and Android 16 emulator.
-
----
-
-#### What We Built During the Hackathon
-
-**100% of Contract Check was designed and built from scratch during the #BuildHybridAI 2026 hackathon period** (first repository commit: **November 13, 2026**, commit `2b456ab` — no pre-existing codebase, templates, or prior project).
-
-During the #BuildHybridAI 2026 submission period, we developed and integrated:
-
-- **New Web functionality**: 5-stage guided contract review SPA, local `.txt`/`.md`/`.pdf`/`.jpg` ingestion with self-hosted OCR, prompt-injection & hidden-tag pre-screening, interactive redaction editor (mouse/touch selection, filter chips, undo), progressive clause review table, Privacy Summary receipt, masked local browser history, and `.md`/`.zip` report export.
-- **New Android functionality**: Capacitor Android app with custom Kotlin plugins for Firebase AI Logic on-device model status, download, warm-up, and generation (with AICore busy retry), shared JSON schema conversion, Play Integrity / Debug App Check token bridging, Share Sheet export with automatic cache cleanup, release screenshot protection, disabled cloud backups, and double-back exit guard.
-- **Firebase AI Logic integration**: End-to-end `ONLY_ON_DEVICE`, `ONLY_IN_CLOUD`, and `PREFER_IN_CLOUD` model orchestration with structured JSON schemas and limited-use App Check tokens across Web and Android.
-- **Hybrid inference and fallback behavior**: Declarative NDA Contract Pack, reverse-hybrid on-device verification tool, local Gatekeeper with session canary tripwires, deterministic post-generation Verifier, cloud backup model switching, and app-level offline/timeout fallback to on-device Strict review or local SCR rules.
-- **Testing and user experience improvements**: 1,117-contract evaluation harness over ContractNLI and CUAD, 20 bilingual/adversarial golden NDAs, 46 automated test files, dark-mode contrast polish, touch-friendly manual redaction, and CI workflows for Firebase Hosting and Android APK builds.
-
-**Next: Service Agreements (in development).** Our declarative Contract Pack architecture lets the same pipeline extend to other agreement types (such as MSAs, employment, or lease contracts) without changing core analysis logic. A Service Agreement (MSA) pack is selectable in the app as an extensibility preview, though it is still in development and its accuracy has not been validated yet. All benchmarks and evaluation claims in this submission focus on NDAs.
+Contract Packs are declarative, so the same pipeline can cover MSAs, employment, or lease contracts without changing core logic. A Service Agreement (MSA) pack is selectable in the app as a preview, but it is still in development and not yet validated; all results above are for NDAs.
 
 <!-- ==================== END OF ABOUT THE PROJECT ==================== -->
 
