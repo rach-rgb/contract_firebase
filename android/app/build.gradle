@@ -38,9 +38,14 @@ android {
             }
         }
     }
+    buildFeatures {
+        buildConfig = true
+    }
     buildTypes {
         debug {
-            // App Check debug provider (src/debug): prints its token to Logcat on first run.
+            // App Check debug provider (src/debug): prints its token to Logcat on first run, unless
+            // a fixed pre-registered token is baked in (CI test builds, never committed).
+            buildConfigField "String", "APP_CHECK_DEBUG_TOKEN", "\"${localValue('ANDROID_APPCHECK_DEBUG_TOKEN')}\""
         }
         release {
             // App Check Play Integrity provider (src/release). WebView debugging is off (not debuggable).
