@@ -22,7 +22,7 @@
 | `android/app/src/main/java/.../NativeAppCheckPlugin.kt`    | 네이티브 limited-use App Check 토큰을 JS SDK에 전달                                                          |
 | `android/app/src/{debug,release}/java/.../AppCheckSetup.kt` | debug = App Check debug provider, release = Play Integrity                                                   |
 | `scripts/android.mjs`                                      | 환경 점검, 빌드, 설치·실행, 로그                                                                             |
-| `.github/workflows/android-build.yml`                      | PR·`main` push마다 검증 + debug/release APK 빌드 + Kotlin 단위 테스트, APK를 아티팩트로 업로드               |
+| `.github/workflows/android-build.yml`                      | PR·`main` push마다 검증 + debug/release APK 빌드 + Kotlin 단위 테스트, APK를 아티팩트로 업로드. 수동 실행(`build_ref`)은 APK를 GitHub Release(`android-build-<번호>`, pre-release)로 게시 |
 
 ## 빌드 종류
 

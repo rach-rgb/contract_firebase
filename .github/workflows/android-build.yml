@@ -2,11 +2,17 @@ name: Android build
 
 # The Android app wraps the same Vite build as the web app, so any change to the web app source
 # rebuilds the APKs here. Debug and release APKs are uploaded as workflow artifacts.
+# A manual run (workflow_dispatch) also publishes them as a GitHub Release of the built commit.
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      build_ref:
+        description: Branch, tag or commit to build and release (empty = the selected branch)
+        required: false
+        default: ""
 
 concurrency:
   group: android-build-${{ github.ref }}
@@ -26,8 +32,15 @@ jobs:
       VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
       VITE_APP_CHECK_SITE_KEY: ${{ secrets.VITE_APP_CHECK_SITE_KEY }}
       ANDROID_VERSION_CODE: ${{ github.run_number }}
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.build_ref || github.sha }}
+
+      - id: source
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@v4
         with:
@@ -82,3 +95,43 @@ jobs:
             android/app/build/outputs/apk/debug/*.apk
             android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+
+  # Manual runs only: attach the APKs of this run to a new GitHub Release tagged at the built commit.
+  release:
+    needs: android
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SHA: ${{ needs.android.outputs.sha }}
+      TAG: android-build-${{ github.run_number }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: nda-analyzer-android-${{ github.run_number }}
+          path: apk
+
+      - name: Rename APKs
+        run: |
+          mkdir out
+          for f in $(find apk -name '*.apk'); do
+            cp "$f" "out/nda-analyzer-${TAG}-$(basename "$f" .apk | sed 's/^app-//').apk"
+          done
+          ls -l out
+
+      - name: Create release
+        run: |
+          signed=$(ls out | grep -q 'release-unsigned' && echo "unsigned — not installable; use the debug APK" || echo "signed")
+          gh release create "$TAG" out/*.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$SHA" \
+            --title "Android build ${{ github.run_number }} (${SHA:0:7})" \
+            --prerelease \
+            --notes "Android APKs built from ${SHA}.
+
+          - \`*-debug.apk\`: install this on a phone for testing (App Check debug provider).
+          - \`*-release*.apk\`: Play Integrity build, ${signed}.
+
+          Workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
