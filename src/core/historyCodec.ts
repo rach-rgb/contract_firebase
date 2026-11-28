@@ -30,14 +30,12 @@ const clip = (s: string | undefined, max: number) => {
 function toTuple(e: HistoryEntry, level: (typeof LEVELS)[number]): Tuple {
   const findings = bySeverity(e.findings)
     .slice(0, level.findings)
-    .map(
-      (f): FindingTuple => [
-        CODE[f.severity],
-        clip(f.clauseRef, 40),
-        clip(f.issue, level.text),
-        clip(f.suggestion, level.text),
-      ],
-    );
+    .map((f): FindingTuple => [
+      CODE[f.severity],
+      clip(f.clauseRef, 40),
+      clip(f.issue, level.text),
+      clip(f.suggestion, level.text),
+    ]);
   return [
     e.id,
     clip(e.title, TITLE_MAX),
