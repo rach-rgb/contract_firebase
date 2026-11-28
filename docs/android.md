@@ -117,6 +117,15 @@ npx -y firebase-tools@latest appcheck:debugtokens:list --project contract-fireba
 npx -y firebase-tools@latest appcheck:debugtokens:delete <리소스 ID> --project contract-firebase --app 1:296304936932:android:815162c387cf6e3f4969f1
 ```
 
+### 고정 debug token 빌드 (심사·배포용 debug APK)
+
+기기마다 토큰을 등록하는 방식은 APK를 받아 쓰는 사람(심사위원)에게는 불가능하다. 그래서 CI가 **미리 등록해 둔 토큰 하나를 debug APK에 넣는** 방식을 쓴다.
+
+- GitHub Secret `ANDROID_APPCHECK_DEBUG_TOKEN`이 있으면 `android-build.yml`이 debug 빌드에 `BuildConfig.APP_CHECK_DEBUG_TOKEN`으로 넣고, `FixedDebugAppCheckProvider`가 이 토큰을 App Check `exchangeDebugToken`으로 교환한다. 없으면 위의 기기별 토큰 방식 그대로다(로컬 빌드 포함).
+- 토큰은 소스·로그에 남기지 않는다. 실패 로그에는 HTTP 상태만 적는다.
+- **위험(수용한 결정)**: 공개 Release의 APK에서 누구나 토큰을 꺼낼 수 있고, 그러면 App Check를 우회해 Gemini 할당량을 쓸 수 있다. 완화책: ① 토큰은 심사 기간에만 Firebase에 등록하고 끝나면 삭제(삭제하면 이 APK의 온라인 분석은 기기 내 결과로 대체됨), ② Firebase AI Logic·Google Cloud 쪽에 할당량·예산 알림 설정, ③ 이 토큰은 다른 용도에 쓰지 않는다.
+- 설정 순서: 토큰(UUID v4)을 새로 만든다 → Firebase 콘솔 *App Check → NDA Analyzer Android → 디버그 토큰 관리*에 등록 → GitHub Secret에 같은 값을 저장 → Actions에서 수동 실행해 Release 생성.
+
 앱 데이터를 지우거나 재설치하면 새 토큰이 만들어지므로 다시 등록해야 한다.
 
 ## 4. 실기기 점검 시나리오
@@ -239,6 +248,7 @@ adb push samples/sample-nda.txt /sdcard/Download/sample-nda.txt
 | ----------------------------------------------------------------------------------------- | ------------------------------------------------ |
 | `VITE_FIREBASE_*`, `VITE_APP_CHECK_SITE_KEY` (웹 배포와 공유)                              | 웹 빌드 실패                                     |
 | `GOOGLE_SERVICES_JSON_B64` (`google-services.json`을 base64로)                             | APK는 빌드되지만 휴대폰에서 Firebase가 시작 안 됨 |
+| `ANDROID_APPCHECK_DEBUG_TOKEN` (선택, 위 "고정 debug token 빌드") | 각 기기가 자기 토큰을 등록해야 온라인 분석 가능 |
 | `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | release APK가 서명 없이 만들어짐                 |
 
 ```powershell
