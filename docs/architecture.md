@@ -171,8 +171,10 @@ shared/
 ## 플랫폼 확장 (Android / iOS)
 
 1차는 Web. 이후 **Android → iOS** 순으로 확장한다. 서버가 없으므로 Firebase 프로젝트·AI Logic·클라우드 모델은 그대로
-공유하고, 각 플랫폼 앱(Kotlin / Swift 네이티브)을 새로 만든다. Flutter는 하이브리드 문서에 없고 React Native는
-AI Logic 공식 지원 대상이 아니므로, 온디바이스 마스킹을 위해 네이티브로 구현한다.
+공유한다. 같은 `src/` 빌드를 Capacitor WebView에 싣고, WebView에 없는 온디바이스 모델 호출만 네이티브 플러그인
+(Android `firebase-ai-ondevice`, iOS `FirebaseAILogic`)으로 넘긴다(2026-11-19 결정, 네이티브 재작성 안 대체).
+Flutter는 하이브리드 문서에 없고 React Native는 AI Logic 공식 지원 대상이 아니라 쓰지 않는다.
+구조·CI·테스트 방법: [mobile.md](mobile.md).
 
 > 근거: [Hybrid – Android](https://firebase.google.com/docs/ai-logic/hybrid/android/get-started),
 > [Hybrid – iOS](https://firebase.google.com/docs/ai-logic/hybrid/ios/get-started) (2026-11-13 확인)
@@ -215,7 +217,8 @@ AI Logic 공식 지원 대상이 아니므로, 온디바이스 마스킹을 위�
 
 ### 재사용 범위
 - 재사용: Firebase 프로젝트, AI Logic 프로비저닝, 클라우드 모델과 분석 스키마, `shared/` 파일, 데이터 보관 원칙.
-- 재작성: UI, 파일 입력, 온디바이스 준비 UX, App Check 공급자 설정, 청크 분할·치환 로직(공통 규칙을 각 언어로 구현).
+- 재사용(Capacitor): UI, 워크플로, 청크 분할·치환, Gatekeeper, 에이전트 루프, Verifier — `src/` 그대로.
+- 플랫폼별 작성: 온디바이스 플러그인(`status`/`download`/`generate`), App Check 공급자, 파일 저장·기록 저장소 대체.
 
 ## 사전 작업
 - `firebase.json`이 있는 디렉터리에서 `npx -y firebase-tools@latest init ailogic` (프로비저닝 필수)

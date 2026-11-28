@@ -163,6 +163,25 @@ When running `npm run dev`, expand the **Debug** bar at the bottom of the screen
 
 ---
 
+## Android 앱
+
+같은 웹 소스를 Capacitor로 감싼 Android 앱이 `android/`에 있습니다. 온디바이스 모델은 네이티브 Firebase AI Logic(Gemini Nano)으로 호출합니다. 웹 코드를 바꾸면 다음 APK 빌드에 그대로 반영됩니다.
+
+```powershell
+npm run android:doctor
+```
+
+```powershell
+npm run android:run
+```
+
+- `android:doctor`: JDK·Android SDK·adb·연결된 기기 점검
+- `android:debug` / `android:release`: debug(디버그 도구, App Check debug provider) / release(Play Integrity) APK 빌드
+- `android:run`: debug APK를 연결된 휴대폰에 설치하고 실행
+- `android:logcat`: 앱·App Check·AICore 로그
+
+개발 PC 준비, 실기기 연결, debug token 등록, 점검 시나리오는 [docs/android.md](docs/android.md)에 있습니다.
+
 ## Deployment (Firebase Hosting)
 
 ```bash
