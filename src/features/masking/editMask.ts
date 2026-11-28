@@ -6,7 +6,8 @@ export const MIN_SELECTION = 2;
 export const MAX_SELECTION = 60;
 
 export type EditOutcome =
-  { ok: true; result: MaskResult; count: number; text: string } | { ok: false; reason: string };
+  | { ok: true; result: MaskResult; count: number; text: string }
+  | { ok: false; reason: string };
 
 const quote = (s: string) => `“${s.length > 28 ? `${s.slice(0, 28)}…` : s}”`;
 
